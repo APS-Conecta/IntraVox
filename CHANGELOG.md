@@ -6,6 +6,12 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-08 — A Spanish landing for the fork's GitHub page
+
+- Documentation only: the repository's GitHub page shows a Spanish landing, `.github/README.md`,
+  and `AGENTS.md`, `CONTEXT.md` and ADR-0001 cite suite ADR-0014 and ADR-0016 as plain text,
+  not as links into the deleted `instalador` repository (APS-Conecta/IntraVox#25).
+
 ## [3.2.2] - 2026-11-12 — An update leaves the group folder's groups to the administrator
 
 - Once IntraVox is provisioned, its setup no longer touches the group folder's groups:
