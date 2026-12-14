@@ -28,12 +28,12 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
   runbook ([`docs/fork-rebase.md`](https://github.com/APS-Conecta/.github/blob/main/docs/fork-rebase.md)
   in APS-Conecta/.github). Keep local features few, and record every one in
   [docs/adr/0001](docs/adr/0001-fork-with-local-features.md) — a pull that touches a fork delta
-  (language defaults, the storage root, walls, the managed seed, setup's group grants) re-reads that ADR before it merges.
+  re-reads that ADR before it merges.
 - **Generated artifacts:** `docs/route-table.md` and `docs/route-table.nl.md`
   (`npm run route-table`). `js/` is build output, untracked: the release workflow builds
   it (`.github/workflows/release.yml`); a clone runs `npm ci && npm run build`.
 - **Walls are load-bearing.** A refactor never removes the server-side guard (`PAGE_PROTECTED`).
-- **The storage folder is one configured name** (`groupfolder_name`,
+- **The storage root is one configured name** (`groupfolder_name`,
   `lib/Service/Folder/MountName.php`), never a string literal — every resolver, the path stripper
   and the Files links go through it.
 - **Gate before opening a PR:** every job that `.github/workflows/` runs on a pull request; its
