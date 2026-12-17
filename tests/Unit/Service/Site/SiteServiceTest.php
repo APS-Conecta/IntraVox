@@ -242,6 +242,26 @@ class SiteServiceTest extends TestCase {
         $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the second run moved the homepage pointer');
     }
 
+    public function testFactsChangedRewriteThePageAndItsFingerprint(): void {
+        $service = $this->service(self::LOOSE_HOME);
+        $service->apply($this->writeFacts(self::FACTS));
+        $changed = json_decode(json_encode(self::FACTS, JSON_UNESCAPED_UNICODE), true);
+        $changed['establishment']['name'] = 'SAPU Pozo Almonte';
+        $changed['establishment']['comuna'] = 'Pozo Almonte';
+
+        $service->apply($this->writeFacts($changed));
+
+        $this->assertSame(1, $this->writes['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the changed facts did not rewrite the page');
+        $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the rewrite created a second file');
+        $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents['/IntraVox/es/inicio/inicio.json'] ?? '', 'the page kept the old establishment');
+        $this->assertSame(
+            [['inicio_fingerprint', hash('sha256', $this->expectedInicio())], ['inicio_baseline', hash('sha256', self::LOOSE_HOME)], ['inicio_fingerprint', hash('sha256', $this->contents['/IntraVox/es/inicio/inicio.json'])]],
+            $this->configWrites,
+            'the rewritten page\'s fingerprint was not recorded'
+        );
+        $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the rewrite moved the homepage pointer');
+    }
+
     public function testAFreshInstallWithoutALooseInicioRecordsNoBaseline(): void {
         $this->service(null)->apply($this->writeFacts(self::FACTS));
 
@@ -264,6 +284,11 @@ class SiteServiceTest extends TestCase {
             $this->assertSame($message, $e->getMessage());
         }
 
+        $this->assertNothingWasWritten();
+    }
+
+    /** The tree, the config and the pointer are untouched by a rejected run. */
+    private function assertNothingWasWritten(): void {
         $this->assertSame([], $this->newFiles, 'a rejected run wrote a file');
         $this->assertSame([], array_filter($this->writes), 'a rejected run overwrote content');
         $this->assertSame([], $this->newFolders, 'a rejected run created a folder');
@@ -316,12 +341,7 @@ class SiteServiceTest extends TestCase {
             $this->assertSame("Not valid JSON: {$path}", $e->getMessage());
         }
 
-        $this->assertSame([], $this->newFiles, 'a rejected run wrote a file');
-        $this->assertSame([], array_filter($this->writes), 'a rejected run overwrote content');
-        $this->assertSame([], $this->newFolders, 'a rejected run created a folder');
-        $this->assertSame([], $this->deleted, 'a rejected run deleted the loose file');
-        $this->assertSame([], $this->configWrites, 'a rejected run recorded a fingerprint');
-        $this->assertSame([], $this->pointerWrites, 'a rejected run moved the homepage pointer');
+        $this->assertNothingWasWritten();
     }
 
     public function testAnUnreadableFactsFileIsNamed(): void {
