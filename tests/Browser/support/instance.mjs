@@ -18,8 +18,16 @@ export const BASE = `http://localhost:${process.env.INTRAVOX_BROWSER_PORT || '80
 /** The repo as the instance mounts it (scripts/browser/compose.yaml), for occ paths. */
 const APP = '/var/www/html/custom_apps/intravox'
 
+/** The seam's directory, as the instance mounts it. */
+const SEAM = `${APP}/tests/Browser`
+
 /** Runs occ in the instance's Nextcloud container, with $env set for it; answers its output. */
 export function occ(args, env = {}) {
 	const flags = Object.keys(env).flatMap((name) => ['-e', name])
 	return execFileSync('docker', ['compose', '-f', path.join(here, '../../../scripts/browser/compose.yaml'), 'exec', '-T', ...flags, '--user', 'www-data', 'nextcloud', 'php', 'occ', ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
+}
+
+/** Imports the seed tree $name (support/seeds/$name) into the Spanish language folder, through the managed import path with skip-existing, so a re-run of the check adds what is missing and touches nothing else. */
+export function importSeed(name) {
+	return occ(['intravox:import', '--skip-existing', '--language', 'es', '--user', 'admin', `${SEAM}/support/seeds/${name}`])
 }

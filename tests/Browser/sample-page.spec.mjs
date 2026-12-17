@@ -8,14 +8,16 @@
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { importSeed } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
+	importSeed('sample-page')
 })
 
 /** The sample page as the app serves it, by its uniqueId (appinfo/routes.php, page#showByUniqueId). */
-const SAMPLE_PAGE = '/index.php/apps/intravox/p/sample-page'
+const SAMPLE_PAGE = '/index.php/apps/intravox/p/page-sample'
 
 test('the sample page opens for the staff member and passes axe at WCAG 2.1 AA', async ({ page }) => {
 	await login(page, accounts.staff, SAMPLE_PAGE)
