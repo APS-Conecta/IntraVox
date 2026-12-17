@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The browser seam's instance fixture: the throwaway instance (scripts/browser) as a person
+// and a spec reach it. occ runs in the instance's Nextcloud container; every write — the
+// seeds, the sample accounts (accounts.mjs) — goes through it, never through the person's
+// own session, and the person logs in through the login form (accounts.mjs, login()).
+
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+
+/** The instance's address, as compose.yaml publishes it. */
+export const BASE = `http://localhost:${process.env.INTRAVOX_BROWSER_PORT || '8097'}`
+
+/** The repo as the instance mounts it (scripts/browser/compose.yaml), for occ paths. */
+const APP = '/var/www/html/custom_apps/intravox'
+
+/** Runs occ in the instance's Nextcloud container, with $env set for it; answers its output. */
+export function occ(args, env = {}) {
+	const flags = Object.keys(env).flatMap((name) => ['-e', name])
+	return execFileSync('docker', ['compose', '-f', path.join(here, '../../../scripts/browser/compose.yaml'), 'exec', '-T', ...flags, '--user', 'www-data', 'nextcloud', 'php', 'occ', ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
+}

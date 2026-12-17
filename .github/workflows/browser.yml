@@ -1,0 +1,64 @@
+# The browser seam (spec IntraVox#34, Testing Decisions; owner decision Q57): a throwaway
+# Nextcloud 34 with Team folders and this branch's IntraVox, the sample accounts and the
+# sample page, then Playwright opens the page as an account and runs axe at WCAG 2.1 AA.
+#
+# Separate from ci.yml on purpose: that gate is deliberately minimal and unit-only, and
+# this one needs a real server and a browser. Every step the job runs, `npm run
+# test:browser` runs too (the build steps aside: they are the app's, not the check's).
+# Making this job a required check is the owner's ruleset step (spec APS-Conecta/.github#30,
+# «Enforcement last»), not this file's.
+name: Browser
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same branch makes the in-flight run irrelevant.
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser (Nextcloud 34 + Playwright + axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          # Matches composer.json ("php": ">=8.2"): CI's floor.
+          php-version: '8.2'
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      # The app the instance mounts needs its runtime vendor (a missing vendor is silent
+      # until the first SVG upload fatals — release.yml's build does the same) and the
+      # built bundles in js/ (a clone builds them; they are not committed).
+      - run: composer install --no-dev --no-interaction --no-progress --optimize-autoloader
+      - run: npm ci
+      - run: npm run build
+
+      # A stalled apt mirror once spent a browser job's whole budget after its tests had
+      # passed (ia#103): the step's own bound fails fast, under its own name.
+      - run: npx playwright install --with-deps chromium
+        timeout-minutes: 10
+
+      - name: The throwaway instance and the axe gate
+        run: npm run test:browser
+
+      # Traces of the failed tests only: the instance is throwaway and holds sample data.
+      - name: The failed tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-traces
+          path: tests/Browser/test-results/
+          retention-days: 7
