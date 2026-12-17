@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 APS Conecta
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # The throwaway Nextcloud for the browser seam (spec IntraVox#34, Testing Decisions; owner
 # decision Q57): Nextcloud 34 + PostgreSQL 18 with this repo's IntraVox mounted as
 # custom_apps/intravox, on 8097 unless INTRAVOX_BROWSER_PORT says otherwise.

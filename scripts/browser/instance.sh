@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 APS Conecta
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # The browser seam's throwaway instance (compose.yaml in this directory): up, down, clean.
 #
 #   scripts/browser/instance.sh up      Nextcloud 34 + PostgreSQL + Team folders + this
@@ -35,7 +37,7 @@ up() {
 	# Makefile, instance-up; Estadística's Makefile, farmacia d4b7e43).
 	$COMPOSE restart nextcloud
 	wait_healthy
-	echo "Instance ready at http://localhost:${INTRAVOX_BROWSER_PORT:-8097} (admin / admin)"
+	echo "Instance ready at http://$($COMPOSE port nextcloud 80) (admin / admin)"
 }
 
 down() { $COMPOSE down; }

@@ -44,5 +44,6 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
   (instance, sample accounts, the axe gate at WCAG 2.1 AA) live in `tests/Browser/support`, and
   each spec seeds its own sample data under `support/seeds/`. `npm run test:browser` (the
   `test:browser` script of [`package.json`](package.json)) runs the same check locally —
-  instance up, the suite, instance down — once the app is built: `composer install --no-dev`,
+  instance up, the suite, instance down — once the app is built on Node >= 22.12
+  (`@axe-core/playwright`'s floor, package-lock.json): `composer install --no-dev`,
   `npm ci && npm run build`, `npx playwright install chromium`.
