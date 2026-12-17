@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The axe gate (spec IntraVox#34: every page meets WCAG 2.1 AA, and an automatic check in CI
+// proves it — owner decision Q54): axe over the region Nextcloud renders the app in, at
+// WCAG 2.1 A and AA, zero violations. A failure lists each violation's rule, its help text
+// and the selectors it hit — never the page's own text (docs/user/accessibility.md holds
+// the compliance statement this gate keeps honest).
+
+import AxeBuilder from '@axe-core/playwright'
+import { expect } from '@playwright/test'
+
+/** The WCAG 2.1 A + AA rule tags the gate runs. */
+const WCAG21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+
+/** The region Nextcloud renders an app's pages in. */
+const CONTENT = '#content'
+
+/** Runs the gate on $page: it fails naming #content when the page did not open, and lists every violation when axe finds one. */
+export async function expectWcag21Aa(page) {
+	await expect(page.locator(CONTENT), 'the page did not open: no #content').toBeVisible()
+	const { violations } = await new AxeBuilder({ page }).include(CONTENT).withTags(WCAG21_AA).analyze()
+	const lines = violations.map((v) => `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join('; ')}`)
+	expect(lines, `axe at WCAG 2.1 AA found ${violations.length} violation(s):\n${lines.join('\n')}`).toEqual([])
+}

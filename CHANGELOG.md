@@ -6,6 +6,13 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+### Fixed
+
+- The reaction bar's add button carries its visible text («Reaccionar») in its accessible
+  name, and the comments sort select's combobox input is labelled: the reading view of a page
+  passes axe at WCAG 2.1 AA with zero violations, which the browser check the suite now runs
+  in CI proves (APS-Conecta/IntraVox#36).
+
 ## [3.2.3] - 2026-12-08 — A Spanish landing for the fork's GitHub page
 
 - Documentation only: the repository's GitHub page shows a Spanish landing, `.github/README.md`,

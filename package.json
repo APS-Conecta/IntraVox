@@ -30,6 +30,7 @@
     "ci": "./scripts/ci-local.sh",
     "test:contract": "scripts/run-contract-tests.sh",
     "test:contract:all": "scripts/run-contract-tests.sh --report",
+    "test:browser": "./scripts/browser/run.sh",
     "route-table": "node scripts/generate-route-table.js",
     "build": "webpack",
     "build:dev": "NODE_ENV=development webpack",
@@ -87,6 +88,8 @@
     "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "css-loader": "^6.8.1",
     "eslint": "^10.11.0",
     "eslint-plugin-vue": "^10.11.0",

@@ -38,3 +38,12 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
   and the Files links go through it.
 - **Gate before opening a PR:** every job that `.github/workflows/` runs on a pull request; its
   steps are the commands.
+- **Browser seam (`tests/Browser`):** Playwright specs against a throwaway Nextcloud 34 with
+  Team folders and this tree's IntraVox, driven by [`scripts/browser`](scripts/browser) and the
+  job of [`.github/workflows/browser.yml`](.github/workflows/browser.yml); the shared fixtures
+  (instance, sample accounts, the axe gate at WCAG 2.1 AA) live in `tests/Browser/support`, and
+  each spec seeds its own sample data under `support/seeds/`. `npm run test:browser` (the
+  `test:browser` script of [`package.json`](package.json)) runs the same check locally —
+  instance up, the suite, instance down — once the app is built on Node >= 22.12
+  (`@axe-core/playwright`'s floor, package-lock.json): `composer install --no-dev`,
+  `npm ci && npm run build`, `npx playwright install chromium`.

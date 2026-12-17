@@ -7,7 +7,7 @@
 				<span v-if="totalComments > 0" class="comment-section__count">({{ totalComments }})</span>
 			</h3>
 			<!-- TRANSLATORS: Screen-reader label of the sort dropdown above the comments, not shown on screen -->
-			<NcSelect :aria-label="t('intravox', 'Sort comments')"
+			<NcSelect :aria-label-combobox="t('intravox', 'Sort comments')"
 				v-model="sortOrder"
 				:options="sortOptions"
 				:clearable="false"

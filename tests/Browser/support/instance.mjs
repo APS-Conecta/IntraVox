@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The browser seam's instance fixture: the throwaway instance (scripts/browser) as a person
+// and a spec reach it. occ runs in the instance's Nextcloud container; every write — the
+// seeds, the sample accounts (accounts.mjs) — goes through it, never through the person's
+// own session, and the person logs in through the login form (accounts.mjs, login()).
+
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+
+/** compose.yaml, the one place the instance's published port is written. */
+const COMPOSE_FILE = path.join(here, '../../../scripts/browser/compose.yaml')
+
+/** The instance's address, as docker reports the port mapping compose.yaml publishes. */
+export const BASE = `http://${execFileSync('docker', ['compose', '-f', COMPOSE_FILE, 'port', 'nextcloud', '80'], { encoding: 'utf8' }).trim()}`
+
+/** The repo as the instance mounts it (scripts/browser/compose.yaml), for occ paths. */
+const APP = '/var/www/html/custom_apps/intravox'
+
+/** The seam's directory, as the instance mounts it. */
+const SEAM = `${APP}/tests/Browser`
+
+/** Runs occ in the instance's Nextcloud container, with $env set for it; answers its output. */
+export function occ(args, env = {}) {
+	const flags = Object.keys(env).flatMap((name) => ['-e', name])
+	return execFileSync('docker', ['compose', '-f', COMPOSE_FILE, 'exec', '-T', ...flags, '--user', 'www-data', 'nextcloud', 'php', 'occ', ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
+}
+
+/** Imports the seed tree $name (support/seeds/$name) into the Spanish language folder, through the managed import path with skip-existing, so a re-run of the check adds what is missing and touches nothing else. */
+export function importSeed(name) {
+	return occ(['intravox:import', '--skip-existing', '--language', 'es', '--user', 'admin', `${SEAM}/support/seeds/${name}`])
+}

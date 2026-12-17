@@ -79,6 +79,8 @@ CLAUDE.md
 testdata/
 .phpunit.cache/
 scripts/.cache/
+# The Playwright suite's traces and artifacts (tests/Browser), throwaway per run.
+tests/Browser/test-results/
 
 # Generated l10n build artefacts (must be absent on server)
 l10n/en.js

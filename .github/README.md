@@ -35,7 +35,7 @@ IntraVox/
 ├── showcases/         sitios de ejemplo del original para importar
 ├── src/               interfaz en Vue
 ├── templates/         plantillas PHP de las páginas
-├── tests/             pruebas unitarias, de integración y de rendimiento
+├── tests/             pruebas unitarias, de integración, de rendimiento y de navegador
 ├── translationfiles/  plantilla de traducción (.pot)
 ├── AGENTS.md          reglas de trabajo para agentes, en inglés
 ├── CHANGELOG.md       registro de cambios
@@ -91,7 +91,7 @@ En Debian o Ubuntu, con Nextcloud instalado en `/var/www/nextcloud`:
 6. Instalar las dependencias de JavaScript y compilar la interfaz, con sus guardias previas: `npm ci && npm run build`.
 7. Regenerar la tabla de rutas y comprobar que el árbol queda limpio, sin ninguna línea de `git status`: `npm run route-table && git status --porcelain`.
 
-El job `packaging` de `.github/workflows/ci.yml` ejecuta además la autoprueba del guardián de empaquetado.
+El job `packaging` de `.github/workflows/ci.yml` ejecuta además la autoprueba del guardián de empaquetado. El job `browser` de `.github/workflows/browser.yml` levanta además una instancia Nextcloud 34 desechable con esta versión de IntraVox y comprueba sus páginas en un navegador con axe (WCAG 2.1 AA); `npm run test:browser` corre la misma comprobación localmente.
 
 ## Publicación de versiones
 

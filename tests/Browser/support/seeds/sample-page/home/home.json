@@ -1,0 +1,29 @@
+{
+  "uniqueId": "page-sample",
+  "title": "Página de ejemplo",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "sample-heading",
+            "type": "heading",
+            "column": 1,
+            "order": 1,
+            "level": 2,
+            "content": "La página del navegador"
+          },
+          {
+            "id": "sample-text",
+            "type": "text",
+            "column": 1,
+            "order": 2,
+            "content": "<p>Una página de ejemplo para la comprobación del navegador.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}

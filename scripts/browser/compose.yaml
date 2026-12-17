@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 APS Conecta
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The throwaway Nextcloud for the browser seam (spec IntraVox#34, Testing Decisions; owner
+# decision Q57): Nextcloud 34 + PostgreSQL 18 with this repo's IntraVox mounted as
+# custom_apps/intravox, on 8097 unless INTRAVOX_BROWSER_PORT says otherwise.
+#
+# NOT the suite: it shares none of its .env, provisioning or data. Throw it away whenever
+# it gets in the way (`scripts/browser/instance.sh clean`). ia's compose.dev.yaml
+# (APS-Conecta/ia@498500b) is the pattern; the Model and the Speech model stay out because
+# IntraVox needs neither. The memory ceilings are the shared box's rule: no container
+# without one.
+name: intravox-browser
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: "no"
+    mem_limit: 1g
+    volumes:
+      # postgres:18+ stores data in a major-version subdir, so mount the parent.
+      - browser_postgres:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: browser
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextcloud -d nextcloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nextcloud:
+    image: nextcloud:34-apache
+    restart: "no"
+    mem_limit: 1536m
+    ports:
+      - "127.0.0.1:${INTRAVOX_BROWSER_PORT:-8097}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - browser_nextcloud:/var/www/html
+      # The repo itself mounted as the app: edit here, see it live. The mount needs the
+      # built frontend and the runtime vendor on the host first (AGENTS.md, browser seam).
+      - ../..:/var/www/html/custom_apps/intravox
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: browser
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: admin
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost/status.php || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  browser_postgres:
+  browser_nextcloud:
