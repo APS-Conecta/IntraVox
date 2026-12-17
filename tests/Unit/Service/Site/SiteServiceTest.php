@@ -1,42 +1,31 @@
 <?php
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service\Site;
 
-use OCA\IntraVox\Service\HomepageService;
-use OCA\IntraVox\Service\Homepage\HomepageResolverService;
-use OCA\IntraVox\Service\Locator\PageLocator;
-use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Site\SiteService;
-use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsCacheFixtures;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsFolderFixtures;
-use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsL10n;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 
 /**
  * The site command's first slice (ticket IntraVox#37, spec IntraVox#34 «The
  * site command»): the facts read and validated whole, «Inicio» written into
- * its own page folder, the homepage pointed at it, the loose «Inicio» file
- * gestion-aio wrote removed with its content as the first fingerprint
- * baseline, and the fingerprint of what the run writes recorded for ticket
- * #42. The language folder side is recording doubles (the ManagedTreeImporter
- * pattern: writes are counted, so «writes nothing» is an assertion, not a
- * hope); the homepage pointer side is the real resolver over the harness
- * FolderContext, with a HomepageService mock that holds the pointer like the
- * real one does, so the second run takes the resolver's own already-home
- * short-circuit.
+ * its own page folder, and the fingerprint of what the run writes recorded
+ * for ticket #42. The language folder side is recording doubles (the
+ * ManagedTreeImporter pattern: writes are counted, so «writes nothing» is
+ * an assertion, not a hope).
  */
 class SiteServiceTest extends TestCase {
 
     use BuildsFolderFixtures;
-    use BuildsCacheFixtures;
-    use BuildsL10n;
 
     /** The facts file the command takes: the spec's settled shape, keys in English. */
     private const FACTS = [
@@ -52,9 +41,6 @@ class SiteServiceTest extends TestCase {
         'apps' => ['files', 'calendar', 'spreed'],
     ];
 
-    /** What gestion-aio's welcome step wrote at the language root before this command existed. */
-    private const LOOSE_HOME = '{"uniqueId":"page-aps-00000001-0000-4000-8000-000000000001","title":"Inicio","language":"es","layout":{"rows":[{"columns":1,"widgets":[{"type":"heading","content":"Bienvenida","level":3},{"type":"heading","content":"SUR Chanavayita","level":1},{"type":"text","content":"Iquique · Servicio de Salud Tarapacá"}]}]}}';
-
     private string $src;
     /** @var array<string,File|Folder> every node by its path */
     private array $nodes = [];
@@ -64,15 +50,10 @@ class SiteServiceTest extends TestCase {
     private array $newFiles = [];
     /** @var array<string,int> newFolder() calls per folder path */
     private array $newFolders = [];
-    /** @var array<int,string> delete() calls, by file path */
-    private array $deleted = [];
     /** @var array<int,array{string,string}> setAppValue() calls, as [key, value] */
     private array $configWrites = [];
     /** @var array<string,string> the app config the IConfig mock holds */
     private array $configValues = [];
-    /** @var array<int,array{string,?string}> setHomepageUniqueId() calls, as [uniqueId, language] */
-    private array $pointerWrites = [];
-    private ?string $pointer = null;
 
     protected function setUp(): void {
         $this->src = sys_get_temp_dir() . '/site-' . bin2hex(random_bytes(4));
@@ -81,11 +62,8 @@ class SiteServiceTest extends TestCase {
         $this->writes = [];
         $this->newFiles = [];
         $this->newFolders = [];
-        $this->deleted = [];
         $this->configWrites = [];
         $this->configValues = [];
-        $this->pointerWrites = [];
-        $this->pointer = null;
     }
 
     protected function tearDown(): void {
@@ -127,10 +105,6 @@ class SiteServiceTest extends TestCase {
             $this->contents[$path] = $new;
             $this->writes[$path] = ($this->writes[$path] ?? 0) + 1;
         });
-        $file->method('delete')->willReturnCallback(function () use ($path): void {
-            unset($this->nodes[$path]);
-            $this->deleted[] = $path;
-        });
         $this->nodes[$path] = $file;
         $this->contents[$path] = $content;
         return $file;
@@ -162,33 +136,16 @@ class SiteServiceTest extends TestCase {
             $this->newFiles[$path . '/' . $n] = ($this->newFiles[$path . '/' . $n] ?? 0) + 1;
             return $child;
         });
-        $folder->method('getDirectoryListing')->willReturnCallback(function () use ($path): array {
-            $depth = substr_count($path, '/');
-            return array_values(array_filter(
-                $this->nodes,
-                fn ($p): bool => is_string($p) && str_starts_with($p, $path . '/') && substr_count($p, '/') === $depth + 1,
-                ARRAY_FILTER_USE_KEY
-            ));
-        });
         $this->nodes[$path] = $folder;
         return $folder;
     }
 
-    /** The service over the Spanish language folder, with $looseHome at its root when given. */
-    private function service(?string $looseHome): SiteService {
+    /** The service over the Spanish language folder. */
+    private function service(): SiteService {
         $es = $this->dir('/IntraVox/es');
-        if ($looseHome !== null) {
-            $this->file('/IntraVox/es/home.json', $looseHome);
-        }
         $base = $this->dir('/IntraVox');
         $this->nodes['/IntraVox/es'] = $es;
         $this->nodes['/IntraVox'] = $base;
-
-        $homepageService = $this->createMock(HomepageService::class);       $homepageService->method('getHomepageUniqueId')->willReturnCallback(fn (): ?string => $this->pointer);
-        $homepageService->method('setHomepageUniqueId')->willReturnCallback(function (string $uniqueId, ?string $language = null): void {
-            $this->pointerWrites[] = [$uniqueId, $language];
-            $this->pointer = $uniqueId;
-        });
 
         $config = $this->createMock(IConfig::class);
         $config->method('getAppValue')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $this->configValues[$key] ?? $default);
@@ -199,51 +156,36 @@ class SiteServiceTest extends TestCase {
 
         $folders = $this->fakeFolderContext(intraVox: $base, userLanguage: 'es', primaryLanguage: 'es', languageFolder: $es);
 
-        return new SiteService(
-            $folders,
-            new HomepageResolverService(
-                $homepageService,
-                $folders,
-                new PageLocator($this->createMock(PageIndexService::class), $this->createMock(LoggerInterface::class)),
-                $this->fakeCacheInvalidator(),
-                $this->englishL10n()
-            ),
-            $config
-        );
+        return new SiteService($folders, $config);
     }
 
-    public function testTheFirstRunWritesInicioIntoItsOwnFolderAndPointsTheHomepageAtIt(): void {
-        $this->service(self::LOOSE_HOME)->apply($this->writeFacts(self::FACTS));
+    public function testTheFirstRunWritesInicioIntoItsOwnFolder(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
 
         $this->assertStringContainsString('/es/inicio/inicio.json', implode(',', array_keys($this->nodes)), 'Inicio is not in its own page folder');
         $this->assertSame(1, $this->newFolders['/IntraVox/es/inicio'] ?? 0, 'the inicio folder was not created once');
         $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the page was not written once');
         $this->assertSame($this->expectedInicio(), $this->contents['/IntraVox/es/inicio/inicio.json'] ?? '', 'the page is not the spec\'s Inicio');
-        $this->assertSame(['/IntraVox/es/home.json'], $this->deleted, 'the loose Inicio gestion-aio wrote was not removed');
-        $this->assertArrayNotHasKey('/IntraVox/es/home.json', $this->nodes);
         $this->assertSame(
-            [['inicio_fingerprint', hash('sha256', $this->expectedInicio())], ['inicio_baseline', hash('sha256', self::LOOSE_HOME)]],
+            [['inicio_fingerprint', hash('sha256', $this->expectedInicio())]],
             $this->configWrites,
-            'the written page\'s fingerprint is not recorded and the loose content is not the first baseline'
+            'the written page\'s fingerprint is not recorded'
         );
-        $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the homepage was not pointed at the new page');
     }
 
     public function testASecondRunWithTheSameFactsWritesNothing(): void {
-        $service = $this->service(self::LOOSE_HOME);
+        $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
         $service->apply($this->src . '/facts.json');
 
         $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the second run wrote the page again');
         $this->assertSame([], array_filter($this->writes), 'the second run overwrote content');
         $this->assertSame(1, $this->newFolders['/IntraVox/es/inicio'] ?? 0, 'the second run created a folder');
-        $this->assertSame(['/IntraVox/es/home.json'], $this->deleted, 'the second run deleted something');
-        $this->assertSame(2, count($this->configWrites), 'the second run recorded a fingerprint');
-        $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the second run moved the homepage pointer');
+        $this->assertSame(1, count($this->configWrites), 'the second run recorded a fingerprint');
     }
 
     public function testFactsChangedRewriteThePageAndItsFingerprint(): void {
-        $service = $this->service(self::LOOSE_HOME);
+        $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
         $changed = json_decode(json_encode(self::FACTS, JSON_UNESCAPED_UNICODE), true);
         $changed['establishment']['name'] = 'SAPU Pozo Almonte';
@@ -255,27 +197,17 @@ class SiteServiceTest extends TestCase {
         $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the rewrite created a second file');
         $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents['/IntraVox/es/inicio/inicio.json'] ?? '', 'the page kept the old establishment');
         $this->assertSame(
-            [['inicio_fingerprint', hash('sha256', $this->expectedInicio())], ['inicio_baseline', hash('sha256', self::LOOSE_HOME)], ['inicio_fingerprint', hash('sha256', $this->contents['/IntraVox/es/inicio/inicio.json'])]],
+            [['inicio_fingerprint', hash('sha256', $this->expectedInicio())], ['inicio_fingerprint', hash('sha256', $this->contents['/IntraVox/es/inicio/inicio.json'])]],
             $this->configWrites,
             'the rewritten page\'s fingerprint was not recorded'
         );
-        $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the rewrite moved the homepage pointer');
-    }
-
-    public function testAFreshInstallWithoutALooseInicioRecordsNoBaseline(): void {
-        $this->service(null)->apply($this->writeFacts(self::FACTS));
-
-        $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0);
-        $this->assertSame([], $this->deleted);
-        $this->assertSame([['inicio_fingerprint', hash('sha256', $this->expectedInicio())]], $this->configWrites);
-        $this->assertSame([['page-inicio', 'es']], $this->pointerWrites);
     }
 
     /**
      * @dataProvider invalidFactsProvider
      */
     public function testInvalidFactsAreNamedAndNothingIsWritten(array $facts, string $message): void {
-        $service = $this->service(self::LOOSE_HOME);
+        $service = $this->service();
 
         try {
             $service->apply($this->writeFacts($facts));
@@ -287,14 +219,12 @@ class SiteServiceTest extends TestCase {
         $this->assertNothingWasWritten();
     }
 
-    /** The tree, the config and the pointer are untouched by a rejected run. */
+    /** The tree and the config are untouched by a rejected run. */
     private function assertNothingWasWritten(): void {
         $this->assertSame([], $this->newFiles, 'a rejected run wrote a file');
         $this->assertSame([], array_filter($this->writes), 'a rejected run overwrote content');
         $this->assertSame([], $this->newFolders, 'a rejected run created a folder');
-        $this->assertSame([], $this->deleted, 'a rejected run deleted the loose file');
         $this->assertSame([], $this->configWrites, 'a rejected run recorded a fingerprint');
-        $this->assertSame([], $this->pointerWrites, 'a rejected run moved the homepage pointer');
     }
 
     /**
@@ -341,7 +271,7 @@ class SiteServiceTest extends TestCase {
         $path = $this->writeFacts(null);
 
         try {
-            $this->service(self::LOOSE_HOME)->apply($path);
+            $this->service()->apply($path);
             $this->fail('invalid JSON was accepted');
         } catch (\InvalidArgumentException $e) {
             $this->assertSame("Not valid JSON: {$path}", $e->getMessage());
@@ -353,6 +283,6 @@ class SiteServiceTest extends TestCase {
     public function testAnUnreadableFactsFileIsNamed(): void {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Failed to read: ' . $this->src . '/missing.json');
-        $this->service(self::LOOSE_HOME)->apply($this->src . '/missing.json');
+        $this->service()->apply($this->src . '/missing.json');
     }
 }

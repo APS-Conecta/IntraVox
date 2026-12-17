@@ -18,8 +18,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * The site command gestion-aio calls on install and every upgrade (spec
  * IntraVox#34, «The site command»). Runs as the Nextcloud admin, whose
  * language must be the content language (es, suite ADR-0014) so the pages
- * and the homepage pointer land in the Spanish folder. A missing or
- * malformed field exits non-zero naming it, having written nothing.
+ * land in the Spanish folder. A missing or malformed field exits non-zero
+ * naming it, having written nothing.
  */
 class SiteCommand extends Command {
 

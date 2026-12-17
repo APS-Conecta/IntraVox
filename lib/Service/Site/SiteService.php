@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service\Site;
 
 use OCA\IntraVox\Service\Folder\FolderContext;
-use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCP\Files\File;
 use OCP\IConfig;
 
@@ -15,15 +14,12 @@ use OCP\IConfig;
  * The site command's engine (spec IntraVox#34, «The site command»): what
  * gestion-aio's welcome step used to write by hand into the storage root,
  * written by the app that owns the pages. This slice reads the whole facts
- * shape, uses the establishment, writes «Inicio» into its own page folder,
- * points the homepage at it, removes the loose «Inicio» file gestion-aio
- * wrote before this command existed and records its content's fingerprint as
- * the first baseline; ticket #42 reads «inicio_fingerprint» to tell an
- * untouched «Inicio» from an edited one. A run with the same facts writes
- * nothing: the page's content is compared, the fingerprints are only stored
- * when they change, and the resolver's already-home short-circuit holds the
- * pointer. The command runs under an occ user whose language is the content
- * language (es, suite ADR-0014), so the page and the pointer land in the same
+ * shape, uses the establishment and writes «Inicio» into its own page
+ * folder; ticket #42 reads «inicio_fingerprint» to tell an untouched
+ * «Inicio» from an edited one. A run with the same facts writes nothing:
+ * the page's content is compared and the fingerprint is only stored when
+ * it changes. The command runs under an occ user whose language is the
+ * content language (es, suite ADR-0014), so the page lands in the same
  * language folder.
  */
 final class SiteService {
@@ -32,7 +28,6 @@ final class SiteService {
 
     public function __construct(
         private FolderContext $folders,
-        private HomepageResolverService $homepage,
         private IConfig $config,
     ) {
     }
@@ -52,13 +47,6 @@ final class SiteService {
             $existing->putContent($json);
         }
         $this->record('inicio_fingerprint', $json);
-        if ($root->nodeExists('home.json') && ($loose = $root->get('home.json')) instanceof File) {
-            // The loose «Inicio» file gestion-aio's welcome step wrote: its
-            // content is the first baseline the run records.
-            $this->record('inicio_baseline', $loose->getContent());
-            $loose->delete();
-        }
-        $this->homepage->setHomepage(self::INICIO_ID);
     }
 
     /**
