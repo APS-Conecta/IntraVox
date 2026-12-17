@@ -23,7 +23,7 @@
 				<NcButton
 					type="tertiary"
 					class="reaction-bar__add"
-					:aria-label="t('intravox', 'Add reaction')">
+					:aria-label="t('intravox', 'React')">
 					<template #icon>
 						<EmoticonHappyOutline :size="20" />
 					</template>
