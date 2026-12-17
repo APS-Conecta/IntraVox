@@ -304,6 +304,10 @@ class SiteServiceTest extends TestCase {
         $facts = static fn (): array => json_decode(json_encode(self::FACTS, JSON_UNESCAPED_UNICODE), true);
         $broken = $facts();
         unset($broken['establishment']);
+        $missingTeams = $facts();
+        unset($missingTeams['teams']);
+        $teamNotAnArray = $facts();
+        $teamNotAnArray['teams'][1] = 'Sector Sur';
         $missingName = $facts();
         unset($missingName['establishment']['name']);
         $missingComuna = $facts();
@@ -321,6 +325,8 @@ class SiteServiceTest extends TestCase {
 
         return [
             'missing establishment' => [$broken, 'Missing field: establishment'],
+            'missing teams' => [$missingTeams, 'Missing field: teams'],
+            'team not an object' => [$teamNotAnArray, 'Missing field: teams[1]'],
             'missing establishment.name' => [$missingName, 'Missing field: establishment.name'],
             'missing establishment.comuna' => [$missingComuna, 'Missing field: establishment.comuna'],
             'missing establishment.servicio' => [$missingServicio, 'Missing field: establishment.servicio'],
