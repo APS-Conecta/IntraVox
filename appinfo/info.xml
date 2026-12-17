@@ -172,6 +172,7 @@ IntraVox se ejecuta donde ejecutas Nextcloud: tu propio hardware, un proveedor e
         <command>OCA\IntraVox\Command\RepairEntitiesCommand</command>
         <command>OCA\IntraVox\Command\PeopleScopeReportCommand</command>
         <command>OCA\IntraVox\Command\ReindexPagesCommand</command>
+        <command>OCA\IntraVox\Command\SiteCommand</command>
     </commands>
     <settings>
         <admin>OCA\IntraVox\Settings\AdminSettings</admin>
