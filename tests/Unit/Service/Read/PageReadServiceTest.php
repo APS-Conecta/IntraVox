@@ -106,6 +106,7 @@ class PageReadServiceTest extends TestCase {
             $logger,
             new HtmlSanitizer(),
             new UrlSanitizer(),
+            new \OCA\IntraVox\Service\Sanitize\OwnOrigin($config),
             new ColorSanitizer(),
             new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
         );

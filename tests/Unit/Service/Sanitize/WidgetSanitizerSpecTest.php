@@ -5,6 +5,7 @@ namespace OCA\IntraVox\Tests\Unit\Service\Sanitize;
 
 use OCA\IntraVox\Service\Sanitize\ColorSanitizer;
 use OCA\IntraVox\Service\Sanitize\HtmlSanitizer;
+use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCA\IntraVox\Service\Sanitize\PageShapeSanitizer;
 use OCA\IntraVox\Service\Sanitize\UrlSanitizer;
 use OCP\IConfig;
@@ -36,16 +37,25 @@ class WidgetSanitizerSpecTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		$this->sanitizer = $this->sanitizerWithOwnOrigin(null);
+	}
+
+	/** A sanitizer whose instance answers at $ownOrigin (overwrite.cli.url), or with none set when null. */
+	private function sanitizerWithOwnOrigin(?string $ownOrigin): PageShapeSanitizer {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturnCallback(
 			static fn(string $app, string $key, $default = null) => $default
 		);
+		$config->method('getSystemValue')->willReturnCallback(
+			static fn(string $key, $default = null) => $key === 'overwrite.cli.url' ? $ownOrigin : $default
+		);
 
-		$this->sanitizer = new PageShapeSanitizer(
+		return new PageShapeSanitizer(
 			$config,
 			$this->createMock(LoggerInterface::class),
 			new HtmlSanitizer(),
 			new UrlSanitizer(),
+			new OwnOrigin($config),
 			new ColorSanitizer(),
 			new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
 		);
@@ -329,6 +339,26 @@ class WidgetSanitizerSpecTest extends TestCase {
 		$this->assertSame(['https://example.com/agenda.ics'], $result['externalIcsUrls']);
 		$this->assertSame(20, $result['limit']);
 		$this->assertArrayNotHasKey('ownerId', $result);
+	}
+
+	/**
+	 * The instance's own origin (IntraVox#52, OwnOrigin): the published calendar
+	 * link the block reads is http and local on installs without TLS, and the
+	 * widget may hold it — while every other http URL still fails.
+	 */
+	public function testCalendarKeepsTheInstancesOwnOriginIcsUrlAndRefusesEveryOtherHttpUrl(): void {
+		$sanitizer = $this->sanitizerWithOwnOrigin('http://localhost');
+
+		$result = $sanitizer->sanitizeWidget([
+			'type' => 'calendar',
+			'externalIcsUrls' => [
+				'http://localhost/remote.php/dav/public-calendars/token/?export',
+				'http://127.0.0.1/insecure.ics',
+				'http://localhost:8080/insecure.ics',
+			],
+		]);
+
+		$this->assertSame(['http://localhost/remote.php/dav/public-calendars/token/?export'], $result['externalIcsUrls']);
 	}
 
 	public function testCalendarIdsAreCoercedToStrings(): void {

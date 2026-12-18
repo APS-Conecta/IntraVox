@@ -66,6 +66,7 @@ final class PageShapeSanitizer {
         private readonly LoggerInterface $logger,
         private readonly HtmlSanitizer $htmlSanitizer,
         private readonly UrlSanitizer $urlSanitizer,
+        private readonly OwnOrigin $ownOrigin,
         private readonly ColorSanitizer $colorSanitizer,
         private readonly IL10N $l10n,
     ) {
@@ -709,7 +710,6 @@ final class PageShapeSanitizer {
                 break;
 
             case 'calendar':
-                // Calendar widget - displays events from shared calendars
                 $sanitized['title'] = $this->sanitizeText($widget['title'] ?? '');
 
                 // Calendar keys (array of strings)
@@ -723,12 +723,12 @@ final class PageShapeSanitizer {
                     }
                 }
 
-                // External ICS URLs (array of HTTPS URLs, max 5)
+                // External ICS URLs (max 5): https, or the instance's own origin
                 $sanitized['externalIcsUrls'] = [];
                 if (isset($widget['externalIcsUrls']) && is_array($widget['externalIcsUrls'])) {
                     foreach (array_slice($widget['externalIcsUrls'], 0, 5) as $url) {
                         $url = trim((string) $url);
-                        if ($url !== '' && filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https') {
+                        if ($url !== '' && filter_var($url, FILTER_VALIDATE_URL) && (parse_url($url, PHP_URL_SCHEME) === 'https' || $this->ownOrigin->matches($url))) {
                             $sanitized['externalIcsUrls'][] = $url;
                         }
                     }

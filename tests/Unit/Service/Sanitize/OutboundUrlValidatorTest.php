@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service\Sanitize;
 
+use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
+use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -139,6 +141,45 @@ class OutboundUrlValidatorTest extends TestCase {
             return null;
         } catch (\InvalidArgumentException $e) {
             return $e->getMessage();
+        }
+    }
+
+    private function ownOrigin(?string $configured): OwnOrigin {
+        $config = $this->createMock(IConfig::class);
+        $config->method('getSystemValue')->willReturnCallback(
+            static fn (string $key, $default = '') => $key === 'overwrite.cli.url' ? $configured : $default
+        );
+        return new OwnOrigin($config);
+    }
+
+    /**
+     * The instance's own origin (IntraVox#52, OwnOrigin): scheme, host and port of
+     * `overwrite.cli.url`. A URL with exactly that origin is the one ICS address allowed
+     * to be http or local — a published calendar link of this instance is its own to
+     * fetch. Every other origin keeps the rules above, so both sides live here.
+     */
+    public function testTheInstancesOwnOriginIsTheOneLocalIcsAddressAllowed(): void {
+        $ownOrigin = $this->ownOrigin('http://localhost');
+        $this->assertTrue($ownOrigin->matches('http://localhost/remote.php/dav/public-calendars/token/?export'));
+        $this->assertTrue($ownOrigin->matches('http://localhost:80/remote.php/dav/public-calendars/token/'), 'the http default port is the same origin');
+        $this->assertFalse($ownOrigin->matches('http://127.0.0.1/cal.ics'), 'a different local address is not the instance');
+        $this->assertFalse($ownOrigin->matches('http://localhost:8080/cal.ics'), 'the own host on another port is not the instance');
+        $this->assertFalse($ownOrigin->matches('https://localhost/cal.ics'), 'the own host on another scheme is not the instance');
+    }
+
+    public function testOwnOriginComparesSchemeAndHostCaseInsensitivelyAndKeepsThePort(): void {
+        $ownOrigin = $this->ownOrigin('https://Intranet.Example.ORG:8443/');
+        $this->assertTrue($ownOrigin->matches('https://intranet.example.org:8443/remote.php/dav/public-calendars/token/'));
+        $this->assertFalse($ownOrigin->matches('https://intranet.example.org/x'), 'no port is the scheme default, not the configured port');
+    }
+
+    public function testAnUnsetOrForeignOwnOriginMatchesNothing(): void {
+        foreach ([null, '', 'not-a-url', 'gopher://intranet.example.org'] as $configured) {
+            $ownOrigin = $this->ownOrigin($configured);
+            $this->assertFalse(
+                $ownOrigin->matches('http://localhost/remote.php/dav/public-calendars/token/?export'),
+                'overwrite.cli.url = ' . var_export($configured, true) . ' must not match anything'
+            );
         }
     }
 }
