@@ -6,6 +6,15 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+### Added
+
+- A page can hold an app block («Bloque de aplicación»), a widget of type `app` whose
+  config is an installed app's dashboard widget id, a title and an item count (default 3):
+  the block shows that widget's items for the viewer through core's dashboard widget
+  manager — V2 item API widgets only, so it works with the Dashboard app off — and
+  renders nothing for a widget id registered nowhere or unavailable to the viewer
+  (APS-Conecta/IntraVox#46).
+
 ### Fixed
 
 - The reaction bar's add button carries its visible text («Reaccionar») in its accessible

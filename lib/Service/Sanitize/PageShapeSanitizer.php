@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  *   auditable place instead of spread across the write path.
  */
 final class PageShapeSanitizer {
-    private const ALLOWED_WIDGET_TYPES = ['text', 'heading', 'image', 'links', 'divider', 'video', 'news', 'people', 'calendar', 'feed', 'photo-story', 'file-story'];
+    private const ALLOWED_WIDGET_TYPES = ['text', 'heading', 'image', 'links', 'divider', 'video', 'news', 'people', 'calendar', 'feed', 'photo-story', 'file-story', 'app'];
     private const MAX_COLUMNS = 5;
 
     /**
@@ -1002,6 +1002,18 @@ final class PageShapeSanitizer {
                 if (isset($widget['backgroundColor'])) {
                     $sanitized['backgroundColor'] = $this->colorSanitizer->sanitize($widget['backgroundColor']);
                 }
+                break;
+
+            case 'app':
+                // App block — an installed app's dashboard widget items for the
+                // viewer (spec IntraVox#34 «App block»): which widget, its
+                // title, how many items. V2 widgets only; V1 widgets, public
+                // shares and the load time limit are IntraVox#48.
+                $sanitized['widgetId'] = $this->sanitizeText((string) ($widget['widgetId'] ?? ''));
+                $sanitized['title'] = $this->sanitizeText((string) ($widget['title'] ?? ''));
+                // The item count, 1-20 like the feed widget's limit; 3 is the
+                // default the spec sets for a block's config.
+                $sanitized['count'] = max(1, min((int) ($widget['count'] ?? 3), 20));
                 break;
         }
 
