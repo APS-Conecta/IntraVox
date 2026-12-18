@@ -40,6 +40,14 @@ const FAVORITES_TITLE = 'Tus archivos favoritos'
 const GHOST_TITLE = 'Bloque fantasma'
 
 /**
+ * The session's request token, waited for: the token is set once the landed page's
+ * scripts ran, so a page still settling cannot send a write without it.
+ */
+async function requestToken(page) {
+	return (await page.waitForFunction(() => window.OC?.requestToken)).jsonValue()
+}
+
+/**
  * Uploads one file into the account's own files and favorites it, as the person: WebDAV
  * is the domain API for both steps (PUT the file, PROPPATCH its oc:favorite), reached
  * with the session the login form gave the page and the request token that session
@@ -71,9 +79,7 @@ for (const account of [accounts.jefatura, accounts.staff]) {
 		// Nextcloud's own 404 (the default app it targets may be off), a page that
 		// carries no request token to write with.
 		await login(page, account, APP_BLOCK_PAGE)
-		// The request token is set once the landed page's scripts ran: wait for it,
-		// so a page still settling cannot send the writes below without it.
-		const requesttoken = await (await page.waitForFunction(() => window.OC?.requestToken)).jsonValue()
+		const requesttoken = await requestToken(page)
 		for (const name of OWN_FILES[account.uid]) await favorite(page, requesttoken, name)
 		// The block reads the widget's items as the page loads: bring the page back
 		// with the account's own favorites in place.
@@ -111,7 +117,7 @@ for (const account of [accounts.jefatura, accounts.staff]) {
 
 test('a widget id nothing registers renders no block', async ({ page }) => {
 	await login(page, accounts.staff, APP_BLOCK_PAGE)
-	const requesttoken = await (await page.waitForFunction(() => window.OC?.requestToken)).jsonValue()
+	const requesttoken = await requestToken(page)
 	// Re-favorite one of the account's own files: the page's app blocks each load
 	// on their own request, and this settles the favorites state the blocks read.
 	await favorite(page, requesttoken, OWN_FILES[accounts.staff.uid][0])
@@ -149,4 +155,20 @@ test('an item renders with or without its link, icon and subtitle', async ({ pag
 	await expect(block.locator('.app-block-item-subtitle')).toHaveText('un subtítulo de prueba')
 	// The sparse item is plain text: no link, no icon, no subtitle.
 	await expect(block.locator('li').filter({ hasText: 'Elemento escueto' }).locator('a, img, .app-block-item-subtitle')).toHaveCount(0)
+})
+
+test('a block whose request fails renders no block', async ({ page }) => {
+	await login(page, accounts.staff, APP_BLOCK_PAGE)
+	// The instance's widget always answers; an app the viewer cannot reach does not,
+	// and a block that cannot load stays hidden, so «Inicio» never shows an error
+	// or an empty frame (spec IntraVox#34, story 8). The abort is that failed
+	// request, in the stub's place.
+	await page.route('**/api/app-block/files-favorites*', (route) => route.abort())
+	// The absence check waits on the block's own failed request, a named state
+	// rather than a fixed timeout: the count is judged only once the block had its
+	// chance to load and lost it.
+	const blockFailed = page.waitForEvent('requestfailed', (request) => request.url().includes('/api/app-block/files-favorites'))
+	await page.reload()
+	await blockFailed
+	await expect(page.locator('.app-block-widget')).toHaveCount(0)
 })

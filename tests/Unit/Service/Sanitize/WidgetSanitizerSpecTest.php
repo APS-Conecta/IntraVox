@@ -438,10 +438,10 @@ class WidgetSanitizerSpecTest extends TestCase {
 
 	/** Junk in the numeric slot must not fatal, and must not become a count that renders nothing. */
 	public function testAppCountSurvivesNonNumericInput(): void {
-		foreach (['abc', [], null, true] as $rommel) {
+		foreach (['abc', [], null, true] as $junk) {
 			$result = $this->sanitizer->sanitizeWidget([
 				'type' => 'app',
-				'count' => $rommel,
+				'count' => $junk,
 			]);
 			$this->assertIsInt($result['count']);
 			$this->assertGreaterThanOrEqual(1, $result['count']);
