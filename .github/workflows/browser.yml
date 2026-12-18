@@ -16,6 +16,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 # A newer push to the same branch makes the in-flight run irrelevant.
 concurrency:
   group: browser-${{ github.ref }}
