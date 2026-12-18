@@ -1,0 +1,29 @@
+{
+  "uniqueId": "page-link",
+  "title": "Página de destino del enlace",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "page-link-heading",
+            "type": "heading",
+            "column": 1,
+            "order": 1,
+            "level": 2,
+            "content": "La página que abre el enlace directo"
+          },
+          {
+            "id": "page-link-text",
+            "type": "text",
+            "column": 1,
+            "order": 2,
+            "content": "<p>Una página que no es la portada, abierta por su identificador único.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}
