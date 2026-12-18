@@ -17,8 +17,17 @@ by `lib/Service/Write/PageWriteService.php` (`createPageAtPath()`). Everything N
 folder — sharing, ACL, versions, trash — the page inherits; IntraVox reimplements none of it.
 
 **Widget** — the block a page is built from. The set: text, heading, image, links, divider, video,
-news, people, calendar, feed, photo story, file story (`ALLOWED_WIDGET_TYPES` in
+news, people, calendar, feed, photo story, file story, app block (`ALLOWED_WIDGET_TYPES` in
 `lib/Service/Sanitize/PageShapeSanitizer.php`; rendered by `src/components/Widget.vue`).
+
+**App block** — a widget of type `app` that shows an installed app's dashboard widget items
+to the viewer: its config is the dashboard widget's id, a title and an item count
+(`lib/Service/Sanitize/PageShapeSanitizer.php`, `case 'app'`). The server reads the items
+for the session's user through core's `OCP\Dashboard\IManager` — V2 item API widgets only
+(`lib/Service/AppBlock/AppBlockService.php`) — so it works with the Dashboard app off;
+nothing renders for a widget id registered nowhere or unavailable to the viewer
+(`src/components/AppBlockWidget.vue`). _Avoid_: "dashboard block" — the block is the page
+widget, and it never needs the Dashboard app.
 
 **Wall (protected page)** — a page whose JSON carries `"protected": true`: editable, never
 deletable or movable — the server refuses both (`PAGE_PROTECTED`,

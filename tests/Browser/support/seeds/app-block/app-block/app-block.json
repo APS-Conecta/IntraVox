@@ -1,0 +1,38 @@
+{
+  "uniqueId": "page-app-block",
+  "title": "Bloque de aplicación",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "app-favorites",
+            "type": "app",
+            "column": 1,
+            "order": 1,
+            "widgetId": "files-favorites",
+            "title": "Tus archivos favoritos"
+          },
+          {
+            "id": "app-ghost",
+            "type": "app",
+            "column": 1,
+            "order": 2,
+            "widgetId": "not-a-registered-widget",
+            "title": "Bloque fantasma"
+          },
+          {
+            "id": "app-favorites-untitled",
+            "type": "app",
+            "column": 1,
+            "order": 3,
+            "widgetId": "files-favorites",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  }
+}
