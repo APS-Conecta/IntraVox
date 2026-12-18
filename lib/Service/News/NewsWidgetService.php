@@ -175,7 +175,7 @@ final class NewsWidgetService {
         // directly under its news source — the team that posted it; an item
         // directly in the source (the source page's own item included) carries
         // none.
-        $sourceRel = $this->locator->relativePathFromRoot($this->folders->intraVox(), $folder);
+        $sourceRel = $this->folders->relativePathFromRoot($folder);
         foreach ($pages as &$page) {
             $page['team'] = $this->teamLabelFor($page['path'] ?? '', $sourceRel);
         }
