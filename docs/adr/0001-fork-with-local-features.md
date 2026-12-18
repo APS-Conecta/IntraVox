@@ -20,7 +20,9 @@ with `es` primary, converged in
 suite ADR-0014 —
 and the storage root is a group folder named for staff, not for the app
 (suite ADR-0016).
-The site's structure arrives through the managed seed, and parts of it are walls.
+The site's structure arrives through the managed seed, and parts of it are walls. The news
+widget's items carry a team label: an item shows the name of the folder directly under its
+news source, the team that posted it (amended 2026-12-18, IntraVox#50).
 
 Upstream's documentation corpus speaks for upstream's product: a Dutch manual set, sales
 comparisons against SharePoint and Collectives, and upgrade notes for versions this fork never
@@ -41,6 +43,10 @@ their owner, never restated.
 
 ## Consequences
 
+- A pull from upstream that rewrites the news services or the news item component keeps the
+  team label: the news endpoint adds the item field `team` (the folder directly under the
+  news source, or null) and the item renders it as a small label with the title
+  (IntraVox#50).
 - A pull from upstream re-checks this ADR's delta list against what arrived; a conflict is decided
   here, not silently in the merge.
 - Upstream documentation that arrives in a pull is reconciled against this decision before it

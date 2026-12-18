@@ -171,6 +171,16 @@ final class NewsWidgetService {
             );
         }
 
+        // Team label (IntraVox#50, spec IntraVox#34): each item names the folder
+        // directly under its news source — the team that posted it; an item
+        // directly in the source (the source page's own item included) carries
+        // none.
+        $sourceRel = $this->locator->relativePathFromRoot($this->folders->intraVox(), $folder);
+        foreach ($pages as &$page) {
+            $page['team'] = $this->teamLabelFor($page['path'] ?? '', $sourceRel);
+        }
+        unset($page);
+
         $total = count($pages);
 
         $pages = $this->news->sortAndLimit($pages, $sortBy, $sortOrder, $limit);
@@ -192,5 +202,20 @@ final class NewsWidgetService {
         }
 
         return $result;
+    }
+
+    /**
+     * The folder directly under the news source an item came from (the team
+     * that posted it), or null when the item sits directly in the source or
+     * outside it — the source page's own item, whose path is absolute.
+     */
+    private function teamLabelFor(string $itemPath, string $sourceRel): ?string {
+        $prefix = $sourceRel . '/';
+        if (!str_starts_with($itemPath, $prefix)) {
+            return null;
+        }
+        $rest = substr($itemPath, strlen($prefix));
+        $slash = strpos($rest, '/');
+        return $slash === false ? null : substr($rest, 0, $slash);
     }
 }
