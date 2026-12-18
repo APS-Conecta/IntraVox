@@ -5,7 +5,7 @@ namespace OCA\IntraVox\Tests\Unit\Service\Sanitize;
 
 use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
-use OCP\IConfig;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsOwnOriginConfig;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  * URL as the `externalIcsUrls` request parameter. No login required.
  */
 class OutboundUrlValidatorTest extends TestCase {
+    use BuildsOwnOriginConfig;
+
     private OutboundUrlValidator $validator;
 
     protected function setUp(): void {
@@ -145,11 +147,7 @@ class OutboundUrlValidatorTest extends TestCase {
     }
 
     private function ownOrigin(?string $configured): OwnOrigin {
-        $config = $this->createMock(IConfig::class);
-        $config->method('getSystemValue')->willReturnCallback(
-            static fn (string $key, $default = '') => $key === 'overwrite.cli.url' ? $configured : $default
-        );
-        return new OwnOrigin($config);
+        return new OwnOrigin($this->ownOriginConfig($configured));
     }
 
     /**

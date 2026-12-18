@@ -8,7 +8,7 @@ use OCA\IntraVox\Service\Sanitize\HtmlSanitizer;
 use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCA\IntraVox\Service\Sanitize\PageShapeSanitizer;
 use OCA\IntraVox\Service\Sanitize\UrlSanitizer;
-use OCP\IConfig;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsOwnOriginConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -31,6 +31,7 @@ use Psr\Log\LoggerInterface;
  * the keys a type keeps, and a key it must refuse.
  */
 class WidgetSanitizerSpecTest extends TestCase {
+	use BuildsOwnOriginConfig;
 
 	private PageShapeSanitizer $sanitizer;
 
@@ -42,12 +43,9 @@ class WidgetSanitizerSpecTest extends TestCase {
 
 	/** A sanitizer whose instance answers at $ownOrigin (overwrite.cli.url), or with none set when null. */
 	private function sanitizerWithOwnOrigin(?string $ownOrigin): PageShapeSanitizer {
-		$config = $this->createMock(IConfig::class);
+		$config = $this->ownOriginConfig($ownOrigin);
 		$config->method('getAppValue')->willReturnCallback(
 			static fn(string $app, string $key, $default = null) => $default
-		);
-		$config->method('getSystemValue')->willReturnCallback(
-			static fn(string $key, $default = null) => $key === 'overwrite.cli.url' ? $ownOrigin : $default
 		);
 
 		return new PageShapeSanitizer(

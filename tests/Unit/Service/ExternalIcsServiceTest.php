@@ -1,4 +1,6 @@
 <?php
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
 declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service;
@@ -6,6 +8,7 @@ namespace OCA\IntraVox\Tests\Unit\Service;
 use OCA\IntraVox\Service\ExternalIcsService;
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
 use OCA\IntraVox\Service\Sanitize\OwnOrigin;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsOwnOriginConfig;
 use OCP\ICacheFactory;
 use OCP\IConfig;
 use OCP\Http\Client\IClient;
@@ -24,6 +27,8 @@ use Psr\Log\LoggerInterface;
  * URL, is refused before any fetch happens.
  */
 class ExternalIcsServiceTest extends TestCase {
+	use BuildsOwnOriginConfig;
+
 	private const OWN_ORIGIN = 'http://localhost';
 
 	private \DateTimeImmutable $rangeStart;
@@ -145,10 +150,6 @@ class ExternalIcsServiceTest extends TestCase {
 	}
 
 	private function configWith(?string $configuredOrigin): IConfig {
-		$config = $this->createMock(IConfig::class);
-		$config->method('getSystemValue')->willReturnCallback(
-			static fn (string $key, $default = '') => $key === 'overwrite.cli.url' ? $configuredOrigin : $default
-		);
-		return $config;
+		return $this->ownOriginConfig($configuredOrigin);
 	}
 }
