@@ -1,0 +1,10 @@
+{
+  "establishment": {
+    "name": "SUR Chanavayita",
+    "comuna": "Iquique"
+  },
+  "teams": [
+    {"id": "12", "kind": "sector", "name": "Sector Norte", "jefatura": "Jefe/a de Sector Norte"}
+  ],
+  "apps": ["files", "calendar", "spreed"]
+}

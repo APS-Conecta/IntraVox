@@ -1,0 +1,13 @@
+{
+  "establishment": {
+    "name": "SUR Chanavayita",
+    "comuna": "Iquique",
+    "servicio": "Servicio de Salud Tarapacá"
+  },
+  "teams": [
+    {"id": "12", "kind": "sector", "name": "Sector Norte", "jefatura": "Jefe/a de Sector Norte"},
+    {"id": "30", "kind": "programa", "name": "Programa Cardiovascular", "jefatura": "Jefe/a del Programa Cardiovascular"},
+    {"id": "41", "kind": "unidad", "name": "Farmacia", "jefatura": "Jefe/a de Farmacia"}
+  ],
+  "apps": ["files", "calendar", "spreed"]
+}
