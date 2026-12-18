@@ -51,11 +51,11 @@ class WidgetSanitizerSpecTest extends TestCase {
 		);
 	}
 
-	/** The twelve types the allowlist admits. */
+	/** The thirteen types the allowlist admits. */
 	public static function widgetTypes(): array {
 		return [
 			['text'], ['heading'], ['image'], ['links'], ['divider'], ['video'],
-			['news'], ['people'], ['calendar'], ['feed'], ['photo-story'], ['file-story'],
+			['news'], ['people'], ['calendar'], ['feed'], ['photo-story'], ['file-story'], ['app'],
 		];
 	}
 
@@ -397,6 +397,56 @@ class WidgetSanitizerSpecTest extends TestCase {
 
 		$this->assertArrayHasKey('config', $result);
 		$this->assertArrayNotHasKey('shellCommand', $result);
+	}
+
+	// ---------- app block ----------
+
+	/**
+	 * The app block's config is which dashboard widget it shows, its title and
+	 * how many items (spec IntraVox#34 «App block»): exactly those keys.
+	 */
+	public function testAppKeepsOnlyItsConfig(): void {
+		$result = $this->sanitizer->sanitizeWidget([
+			'type' => 'app',
+			'widgetId' => 'files-favorites',
+			'title' => 'Tus archivos favoritos',
+			'count' => 5,
+			'shellCommand' => 'rm -rf /',
+		]);
+
+		$this->assertSame('files-favorites', $result['widgetId']);
+		$this->assertSame('Tus archivos favoritos', $result['title']);
+		$this->assertSame(5, $result['count']);
+		$this->assertArrayNotHasKey('shellCommand', $result);
+	}
+
+	/** Omitted means the default the spec sets: three items. */
+	public function testAppCountDefaultsToThree(): void {
+		$result = $this->sanitizer->sanitizeWidget(['type' => 'app']);
+
+		$this->assertSame(3, $result['count']);
+	}
+
+	/**
+	 * A hand-written page JSON can carry anything, and a count of 5000 would
+	 * make one block out-shout the page. Same clamp as the feed widget's limit.
+	 */
+	public function testAppCountIsClampedToTheItemCap(): void {
+		$this->assertSame(20, $this->sanitizer->sanitizeWidget(['type' => 'app', 'count' => 9999])['count']);
+		$this->assertSame(1, $this->sanitizer->sanitizeWidget(['type' => 'app', 'count' => -5])['count']);
+	}
+
+	/** Junk in the numeric slot must not fatal, and must not become a count that renders nothing. */
+	public function testAppCountSurvivesNonNumericInput(): void {
+		foreach (['abc', [], null, true] as $rommel) {
+			$result = $this->sanitizer->sanitizeWidget([
+				'type' => 'app',
+				'count' => $rommel,
+			]);
+			$this->assertIsInt($result['count']);
+			$this->assertGreaterThanOrEqual(1, $result['count']);
+			$this->assertLessThanOrEqual(20, $result['count']);
+		}
 	}
 
 	// ---------- defaults must actually be the defaults ----------

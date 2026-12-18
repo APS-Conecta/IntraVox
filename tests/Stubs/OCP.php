@@ -815,3 +815,120 @@ interface IFactory {
     /** Every language Nextcloud knows about: commonLanguages + otherLanguages. */
     public function getLanguages(): array;
 }
+
+namespace OCP\Dashboard;
+
+use OCP\Dashboard\Model\WidgetItems;
+
+interface IWidget {
+    public function getId(): string;
+    public function getTitle(): string;
+    public function getOrder(): int;
+    public function getIconClass(): string;
+    public function getUrl(): ?string;
+    public function load(): void;
+}
+
+interface IAPIWidgetV2 extends IWidget {
+    public function getItemsV2(string $userId, ?string $since = null, int $limit = 7): WidgetItems;
+}
+
+interface IManager {
+    public function lazyRegisterWidget(string $widgetClass, string $appId): void;
+    public function getWidgets(): array;
+}
+
+namespace OCP\Dashboard\Model;
+
+/** One item a dashboard widget shows: its title, subtitle, link and icon, as the app block renders them. */
+final class WidgetItem {
+    public function __construct(
+        string $title = '',
+        string $subtitle = '',
+        string $link = '',
+        string $iconUrl = '',
+        string $sinceId = '',
+        string $overlayIconUrl = '',
+    ) {
+        $this->title = $title;
+        $this->subtitle = $subtitle;
+        $this->link = $link;
+        $this->iconUrl = $iconUrl;
+        $this->sinceId = $sinceId;
+        $this->overlayIconUrl = $overlayIconUrl;
+    }
+
+    public function getTitle(): string {
+        return $this->title;
+    }
+
+    public function getSubtitle(): string {
+        return $this->subtitle;
+    }
+
+    public function getLink(): string {
+        return $this->link;
+    }
+
+    public function getIconUrl(): string {
+        return $this->iconUrl;
+    }
+
+    public function getSinceId(): string {
+        return $this->sinceId;
+    }
+
+    public function getOverlayIconUrl(): string {
+        return $this->overlayIconUrl;
+    }
+
+    public function jsonSerialize(): array {
+        return [
+            'subtitle' => $this->subtitle,
+            'title' => $this->title,
+            'link' => $this->link,
+            'iconUrl' => $this->iconUrl,
+            'overlayIconUrl' => $this->overlayIconUrl,
+            'sinceId' => $this->sinceId,
+        ];
+    }
+
+    private string $title = '';
+    private string $subtitle = '';
+    private string $link = '';
+    private string $iconUrl = '';
+    private string $sinceId = '';
+    private string $overlayIconUrl = '';
+}
+
+/** What one dashboard widget's item API answers: the items plus the widget's own empty text. */
+class WidgetItems {
+    /** @param list<WidgetItem> $items */
+    public function __construct(
+        private array $items = [],
+        private string $emptyContentMessage = '',
+        private string $halfEmptyContentMessage = '',
+    ) {
+    }
+
+    /** @return list<WidgetItem> */
+    public function getItems(): array {
+        return $this->items;
+    }
+
+    public function getEmptyContentMessage(): string {
+        return $this->emptyContentMessage;
+    }
+
+    public function getHalfEmptyContentMessage(): string {
+        return $this->halfEmptyContentMessage;
+    }
+
+    public function jsonSerialize(): array {
+        return [
+            'items' => array_map(static fn (WidgetItem $item) => $item->jsonSerialize(), $this->items),
+            'emptyContentMessage' => $this->emptyContentMessage,
+            'halfEmptyContentMessage' => $this->halfEmptyContentMessage,
+        ];
+    }
+}
