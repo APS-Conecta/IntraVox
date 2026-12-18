@@ -1,0 +1,21 @@
+{
+  "uniqueId": "news-team-aviso-influenza",
+  "title": "Vacunación contra la influenza",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "text-1",
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "<p>La campaña de vacunación contra la influenza comienza la primera semana de abril en el vacunatorio.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "uniqueId": "news-team-avisos",
+  "title": "Avisos",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "text-1",
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "<p>Los avisos del establecimiento, ordenados por fecha.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}

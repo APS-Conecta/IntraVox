@@ -1,0 +1,26 @@
+{
+  "uniqueId": "news-team-page",
+  "title": "Avisos de muestra",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "news-widget-1",
+            "type": "news",
+            "column": 1,
+            "order": 1,
+            "title": "Avisos",
+            "sourcePageId": "news-team-avisos",
+            "layout": "list",
+            "limit": 10,
+            "sortBy": "modified",
+            "sortOrder": "desc"
+          }
+        ]
+      }
+    ]
+  }
+}
