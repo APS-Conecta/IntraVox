@@ -14,6 +14,10 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- The calendar block's date badge picks its text colour from the calendar colour's
+  luminance (black or white, whichever contrasts more), so any calendar colour meets
+  WCAG 2.1 AA; the «Hoy»/«Mañana» proximity label sits on the calendar colour the
+  same way (APS-Conecta/IntraVox#65).
 - The reaction bar's add button carries its visible text («Reaccionar») in its accessible
   name, and the comments sort select's combobox input is labelled: the reading view of a page
   passes axe at WCAG 2.1 AA with zero violations, which the browser check the suite now runs
