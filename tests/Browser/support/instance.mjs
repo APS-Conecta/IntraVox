@@ -7,7 +7,8 @@
 // own session, and the person logs in through the login form (accounts.mjs, login()).
 
 import { execFileSync } from 'node:child_process'
-import path from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path, { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -33,4 +34,11 @@ export function occ(args, env = {}) {
 /** Imports the seed tree $name (support/seeds/$name) into the Spanish language folder, through the managed import path with skip-existing, so a re-run of the check adds what is missing and touches nothing else. */
 export function importSeed(name) {
 	return occ(['intravox:import', '--skip-existing', '--language', 'es', '--user', 'admin', `${SEAM}/support/seeds/${name}`])
+}
+
+/** Writes $page as the seed tree $name's page (support/seeds/$name/<uniqueId>/<uniqueId>.json), the path the importer reads, so a spec can seed a page whose content only the running instance knows. */
+export function writeSeedPage(name, page) {
+	const pageJson = path.join(here, 'seeds', name, page.uniqueId, `${page.uniqueId}.json`)
+	mkdirSync(dirname(pageJson), { recursive: true })
+	writeFileSync(pageJson, JSON.stringify(page, null, 2) + '\n')
 }
