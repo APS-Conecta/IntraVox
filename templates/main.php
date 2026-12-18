@@ -6,7 +6,7 @@ style('intravox', 'main');
 // Add Open Graph meta tags if page data is available
 if (isset($_['pageData']) && $_['pageData']) {
     $pageTitle = htmlspecialchars($_['pageData']['title']);
-    $pageUrl = \OC::$server->getURLGenerator()->linkToRouteAbsolute('intravox.page.showByUniqueId', ['uniqueId' => $_['uniqueId']]);
+    $pageUrl = \OC::$server->get(\OCP\IURLGenerator::class)->linkToRouteAbsolute('intravox.page.showByUniqueId', ['uniqueId' => $_['uniqueId']]);
     ?>
     <meta property="og:title" content="<?php p($pageTitle); ?>" />
     <meta property="og:type" content="article" />

@@ -21,7 +21,9 @@ const SAMPLE_PAGE = '/index.php/apps/intravox/p/page-sample'
 
 test('the sample page opens for the staff member and passes axe at WCAG 2.1 AA', async ({ page }) => {
 	await login(page, accounts.staff, SAMPLE_PAGE)
-	await expect(page.getByRole('heading', { level: 1, name: 'Página de ejemplo' })).toBeVisible()
+	// Exact, so the layout's content header — «IntraVox: <pageTitle>»
+	// (h1#page-heading-level-1) — does not match by substring (as page-link.spec.mjs).
+	await expect(page.getByRole('heading', { level: 1, name: 'Página de ejemplo', exact: true })).toBeVisible()
 	await expect(page.getByText('Una página de ejemplo para la comprobación del navegador.')).toBeVisible()
 	await expectWcag21Aa(page)
 })
