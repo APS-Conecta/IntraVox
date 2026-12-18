@@ -32,6 +32,7 @@ class ProvenanceSanitizerTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             new HtmlSanitizer(),
             new UrlSanitizer(),
+            new \OCA\IntraVox\Service\Sanitize\OwnOrigin($this->createMock(IConfig::class)),
             new ColorSanitizer(),
             new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
         );

@@ -106,3 +106,7 @@ l10n/.source-count.js
 # tarball (pack-app refuses a committed bundle) and a clone needs
 # `npm ci && npm run build` before the app works.
 /js/
+
+# The browser seam's run-time seed (tests/Browser/calendar-link.spec.mjs): the
+# calendar's publish link is per-instance, so the page JSON is written per run.
+tests/Browser/support/seeds/calendar-link/

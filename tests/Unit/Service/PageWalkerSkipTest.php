@@ -156,6 +156,7 @@ class PageWalkerSkipTest extends TestCase {
             $this->createMock(\Psr\Log\LoggerInterface::class),
             new \OCA\IntraVox\Service\Sanitize\HtmlSanitizer(),
             new \OCA\IntraVox\Service\Sanitize\UrlSanitizer(),
+            new \OCA\IntraVox\Service\Sanitize\OwnOrigin($this->createMock(\OCP\IConfig::class)),
             new \OCA\IntraVox\Service\Sanitize\ColorSanitizer(),
             new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
         );
