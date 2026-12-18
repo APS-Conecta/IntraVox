@@ -1,0 +1,21 @@
+{
+  "uniqueId": "news-team-establecimiento",
+  "title": "Establecimiento",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "text-1",
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "<p>Los avisos que la Dirección publica a todo el establecimiento.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}
