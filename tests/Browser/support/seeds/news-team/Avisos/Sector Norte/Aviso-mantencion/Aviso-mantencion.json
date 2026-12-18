@@ -1,0 +1,21 @@
+{
+  "uniqueId": "news-team-aviso-mantencion",
+  "title": "Mantención de la red de agua",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "text-1",
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "<p>La red de agua del sector se corta el sábado de 8 a 12 horas por mantención programada.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}

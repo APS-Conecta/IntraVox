@@ -12,6 +12,7 @@
       <img :src="imageUrl" :alt="item.title" loading="lazy" />
     </div>
     <div class="news-item-content">
+      <span v-if="item.team" class="news-item-team">{{ item.team }}</span>
       <h4 class="news-item-title">{{ item.title }}</h4>
       <div v-if="showDate" class="news-item-date">
         <CalendarBlank :size="14" />
@@ -219,6 +220,18 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.news-item-team {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-maxcontrast);
+}
+
+/* Card on a dark container: the same surface-text pair as the date — see the
+   comment above .news-item--bg-dark .news-item-date. */
+.news-item--bg-dark .news-item-team {
+  color: var(--color-main-text);
 }
 
 .news-item-title {

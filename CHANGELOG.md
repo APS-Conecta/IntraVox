@@ -6,6 +6,12 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+### Added
+
+- The news widget's items carry the team that posted them: an item under a subfolder of its
+  source («Avisos/<equipo>») shows that folder's name as a small label read with its title,
+  and an item directly in the source shows none (APS-Conecta/IntraVox#50).
+
 ### Fixed
 
 - The reaction bar's add button carries its visible text («Reaccionar») in its accessible
