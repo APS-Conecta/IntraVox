@@ -16,13 +16,9 @@
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
-import { importSeed, occ } from './support/instance.mjs'
+import { importSeed, occ, writeSeedPage } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const here = dirname(fileURLToPath(import.meta.url))
+import { basicAuth, daysOutAt, mkcalendarBody, vevent } from './support/dav.mjs'
 
 /** The instance's own origin: the address the container reaches itself at, `overwrite.cli.url`'s value. */
 const OWN_ORIGIN = 'http://localhost'
@@ -34,20 +30,13 @@ const CALENDAR = '/remote.php/dav/calendars/sample-jefatura/efemerides-muestra/'
 const EVENT_SUMMARY = 'Jornada de vacunación de muestra'
 
 /** The event's start: three days out, so the date the code reads (now) is the fixture's source. */
-const EVENT_START = new Date(Date.now() + 3 * 24 * 3600 * 1000)
-EVENT_START.setUTCHours(10, 0, 0, 0)
+const EVENT_START = daysOutAt(3, 10)
 
 /** The page holding the calendar block, opened the way the app's own navigation opens a page. */
 const PAGE = '/index.php/apps/intravox#calendar-link-page'
 
 /** The dashboard widget-items endpoint of the Calendar widget, the surface a viewer's own calendars feed. */
 const WIDGET_ITEMS = '/ocs/v2.php/apps/dashboard/api/v2/widget-items?widgets[]=calendar'
-
-/** Authorization for CalDAV and OCS as an account, the way a desktop client signs its requests. */
-const basicAuth = (account) => `Basic ${Buffer.from(`${account.uid}:${account.password}`).toString('base64')}`
-
-/** A UTC basic-format timestamp (YYYYMMDDTHHMMSSZ). */
-const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
 
 test.beforeAll(async ({ request }) => {
 	ensureSampleAccounts()
@@ -110,16 +99,10 @@ async function publishCalendar(request) {
 	await request.fetch(CALENDAR, {
 		method: 'MKCALENDAR',
 		headers: { Authorization: auth, 'Content-Type': 'application/xml' },
-		data: '<c:mkcalendar xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:d="DAV:"><d:set><d:prop>'
-			+ '<d:resourcetype><d:collection/><c:calendar/></d:resourcetype>'
-			+ '<d:displayname>Efemérides de salud de muestra</d:displayname>'
-			+ '</d:prop></d:set></c:mkcalendar>',
+		data: mkcalendarBody('Efemérides de salud de muestra'),
 	})
 
-	const event = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//IntraVox seam//EN\r\nBEGIN:VEVENT\r\n'
-		+ `UID:efemerides-muestra-1@seam\r\nDTSTAMP:${stamp(new Date())}\r\n`
-		+ `DTSTART:${stamp(EVENT_START)}\r\nDTEND:${stamp(new Date(EVENT_START.getTime() + 3600 * 1000))}\r\n`
-		+ `SUMMARY:${EVENT_SUMMARY}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
+	const event = vevent({ uid: 'efemerides-muestra-1@seam', start: EVENT_START, summary: EVENT_SUMMARY })
 	const put = await request.fetch(`${CALENDAR}efemerides.ics`, {
 		method: 'PUT',
 		headers: { Authorization: auth, 'Content-Type': 'text/calendar' },
@@ -162,9 +145,7 @@ async function publishedLink(request, auth) {
 
 /** Writes the page seed holding the calendar block that reads $link, under the seam's seed tree. */
 function writeSeed(link) {
-	const pageJson = join(here, 'support/seeds/calendar-link/calendar-link-page/calendar-link-page.json')
-	mkdirSync(dirname(pageJson), { recursive: true })
-	writeFileSync(pageJson, JSON.stringify({
+	writeSeedPage('calendar-link', {
 		uniqueId: 'calendar-link-page',
 		title: 'Efemérides de salud',
 		layout: {
@@ -183,5 +164,5 @@ function writeSeed(link) {
 				}],
 			}],
 		},
-	}, null, 2) + '\n')
+	})
 }

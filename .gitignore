@@ -107,6 +107,7 @@ l10n/.source-count.js
 # `npm ci && npm run build` before the app works.
 /js/
 
-# The browser seam's run-time seed (tests/Browser/calendar-link.spec.mjs): the
-# calendar's publish link is per-instance, so the page JSON is written per run.
+# The browser seam's run-time seeds: each spec writes its page JSON per run
+# (calendar-link: the publish link; calendar-badge: the calendar ids).
 tests/Browser/support/seeds/calendar-link/
+tests/Browser/support/seeds/calendar-badge/

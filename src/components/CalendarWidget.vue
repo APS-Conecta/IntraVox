@@ -34,12 +34,12 @@
         class="calendar-event"
         :class="{ 'calendar-event--no-link': !getEventUrl(event) }"
       >
-        <div class="event-date-badge" :style="{ backgroundColor: event.calendarColor }">
+        <div class="event-date-badge" :style="calendarColorStyle(event.calendarColor)">
           <span class="event-date-day">{{ getDayNumber(event.start) }}</span>
           <span class="event-date-month">{{ getMonthAbbr(event.start) }}</span>
         </div>
         <div class="event-details">
-          <span v-if="getProximityLabel(event.start)" class="event-proximity" :style="{ color: event.calendarColor }">
+          <span v-if="getProximityLabel(event.start)" class="event-proximity" :style="calendarColorStyle(event.calendarColor)">
             {{ getProximityLabel(event.start) }}
           </span>
           <span class="event-title">{{ event.summary }}</span>
@@ -63,6 +63,7 @@ import { NcLoadingIcon } from '@nextcloud/vue';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
+import { textColorOn, titleStyleFor } from '../utils/colorUtils.js';
 import AlertCircle from 'vue-material-design-icons/AlertCircle.vue';
 import CalendarIcon from 'vue-material-design-icons/Calendar.vue';
 
@@ -114,18 +115,7 @@ export default {
       return this.effectiveBackgroundColor === 'var(--color-primary-element)';
     },
     titleStyle() {
-      const bgColor = this.effectiveBackgroundColor;
-      const colorMappings = {
-        'var(--color-primary-element)': 'var(--color-primary-element-text)',
-        'var(--color-primary-element-light)': 'var(--color-primary-element-light-text)',
-        'var(--color-background-dark)': 'var(--color-main-text)',
-        'var(--color-background-hover)': 'var(--color-main-text)',
-      };
-      const textColor = colorMappings[bgColor];
-      if (textColor) {
-        return { color: textColor };
-      }
-      return {};
+      return titleStyleFor(this.widget.backgroundColor, this.rowBackgroundColor);
     },
   },
   watch: {
@@ -310,6 +300,10 @@ export default {
       }
       return style;
     },
+    /** The style for text on a calendar colour: that colour as the background and its AA text colour (IntraVox#65). */
+    calendarColorStyle(color) {
+      return { backgroundColor: color, color: textColorOn(color) };
+    },
   },
 };
 </script>
@@ -430,6 +424,10 @@ export default {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.3px;
+  /* A tag on the calendar's colour: its own shape, hugging its text. */
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: var(--border-radius);
 }
 
 .event-title {
@@ -466,11 +464,6 @@ export default {
 .has-dark-background .event-location {
   color: var(--color-primary-element-text);
   opacity: 0.75;
-}
-
-.has-dark-background .event-proximity {
-  color: var(--color-primary-element-text) !important;
-  opacity: 0.9;
 }
 
 .has-dark-background .calendar-event:hover {

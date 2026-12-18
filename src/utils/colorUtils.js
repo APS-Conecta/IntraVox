@@ -106,3 +106,35 @@ export function titleStyleFor(widgetBg, rowBg) {
   const color = titleColorFor(getEffectiveBackgroundColor(widgetBg, rowBg));
   return color ? { color } : {};
 }
+
+/**
+ * The text colour that meets WCAG 2.1 AA on an arbitrary background colour: black or
+ * white, whichever contrasts more, by WCAG relative luminance (IntraVox#65 — a calendar
+ * badge's background is the calendar's own colour, so no CSS variable pairs with it).
+ * 0.179 is the luminance where black and white contrast equally, so the pick always
+ * passes 4.5:1. An 8-digit colour's alpha is ignored; a form other than 3 or 6 hex
+ * digits after '#' returns '' for the stylesheet's own colour to stand.
+ *
+ * @param {string} color - A '#'-prefixed hex colour, as the calendar service sanitizes
+ * @returns {string} - '#000000' or '#ffffff', or '' when $color is not a hex colour
+ */
+export function textColorOn(color) {
+  let hex = color.slice(1);
+  if (hex.length === 8) {
+    hex = hex.slice(0, 6);
+  }
+  if (hex.length === 3) {
+    hex = hex.replace(/./g, (digit) => digit + digit);
+  }
+  if (hex.length !== 6) {
+    return '';
+  }
+  const channel = (pair) => {
+    const value = parseInt(pair, 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+  };
+  const luminance = 0.2126 * channel(hex.slice(0, 2))
+    + 0.7152 * channel(hex.slice(2, 4))
+    + 0.0722 * channel(hex.slice(4, 6));
+  return luminance > 0.179 ? '#000000' : '#ffffff';
+}
