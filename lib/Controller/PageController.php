@@ -394,13 +394,13 @@ class PageController extends Controller {
 
         $this->provideAppInitialState();
 
+        // setParams() would replace pageData and uniqueId; pageTitle feeds the layout's <title>.
         $response = new TemplateResponse('intravox', 'main', [
             'pageData' => $pageData,
-            'uniqueId' => $uniqueId
+            'uniqueId' => $uniqueId,
+            'pageTitle' => $pageTitle,
         ]);
 
-        // Set page title
-        $response->setParams(['pageTitle' => $pageTitle]);
         $response->setContentSecurityPolicy($this->buildContentSecurityPolicy());
 
         return $response;
