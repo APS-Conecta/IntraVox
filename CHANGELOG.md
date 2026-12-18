@@ -19,6 +19,12 @@ IntraVox is a Nextcloud intranet page builder.
   passes axe at WCAG 2.1 AA with zero violations, which the browser check the suite now runs
   in CI proves (APS-Conecta/IntraVox#36).
 
+### Security
+
+- The browser workflow's `GITHUB_TOKEN` is read-only (`contents: read`): its job checks
+  out, builds, runs the throwaway instance and uploads its traces on failure, and none
+  of that needs a write (APS-Conecta/IntraVox#56).
+
 ## [3.2.3] - 2026-12-08 — A Spanish landing for the fork's GitHub page
 
 - Documentation only: the repository's GitHub page shows a Spanish landing, `.github/README.md`,
