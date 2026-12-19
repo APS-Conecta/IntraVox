@@ -6,14 +6,33 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-19 — News items name their team, and calendar and page links reach what they point to
+
 ### Added
 
 - The news widget's items carry the team that posted them: an item under a subfolder of its
   source («Avisos/<equipo>») shows that folder's name as a small label read with its title,
   and an item directly in the source shows none (APS-Conecta/IntraVox#50).
 
+### Changed
+
+- CI now runs IntraVox in a throwaway Nextcloud 34 and checks its pages in a browser
+  (Playwright, axe at WCAG 2.1 AA) on every pull request (APS-Conecta/IntraVox#36), and the
+  shared agent rules are rendered from APS-Conecta/.github into `AGENTS.md`
+  (APS-Conecta/IntraVox#28, #32, #33): nothing changes in the app or its installs.
+
 ### Fixed
 
+- A calendar published read-only by the same Nextcloud reaches the calendar block: the block
+  holds the published link and reads it, so a person who doesn't have the calendar sees its
+  events there, while the Calendar dashboard widget still lists none of them. The instance's
+  own address is the only local or http address a calendar link accepts; every other local
+  address and every other http URL is still refused (APS-Conecta/IntraVox#52).
+- A link to a page by its unique id (`/apps/intravox/p/<uniqueId>`, the form the Activity
+  feed and the aviso notification use) opens that page, with its title in the browser tab,
+  instead of the homepage; a link to a page that doesn't exist says so before it shows the
+  homepage, and the page's Open Graph block no longer fails with an internal server error on
+  Nextcloud 34 (APS-Conecta/IntraVox#60).
 - The calendar block's date badge picks its text colour from the calendar colour's
   luminance (black or white, whichever contrasts more), so any calendar colour meets
   WCAG 2.1 AA; the «Hoy»/«Mañana» proximity label sits on the calendar colour the
