@@ -18,8 +18,6 @@ use OCP\Notification\IManager;
 /**
  * A new page under «Avisos/Establecimiento» notifies every account that can read the
  * storage root, except its author. Pages created elsewhere, and edits, notify nobody.
- *
- * @template-implements IEventListener<PageCreatedEvent>
  */
 class AvisoNotificationListener implements IEventListener {
     /** The parent path of an establishment aviso: the language folder, then «Avisos/Establecimiento». */
