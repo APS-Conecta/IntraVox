@@ -5,7 +5,7 @@
 // the browser tab's title. The sample accounts' language is Spanish (support/accounts.mjs).
 
 import { test, expect } from '@playwright/test'
-import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { accounts, ADMIN, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed } from './support/instance.mjs'
 
 test.beforeAll(() => {
@@ -21,4 +21,14 @@ test('the top menu entry and the tab title read «Inicio»', async ({ page }) =>
 	await expect(page.getByRole('heading', { level: 1, name: 'Página de ejemplo', exact: true })).toBeVisible()
 	await expect.poll(() => page.title()).toContain('Inicio')
 	expect(await page.title()).not.toContain('IntraVox')
+
+	// The homepage is the page in home/ (the sample page): App.vue builds its title as «<page> - <app>».
+	await page.goto('/index.php/apps/intravox')
+	await expect.poll(() => page.title()).toBe('Página de ejemplo - Inicio')
+})
+
+test('the admin\'s app details name the app «Inicio»', async ({ page }) => {
+	await login(page, ADMIN, '/index.php/settings/apps/installed/intravox')
+
+	await expect(page.getByText('Inicio', { exact: true }).first()).toBeVisible()
 })
