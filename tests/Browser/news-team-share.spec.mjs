@@ -11,7 +11,7 @@ import { test, expect } from '@playwright/test'
 import { ensureSampleAccounts } from './support/accounts.mjs'
 import { BASE, importSeed } from './support/instance.mjs'
 import { basicAuth } from './support/dav.mjs'
-import { expectAvisoTeam } from './support/news.mjs'
+import { expectAvisoTeam, expectDirectItemWithoutTeam } from './support/news.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -38,7 +38,5 @@ test('the news widget on a public share shows each aviso with its team label', a
 	await expectAvisoTeam(page, 'Vacunación contra la influenza', 'Establecimiento')
 
 	// An item directly in «Avisos» (the «Sector Norte» page itself) shows no label.
-	const direct = page.locator('.news-item').filter({ has: page.getByRole('heading', { name: 'Sector Norte', exact: true }) })
-	await expect(direct).toHaveCount(1)
-	await expect(direct.locator('.news-item-team')).toHaveCount(0)
+	await expectDirectItemWithoutTeam(page, 'Sector Norte')
 })
