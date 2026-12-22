@@ -1,0 +1,21 @@
+{
+  "uniqueId": "og-title",
+  "title": "Salud & Bienestar",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "og-title-text",
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "<p>Una página cuyo título lleva un ampersand.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}
