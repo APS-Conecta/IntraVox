@@ -1,0 +1,19 @@
+{
+  "establishment": {
+    "name": "SUR Chanavayita",
+    "comuna": "Iquique",
+    "servicio": "Servicio de Salud Tarapacá"
+  },
+  "teams": [
+    {"id": "10", "kind": "sector", "name": "Sector Norte", "jefatura": "Jefe/a de Sector Norte"},
+    {"id": "11", "kind": "sector", "name": "Sector Sur", "jefatura": "Jefe/a de Sector Sur"},
+    {"id": "20", "kind": "programa", "name": "Programa Cardiovascular", "jefatura": "Jefe/a del Programa Cardiovascular"},
+    {"id": "30", "kind": "unidad", "name": "SOME", "jefatura": "Jefe/a de SOME"},
+    {"id": "31", "kind": "unidad", "name": "Farmacia", "jefatura": "Jefe/a de Farmacia"},
+    {"id": "32", "kind": "unidad", "name": "Vacunatorio", "jefatura": "Jefe/a de Vacunatorio"},
+    {"id": "33", "kind": "unidad", "name": "OIRS", "jefatura": "Jefe/a de OIRS"},
+    {"id": "34", "kind": "unidad", "name": "Estadística-REM", "jefatura": "Jefe/a de Estadística-REM"},
+    {"id": "40", "kind": "unidad", "name": "Dirección", "jefatura": "Director/a"}
+  ],
+  "apps": ["files"]
+}

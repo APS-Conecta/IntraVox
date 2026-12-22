@@ -6,7 +6,9 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service\Site;
 
+use OCA\IntraVox\Service\NavigationService;
 use OCA\IntraVox\Service\Site\SiteService;
+use OCA\IntraVox\Service\Site\TeamSite;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsFolderFixtures;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
@@ -37,6 +39,8 @@ class SiteServiceTest extends TestCase {
         'teams' => [
             ['id' => '12', 'kind' => 'sector', 'name' => 'Sector Norte', 'jefatura' => 'Jefe/a de Sector Norte'],
             ['id' => '30', 'kind' => 'programa', 'name' => 'Programa Cardiovascular', 'jefatura' => 'Jefe/a del Programa Cardiovascular'],
+            ['id' => '41', 'kind' => 'unidad', 'name' => 'Farmacia', 'jefatura' => 'Jefe/a de Farmacia'],
+            ['id' => '50', 'kind' => 'unidad', 'name' => 'Dirección', 'jefatura' => 'Director/a'],
         ],
         'apps' => ['files', 'calendar', 'spreed'],
     ];
@@ -54,6 +58,10 @@ class SiteServiceTest extends TestCase {
     private array $configWrites = [];
     /** @var array<string,string> the app config the IConfig mock holds */
     private array $configValues = [];
+    /** @var array the navigation the NavigationService mock holds */
+    private array $navigationValue = ['items' => []];
+    /** @var int saveNavigation() calls */
+    private int $navigationSaves = 0;
 
     protected function setUp(): void {
         $this->src = sys_get_temp_dir() . '/site-' . bin2hex(random_bytes(4));
@@ -64,6 +72,8 @@ class SiteServiceTest extends TestCase {
         $this->newFolders = [];
         $this->configWrites = [];
         $this->configValues = [];
+        $this->navigationValue = ['items' => []];
+        $this->navigationSaves = 0;
     }
 
     protected function tearDown(): void {
@@ -156,7 +166,15 @@ class SiteServiceTest extends TestCase {
 
         $folders = $this->fakeFolderContext(intraVox: $base, userLanguage: 'es', primaryLanguage: 'es', languageFolder: $es);
 
-        return new SiteService($folders, $config);
+        $navigation = $this->createMock(NavigationService::class);
+        $navigation->method('getNavigation')->willReturnCallback(fn (): array => $this->navigationValue);
+        $navigation->method('saveNavigation')->willReturnCallback(function (array $nav): array {
+            $this->navigationValue = $nav;
+            $this->navigationSaves++;
+            return $nav;
+        });
+
+        return new SiteService($folders, $config, new TeamSite($navigation));
     }
 
     public function testTheFirstRunWritesInicioIntoItsOwnFolder(): void {
@@ -171,6 +189,58 @@ class SiteServiceTest extends TestCase {
             $this->configWrites,
             'the written page\'s fingerprint is not recorded'
         );
+    }
+
+    private const NORTE_PAGE = '/IntraVox/es/page-equipo-12/page-equipo-12.json';
+
+    public function testEachPublicTeamGetsAPageWithItsFilesAvisosAndJefatura(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $page = json_decode($this->contents[self::NORTE_PAGE] ?? 'null', true);
+        $this->assertSame('Sector Norte', $page['title'] ?? null, 'the Sector Norte page is not written');
+        $widgets = $page['layout']['rows'][0]['widgets'] ?? [];
+        $this->assertSame(['file-story', 'news', 'people'], array_column($widgets, 'type'), 'the page is not archivos recientes, avisos, jefatura');
+        $this->assertSame('Jefe/a de Sector Norte', $widgets[2]['filters'][0]['value'] ?? null, 'the people widget is not filtered on the team\'s jefatura');
+        $this->assertArrayHasKey('/IntraVox/es/page-equipo-41/page-equipo-41.json', $this->contents, 'the Farmacia page is not written');
+    }
+
+    public function testAPrivateUnidadGetsNoPageAndNoEntry(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $this->assertArrayNotHasKey('/IntraVox/es/page-equipo-50/page-equipo-50.json', $this->contents, 'Dirección got a page');
+        $this->assertStringNotContainsString('Dirección', json_encode($this->navigationValue, JSON_UNESCAPED_UNICODE), 'Dirección got a navigation entry');
+    }
+
+    public function testTheTeamsAreListedUnderEquiposByKind(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $equipos = $this->navigationValue['items'][0] ?? [];
+        $this->assertSame('Equipos', $equipos['title'] ?? null);
+        $this->assertSame(['Sectores', 'Programas', 'Unidades'], array_column($equipos['children'], 'title'), 'the kinds are not Sectores, Programas, Unidades');
+        $this->assertSame('page-equipo-12', $equipos['children'][0]['children'][0]['uniqueId'] ?? null, 'Sector Norte does not open its page');
+        $this->assertSame(['Farmacia'], array_column($equipos['children'][2]['children'], 'title'), 'Unidades is not Farmacia alone');
+    }
+
+    public function testTheOtherNavigationEntriesAreKept(): void {
+        $inicio = ['id' => 'nav_1', 'title' => 'Inicio', 'uniqueId' => 'page-inicio', 'url' => null, 'target' => null, 'children' => []];
+        $this->navigationValue = ['items' => [$inicio]];
+
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame($inicio, $this->navigationValue['items'][0] ?? null, 'the existing entry changed');
+        $this->assertSame('Equipos', $this->navigationValue['items'][1]['title'] ?? null, 'Equipos is not appended');
+    }
+
+    public function testATeamPageEditedByStaffIsLeftAsItIs(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->contents[self::NORTE_PAGE] = '{"edited":true}';
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame('{"edited":true}', $this->contents[self::NORTE_PAGE], 'the edited page was overwritten');
+        $this->assertSame(1, $this->newFiles[self::NORTE_PAGE] ?? 0, 'the page was written again');
+        $this->assertSame(1, $this->navigationSaves, 'the second run saved the navigation');
     }
 
     public function testASecondRunWithTheSameFactsWritesNothing(): void {
