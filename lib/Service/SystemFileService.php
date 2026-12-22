@@ -11,6 +11,7 @@ use OCP\ICacheFactory;
 use Psr\Log\LoggerInterface;
 use OCA\IntraVox\Service\Path\PagePathHelper;
 use OCA\IntraVox\Service\Language\LanguageResolver;
+use OCA\IntraVox\Service\News\NewsWidgetService;
 
 /**
  * SystemFileService provides system-level file access for shared resources.
@@ -666,7 +667,12 @@ class SystemFileService {
 
             // Collect news pages recursively
             $pages = [];
-            $this->findNewsPagesRecursive($sourceFolder, $pages, $language, $basePath, $shareScopePath, $shareToken);
+            // NFC like each item's path below, so the label's prefix test matches.
+            $sourceRel = str_replace($basePath . '/', '', $sourceFolder->getPath());
+            if (function_exists('normalizer_normalize')) {
+                $sourceRel = \Normalizer::normalize($sourceRel, \Normalizer::FORM_C) ?: $sourceRel;
+            }
+            $this->findNewsPagesRecursive($sourceFolder, $pages, $language, $basePath, $shareScopePath, $shareToken, $sourceRel);
 
             $total = count($pages);
 
@@ -752,7 +758,8 @@ class SystemFileService {
         string $language,
         string $basePath,
         string $shareScopePath,
-        string $shareToken
+        string $shareToken,
+        string $sourceRel
     ): void {
         try {
             $items = $folder->getDirectoryListing();
@@ -842,6 +849,8 @@ class SystemFileService {
                         // everything (READER-GATE).
                         'status' => $data['status'] ?? 'published',
                         'fileId' => $jsonFile->getId(),
+                        // Same label the logged-in widget shows (IntraVox#50).
+                        'team' => NewsWidgetService::teamLabelFor($relativePath, $sourceRel),
                     ];
                 }
             } catch (\Exception $e) {
@@ -849,7 +858,7 @@ class SystemFileService {
             }
 
             // Recurse into subfolders
-            $this->findNewsPagesRecursive($item, $pages, $language, $basePath, $shareScopePath, $shareToken);
+            $this->findNewsPagesRecursive($item, $pages, $language, $basePath, $shareScopePath, $shareToken, $sourceRel);
         }
     }
 
