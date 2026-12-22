@@ -11,6 +11,7 @@ use OCP\ICacheFactory;
 use Psr\Log\LoggerInterface;
 use OCA\IntraVox\Service\Path\PagePathHelper;
 use OCA\IntraVox\Service\Language\LanguageResolver;
+use OCA\IntraVox\Service\News\NewsWidgetService;
 
 /**
  * SystemFileService provides system-level file access for shared resources.
@@ -666,7 +667,9 @@ class SystemFileService {
 
             // Collect news pages recursively
             $pages = [];
-            $this->findNewsPagesRecursive($sourceFolder, $pages, $language, $basePath, $shareScopePath, $shareToken);
+            // NFC like each item's path below, so the label's prefix test matches.
+            $sourceRel = $this->nfcRelativePath($sourceFolder->getPath(), $basePath);
+            $this->findNewsPagesRecursive($sourceFolder, $pages, $language, $basePath, $shareScopePath, $shareToken, $sourceRel);
 
             $total = count($pages);
 
@@ -752,7 +755,8 @@ class SystemFileService {
         string $language,
         string $basePath,
         string $shareScopePath,
-        string $shareToken
+        string $shareToken,
+        string $sourceRel
     ): void {
         try {
             $items = $folder->getDirectoryListing();
@@ -782,10 +786,7 @@ class SystemFileService {
                 if ($data && isset($data['uniqueId'], $data['title'])) {
                     // Check if this page is within the share scope
                     // Apply NFC normalization to prevent unicode bypass
-                    $relativePath = str_replace($basePath . '/', '', $item->getPath());
-                    if (function_exists('normalizer_normalize')) {
-                        $relativePath = \Normalizer::normalize($relativePath, \Normalizer::FORM_C) ?: $relativePath;
-                    }
+                    $relativePath = $this->nfcRelativePath($item->getPath(), $basePath);
                     $shareScopeNormalized = rtrim($shareScopePath, '/');
                     if (function_exists('normalizer_normalize')) {
                         $shareScopeNormalized = \Normalizer::normalize($shareScopeNormalized, \Normalizer::FORM_C) ?: $shareScopeNormalized;
@@ -842,6 +843,8 @@ class SystemFileService {
                         // everything (READER-GATE).
                         'status' => $data['status'] ?? 'published',
                         'fileId' => $jsonFile->getId(),
+                        // Same label the logged-in widget shows (IntraVox#50).
+                        'team' => NewsWidgetService::teamLabelFor($relativePath, $sourceRel),
                     ];
                 }
             } catch (\Exception $e) {
@@ -849,7 +852,7 @@ class SystemFileService {
             }
 
             // Recurse into subfolders
-            $this->findNewsPagesRecursive($item, $pages, $language, $basePath, $shareScopePath, $shareToken);
+            $this->findNewsPagesRecursive($item, $pages, $language, $basePath, $shareScopePath, $shareToken, $sourceRel);
         }
     }
 
@@ -916,6 +919,15 @@ class SystemFileService {
         }
 
         return null;
+    }
+
+    /** The path below $basePath, NFC-normalized so a unicode form cannot slip past a prefix test. */
+    private function nfcRelativePath(string $path, string $basePath): string {
+        $relativePath = str_replace($basePath . '/', '', $path);
+        if (function_exists('normalizer_normalize')) {
+            $relativePath = \Normalizer::normalize($relativePath, \Normalizer::FORM_C) ?: $relativePath;
+        }
+        return $relativePath;
     }
 
     /**

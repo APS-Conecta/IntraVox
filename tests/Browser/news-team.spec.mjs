@@ -17,6 +17,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
+import { expectAvisoTeam } from './support/news.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -32,13 +33,9 @@ test('the news widget over «Avisos» shows each aviso with its team label', asy
 
 	// The widget loads on its own after the page renders; its item titles are the
 	// state the labels hang from, so waiting for one waits for the load.
-	const norte = page.locator('.news-item').filter({ hasText: 'Mantención de la red de agua' })
-	await expect(norte.getByRole('heading', { name: 'Mantención de la red de agua' })).toBeVisible()
-	await expect(norte.locator('.news-item-team')).toHaveText('Sector Norte')
+	await expectAvisoTeam(page, 'Mantención de la red de agua', 'Sector Norte')
 
-	const establecimiento = page.locator('.news-item').filter({ hasText: 'Vacunación contra la influenza' })
-	await expect(establecimiento.getByRole('heading', { name: 'Vacunación contra la influenza' })).toBeVisible()
-	await expect(establecimiento.locator('.news-item-team')).toHaveText('Establecimiento')
+	await expectAvisoTeam(page, 'Vacunación contra la influenza', 'Establecimiento')
 
 	// The label is part of the item link's accessible name: a screen reader reads
 	// it with the title (and nothing hides it from the accessibility tree).
