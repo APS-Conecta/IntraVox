@@ -14,7 +14,7 @@ import { importSeed, occ, SEAM } from './support/instance.mjs'
 
 const FACTS = `${SEAM}/support/seeds/site-teams/facts.json`
 
-/** The teams the facts declare, under the kind the menu groups them by. Their names differ from the site-inicio seed's teams, whose pages share the instance and would show twice. */
+/** The teams the facts declare, under the kind the menu groups them by. Their names and ids (9xx) differ from the site-inicio seed's teams, whose pages share the instance: a shared id keeps the page already written. */
 const MENU = {
 	Sectores: ['Sector Poniente', 'Sector Sur'],
 	Programas: ['Programa Respiratorio'],
