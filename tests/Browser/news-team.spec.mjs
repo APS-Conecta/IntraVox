@@ -17,7 +17,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { expectAvisoTeam } from './support/news.mjs'
+import { expectAvisoTeam, expectDirectItemWithoutTeam } from './support/news.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -45,9 +45,7 @@ test('the news widget over «Avisos» shows each aviso with its team label', asy
 	// The items that sit directly in the source (the «Establecimiento» and «Sector Norte»
 	// pages) show no label. Scoped by title, so news seeded elsewhere does not count.
 	for (const title of ['Establecimiento', 'Sector Norte']) {
-		const direct = page.locator('.news-item').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
-		await expect(direct).toHaveCount(1)
-		await expect(direct.locator('.news-item-team')).toHaveCount(0)
+		await expectDirectItemWithoutTeam(page, title)
 	}
 
 	await expectWcag21Aa(page)
