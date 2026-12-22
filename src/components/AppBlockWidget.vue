@@ -1,14 +1,17 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 APS Conecta
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
 <template>
   <div v-if="items.length" class="app-block-widget">
     <h3 v-if="widget.title" class="app-block-title">{{ widget.title }}</h3>
 
     <ul class="app-block-list">
       <li v-for="item in items" :key="`${item.link} ${item.title}`" class="app-block-item">
-        <a v-if="item.link" :href="item.link" class="app-block-item-link">
+        <component :is="item.link ? 'a' : 'div'" :href="item.link || undefined" class="app-block-item-link">
           <img v-if="item.iconUrl" :src="item.iconUrl" alt="" class="app-block-item-icon" loading="lazy" decoding="async">
           <span class="app-block-item-title">{{ item.title }}</span>
-        </a>
-        <span v-else class="app-block-item-title">{{ item.title }}</span>
+        </component>
         <span v-if="item.subtitle" class="app-block-item-subtitle">{{ item.subtitle }}</span>
       </li>
     </ul>
@@ -102,8 +105,8 @@ export default {
   text-decoration: none;
 }
 
-.app-block-item-link:hover .app-block-item-title,
-.app-block-item-link:focus-visible .app-block-item-title {
+a.app-block-item-link:hover .app-block-item-title,
+a.app-block-item-link:focus-visible .app-block-item-title {
   text-decoration: underline;
 }
 

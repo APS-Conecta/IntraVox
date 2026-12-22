@@ -10968,7 +10968,8 @@
               "calendar",
               "feed",
               "photo-story",
-              "file-story"
+              "file-story",
+              "app"
             ]
           },
           "column": {
@@ -11025,7 +11026,18 @@
           },
           "title": {
             "type": "string",
-            "description": "Widget header — news / video / people / calendar / feed."
+            "description": "Widget header — news / video / people / calendar / feed / app block."
+          },
+          "widgetId": {
+            "type": "string",
+            "description": "Dashboard widget id — app block only."
+          },
+          "count": {
+            "type": "integer",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Items to show — app block only."
           },
           "limit": {
             "type": "integer",

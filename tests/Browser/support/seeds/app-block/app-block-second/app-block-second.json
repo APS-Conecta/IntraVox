@@ -1,0 +1,29 @@
+{
+  "uniqueId": "page-app-block-second",
+  "title": "Segunda página de bloques",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "app-other-ghost",
+            "type": "app",
+            "column": 1,
+            "order": 1,
+            "widgetId": "another-unregistered-widget",
+            "title": "Otro bloque fantasma"
+          },
+          {
+            "id": "second-text",
+            "type": "text",
+            "column": 1,
+            "order": 2,
+            "content": "Texto propio de la segunda página"
+          }
+        ]
+      }
+    ]
+  }
+}

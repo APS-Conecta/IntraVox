@@ -137,6 +137,7 @@ test('an item renders with or without its link, icon and subtitle', async ({ pag
 				items: [
 					{ subtitle: 'un subtítulo de prueba', title: 'Elemento con todo', link: APP_BLOCK_PAGE, iconUrl: '/index.php/apps/intravox/img/app.svg' },
 					{ subtitle: '', title: 'Elemento escueto', link: '', iconUrl: '' },
+					{ subtitle: '', title: 'Elemento con icono', link: '', iconUrl: '/index.php/apps/intravox/img/app.svg' },
 				],
 			},
 		})
@@ -144,7 +145,11 @@ test('an item renders with or without its link, icon and subtitle', async ({ pag
 	await page.reload()
 	const block = page.locator('.app-block-widget')
 		.filter({ has: page.locator('.app-block-title', { hasText: FAVORITES_TITLE }) })
-	await expect(block.locator('li')).toHaveCount(2)
+	await expect(block.locator('li')).toHaveCount(3)
+	// An icon without a link is shown all the same.
+	const iconOnly = block.locator('li').filter({ hasText: 'Elemento con icono' })
+	await expect(iconOnly.locator('img')).toHaveCount(1)
+	await expect(iconOnly.locator('a')).toHaveCount(0)
 	// The full item carries its link, its icon and its subtitle.
 	await expect(block.locator('li').filter({ hasText: 'Elemento con todo' }).locator('a img, a, .app-block-item-subtitle')).toHaveCount(3)
 	await expect(block.locator('.app-block-item-subtitle')).toHaveText('un subtítulo de prueba')
@@ -166,4 +171,29 @@ test('a block whose request fails renders no block', async ({ page }) => {
 	await page.reload()
 	await blockFailed
 	await expect(page.locator('.app-block-widget')).toHaveCount(0)
+})
+
+test('a block never keeps the items of the page left behind', async ({ page }) => {
+	await login(page, accounts.staff, APP_BLOCK_PAGE)
+	const stubTitle = 'Elemento de la primera página'
+	await page.route('**/api/app-block/files-favorites*', (route) => route.fulfill({
+		json: { items: [{ subtitle: '', title: stubTitle, link: '', iconUrl: '' }] },
+	}))
+	await page.reload()
+	const firstBlock = page.getByRole('heading', { name: FAVORITES_TITLE })
+	const firstItem = page.getByText(stubTitle).first()
+	const secondText = page.getByText('Texto propio de la segunda página')
+	const go = (id) => page.evaluate((hash) => { window.location.hash = hash }, id)
+
+	await expect(firstItem).toBeVisible({ timeout: 20_000 })
+	await go('page-app-block-second')
+	await expect(secondText).toBeVisible()
+	await go('page-app-block')
+	await expect(firstBlock).toBeVisible()
+	await expect(firstItem).toBeVisible()
+	// Both pages are cached by now, so this one is swapped in place with no loading
+	// state: the block at the same position must still ask for its own widget.
+	await go('page-app-block-second')
+	await expect(secondText).toBeVisible()
+	await expect(page.getByText(stubTitle)).toHaveCount(0)
 })

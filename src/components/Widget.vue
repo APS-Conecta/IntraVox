@@ -140,6 +140,7 @@
     <!-- App Block Widget -->
     <AppBlockWidget
       v-else-if="widget.type === 'app'"
+      :key="`${widget.widgetId}:${widget.count}`"
       :widget="widget"
     />
 
