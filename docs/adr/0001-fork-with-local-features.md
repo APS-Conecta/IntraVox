@@ -36,7 +36,9 @@ pulled in; the fork's deltas are kept small and are recorded here — the langua
 storage root, the managed seed and its walls, the documentation links that point at this fork,
 the Spanish strings upstream has not translated yet (amended 2026-10-10, IntraVox#11), and
 setup leaving the group folder's groups to the administrator once provisioned (amended
-2026-11-12, gestion-aio#112).
+2026-11-12, gestion-aio#112), and the «Inicio» local features of spec IntraVox#34 (amended
+2026-12-22, IntraVox#35): the app block, the news team label, the aviso notification, the site
+header, the site command and the browser test seam. Upstream offers none of them.
 The documentation is this fork's own, written once, in English: upstream's Dutch corpus and sales
 comparisons are retired (2026-10-04), and facts that live outside this repository are cited to
 their owner, never restated.
@@ -66,3 +68,17 @@ their owner, never restated.
   Upstream's #113 stops resetting the rights but still re-adds every group, and a re-added group
   gets Groupfolders' default, every permission. A pull that rewrites that method keeps the early
   return.
+- The «Inicio» local features are kept on every pull from upstream; a pull that rewrites their
+  files re-applies them (spec IntraVox#34):
+  - **App block:** a widget type that renders another app's Nextcloud dashboard widget for the
+    viewer; the page sanitizer's widget whitelist carries it.
+  - **News team label:** the item field `team` above, plus the «Aviso» template and the Avisos
+    pages setting upstream's page-level reactions on and comments off, on avisos only.
+  - **Aviso notification:** a page created under «Avisos/Establecimiento» notifies the storage
+    root's readers; other avisos notify nobody.
+  - **Site header:** one site-wide header, pinned while scrolling, built from Nextcloud's theming
+    variables.
+  - **Site command:** the occ command that writes the managed seed, the navigation and the site
+    header from the establishment's facts.
+  - **Browser test seam:** a CI job that runs a real Nextcloud with the site command and drives
+    it with a browser, axe included.
