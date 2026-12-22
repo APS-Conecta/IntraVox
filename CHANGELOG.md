@@ -6,6 +6,11 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+### Fixed
+
+- A calendar block with the Primary background draws its event times and locations at full
+  opacity, so they meet WCAG 2.1 AA (APS-Conecta/IntraVox#69).
+
 ## [3.3.0] - 2026-12-19 — News items name their team, and calendar and page links reach what they point to
 
 ### Added

@@ -10,7 +10,9 @@
 // included. Two more calendars carry the 3- and 8-digit hex forms the colour sanitizer
 // passes, so the pick covers every form a calendar colour can take. The events are tomorrow
 // so the «Mañana» proximity label (calendar-coloured text on the card's own background) is
-// on the page the gate reads too.
+// on the page the gate reads too. The Primary background gets its own block (ticket
+// IntraVox#69): its event carries the time and the location the dark look draws, and the
+// same gate holds them to AA.
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -58,6 +60,23 @@ const CALENDARS = [
 	},
 ]
 
+/**
+ * The calendar the Primary-background block reads: its event carries the time and the
+ * location that background's dark look draws, and its calendar is its own so the event
+ * renders once, in that block alone.
+ */
+const PRIMARY = {
+	uri: 'badge-primario-muestra',
+	displayName: 'Calendario primario de muestra',
+	color: '#0082c9',
+	event: {
+		uid: 'badge-primario-1@seam',
+		summary: 'Cena de muestra',
+		location: 'Sala Farol de muestra',
+		start: daysOutAt(1, 19),
+	},
+}
+
 /** The page holding the calendar block, opened the way the app's own navigation opens a page. */
 const PAGE = '/index.php/apps/intravox#calendar-badge-page'
 
@@ -69,7 +88,7 @@ test.beforeAll(async ({ request }) => {
 	// A language serves nothing until it has a homepage (FolderContext::hasRealContent):
 	// the baseline seed's «home» folder is the Spanish homepage.
 	importSeed('sample-page')
-	for (const calendar of CALENDARS) {
+	for (const calendar of [...CALENDARS, PRIMARY]) {
 		await createCalendar(request, calendar)
 	}
 	// The calendar ids the page seed needs are the ones the app's own endpoint answers;
@@ -81,6 +100,8 @@ test.beforeAll(async ({ request }) => {
 		expect(found.color, `the calendar ${calendar.uri} carries the colour the fixture wrote`).toBe(calendar.color)
 		return found.id
 	})
+	const primary = calendars.find((c) => c.uri === PRIMARY.uri)
+	expect(primary, `the calendar ${PRIMARY.uri} is listed for the account`).toBeDefined()
 	writeSeedPage('calendar-badge', {
 		uniqueId: 'calendar-badge-page',
 		title: 'Próximas actividades',
@@ -97,6 +118,22 @@ test.beforeAll(async ({ request }) => {
 					calendarIds: ids,
 					dateRange: 'upcoming',
 					limit: 5,
+				}],
+			}, {
+				id: 'row-2',
+				columns: 1,
+				widgets: [{
+					id: 'calendar-widget-2',
+					type: 'calendar',
+					column: 1,
+					order: 1,
+					title: 'Agenda de muestra',
+					calendarIds: [primary.id],
+					dateRange: 'upcoming',
+					limit: 5,
+					showTime: true,
+					showLocation: true,
+					backgroundColor: 'var(--color-primary-element)',
 				}],
 			}],
 		},
@@ -119,6 +156,19 @@ test('the calendar block\u2019s badge meets WCAG 2.1 AA on a dark and a light ca
 		// Tomorrow's label is on the page: the calendar-coloured text the gate reads too.
 		await expect(event.locator('.event-proximity')).toHaveText('Mañana')
 	}
+
+	await expectWcag21Aa(page)
+})
+
+test('the calendar block\u2019s event time and location meet WCAG 2.1 AA on the Primary background', async ({ page }) => {
+	await login(page, accounts.staff, PAGE)
+
+	// The Primary background is the dark look (has-dark-background is its marker); its
+	// block renders the fixture's event once, with the time and the location the gate reads.
+	const event = page.locator('.calendar-widget.has-dark-background .calendar-event')
+	await expect(event.locator('.event-title')).toHaveText(PRIMARY.event.summary)
+	await expect(event.locator('.event-time')).toHaveText(/\d{1,2}:\d{2}/)
+	await expect(event.locator('.event-location')).toHaveText(PRIMARY.event.location)
 
 	await expectWcag21Aa(page)
 })

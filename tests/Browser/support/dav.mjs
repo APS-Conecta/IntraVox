@@ -24,9 +24,11 @@ export const mkcalendarBody = (displayName) =>
 	+ `<d:displayname>${displayName}</d:displayname>`
 	+ '</d:prop></d:set></c:mkcalendar>'
 
-/** The ICS text of one VEVENT: $uid identifies it, $start and $summary are its own, and it lasts an hour. */
-export const vevent = ({ uid, start, summary }) =>
+/** The ICS text of one VEVENT: $uid identifies it, $start and $summary are its own, it lasts an hour, and $location names its place when it has one. */
+export const vevent = ({ uid, start, summary, location }) =>
 	'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//IntraVox seam//EN\r\nBEGIN:VEVENT\r\n'
 	+ `UID:${uid}\r\nDTSTAMP:${stamp(new Date())}\r\n`
 	+ `DTSTART:${stamp(start)}\r\nDTEND:${stamp(new Date(start.getTime() + 3600 * 1000))}\r\n`
-	+ `SUMMARY:${summary}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`
+	+ `SUMMARY:${summary}\r\n`
+	+ (location ? `LOCATION:${location}\r\n` : '')
+	+ 'END:VEVENT\r\nEND:VCALENDAR\r\n'
