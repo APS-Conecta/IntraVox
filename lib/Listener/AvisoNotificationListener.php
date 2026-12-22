@@ -32,7 +32,7 @@ class AvisoNotificationListener implements IEventListener {
     ) {}
 
     public function handle(Event $event): void {
-        if (!$event instanceof PageCreatedEvent || !preg_match(self::PARENT_PATH_PATTERN, (string)$event->parentPath)) {
+        if (!preg_match(self::PARENT_PATH_PATTERN, (string)$event->parentPath)) {
             return;
         }
 
