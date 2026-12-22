@@ -41,8 +41,8 @@ version, read from each branch's `lib/versioncheck.php`: 32 wants 8.1+, 33 and
 which claims `max-version="35"` alongside PHP 8.2 — Nextcloud sets that floor,
 not us, but the pairing reads as if both hold.
 
-The GitHub mirror runs the same fast gate on `main` only. It never receives our
-working branches, so widening it would re-run what Forgejo already ran.
+`.github/workflows/ci.yml` runs the same fast gate on pushes to `main` and on
+every pull request.
 
 ## Smoke test
 
