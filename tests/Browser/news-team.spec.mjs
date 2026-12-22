@@ -42,9 +42,13 @@ test('the news widget over «Avisos» shows each aviso with its team label', asy
 	await expect(page.getByRole('link', { name: /Sector Norte.*Mantención de la red de agua/ })).toBeVisible()
 	await expect(page.getByRole('link', { name: /Establecimiento.*Vacunación contra la influenza/ })).toBeVisible()
 
-	// Only the two avisos carry a label: the items that sit directly in the source
-	// (the «Avisos» page itself, «Establecimiento», «Sector Norte») show none.
-	await expect(page.locator('.news-item-team')).toHaveCount(2)
+	// The items that sit directly in the source (the «Establecimiento» and «Sector Norte»
+	// pages) show no label. Scoped by title, so news seeded elsewhere does not count.
+	for (const title of ['Establecimiento', 'Sector Norte']) {
+		const direct = page.locator('.news-item').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+		await expect(direct).toHaveCount(1)
+		await expect(direct.locator('.news-item-team')).toHaveCount(0)
+	}
 
 	await expectWcag21Aa(page)
 })
