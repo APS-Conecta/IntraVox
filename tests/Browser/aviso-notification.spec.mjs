@@ -9,8 +9,8 @@
 // account through the notifications OCS API.
 
 import { test, expect } from '@playwright/test'
-import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
-import { basicAuth } from './support/dav.mjs'
+import { ADMIN, accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { ocsHeaders } from './support/dav.mjs'
 import { importSeed } from './support/instance.mjs'
 
 test.beforeAll(() => {
@@ -27,24 +27,20 @@ const NOTIFICATIONS_API = '/ocs/v2.php/apps/notifications/api/v2/notifications?f
 /** A title unique to this run, so a notification found is this test's. */
 const runTitle = (label) => `${label} ${Date.now()}`
 
-/** The jefatura's session, from which the app's API is called with the page's request token. */
-async function jefaturaSession(page) {
-	await login(page, accounts.jefatura, '/index.php/apps/intravox')
+/** Logs $account in, then answers the headers the app's API takes from that session: the page's request token. */
+async function sessionHeaders(page, account) {
+	await login(page, account, '/index.php/apps/intravox')
 	return { requesttoken: await page.evaluate(() => document.head.dataset.requesttoken) }
 }
-
-/** The instance's administrator (scripts/browser/instance.sh): the jefatura edits but cannot delete pages. */
-const ADMIN = { uid: 'admin', password: 'admin' }
 
 /** The ids of the pages a test created, deleted afterwards so the avisos other specs list stay as their seeds hold them. */
 const created = []
 
 test.afterEach(async ({ browser }) => {
 	const adminPage = await browser.newPage()
-	await login(adminPage, ADMIN, '/index.php/apps/intravox')
-	const requesttoken = await adminPage.evaluate(() => document.head.dataset.requesttoken)
+	const headers = await sessionHeaders(adminPage, ADMIN)
 	for (const id of created.splice(0)) {
-		const response = await adminPage.request.delete(`${PAGES_API}/${id}`, { headers: { requesttoken } })
+		const response = await adminPage.request.delete(`${PAGES_API}/${id}`, { headers })
 		expect(response.status(), await response.text()).toBe(200)
 	}
 	await adminPage.close()
@@ -64,7 +60,7 @@ async function createAviso(page, headers, title, parentPath) {
 
 /** The notifications $account holds, read through the OCS API once the request that causes them has answered. */
 async function notificationsOf(request, account) {
-	const response = await request.get(NOTIFICATIONS_API, { headers: { Authorization: basicAuth(account), 'OCS-APIRequest': 'true' } })
+	const response = await request.get(NOTIFICATIONS_API, { headers: ocsHeaders(account) })
 	expect(response.status()).toBe(200)
 	return (await response.json()).ocs.data
 }
@@ -72,7 +68,7 @@ async function notificationsOf(request, account) {
 const titled = (notifications, title) => notifications.filter((n) => n.subject.includes(title))
 
 test('an establishment aviso notifies the staff, linking to it, and not the service account or its author', async ({ page, request }) => {
-	const headers = await jefaturaSession(page)
+	const headers = await sessionHeaders(page, accounts.jefatura)
 	const title = runTitle('Corte de agua')
 
 	const aviso = await createAviso(page, headers, title, ESTABLECIMIENTO)
@@ -87,7 +83,7 @@ test('an establishment aviso notifies the staff, linking to it, and not the serv
 })
 
 test('a team aviso notifies nobody', async ({ page, request }) => {
-	const headers = await jefaturaSession(page)
+	const headers = await sessionHeaders(page, accounts.jefatura)
 	const title = runTitle('Mantención de la bodega')
 
 	await createAviso(page, headers, title, SECTOR_NORTE)
@@ -96,7 +92,7 @@ test('a team aviso notifies nobody', async ({ page, request }) => {
 })
 
 test('editing an establishment aviso notifies nobody', async ({ page, request }) => {
-	const headers = await jefaturaSession(page)
+	const headers = await sessionHeaders(page, accounts.jefatura)
 	const title = runTitle('Vacunación rezagados')
 	const aviso = await createAviso(page, headers, title, ESTABLECIMIENTO)
 	const before = titled(await notificationsOf(request, accounts.staff), title)

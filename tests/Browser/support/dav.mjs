@@ -7,6 +7,9 @@
 /** Authorization for CalDAV and OCS as $account, the way a desktop client signs its requests. */
 export const basicAuth = (account) => `Basic ${Buffer.from(`${account.uid}:${account.password}`).toString('base64')}`
 
+/** The headers of an OCS API request signed as $account. */
+export const ocsHeaders = (account) => ({ Authorization: basicAuth(account), 'OCS-APIRequest': 'true' })
+
 /** A UTC basic-format timestamp (YYYYMMDDTHHMMSSZ). */
 export const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
 

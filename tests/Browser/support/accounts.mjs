@@ -19,6 +19,9 @@ export const accounts = {
 	service: { uid: 'sample-service', password: PASSWORD, displayName: 'Cuenta de servicio' },
 }
 
+/** The instance's administrator (scripts/browser/instance.sh): the jefatura edits but cannot delete pages. */
+export const ADMIN = { uid: 'admin', password: 'admin' }
+
 // The IntraVox groups `occ intravox:setup` creates (lib/Service/SetupService.php):
 // IntraVox Editors edits, IntraVox Users reads. The service account joins neither.
 const GROUP_OF = {
