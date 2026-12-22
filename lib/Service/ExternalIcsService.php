@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service;
 
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
+use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCP\Http\Client\IClientService;
 use OCP\ICacheFactory;
 use OCP\ICache;
@@ -28,6 +29,7 @@ class ExternalIcsService {
         private ICacheFactory $cacheFactory,
         private LoggerInterface $logger,
         private OutboundUrlValidator $urlValidator,
+        private OwnOrigin $ownOrigin,
     ) {
         if ($this->cacheFactory->isAvailable()) {
             $this->cache = $this->cacheFactory->createDistributed('intravox-ics');
@@ -37,7 +39,7 @@ class ExternalIcsService {
     /**
      * Fetch events from an external ICS URL within a time range.
      *
-     * @param string $url HTTPS URL to an ICS feed
+     * @param string $url URL to an ICS feed: https, or the instance's own origin
      * @param \DateTimeImmutable $rangeStart
      * @param \DateTimeImmutable $rangeEnd
      * @return array List of events in CalendarService format
@@ -70,6 +72,7 @@ class ExternalIcsService {
             $client = $this->httpClient->newClient();
             $response = $client->get($url, [
                 'timeout' => self::HTTP_TIMEOUT,
+                'nextcloud' => ['allow_local_address' => $this->ownOrigin->matches($url)],
                 'headers' => [
                     'Accept' => 'text/calendar, application/calendar+json',
                     'User-Agent' => 'IntraVox/1.0 (Nextcloud Calendar Widget)',
@@ -106,7 +109,6 @@ class ExternalIcsService {
                 return [];
             }
 
-            // Get calendar name and base URL for display/linking
             $calendarName = (string) ($vcalendar->{'X-WR-CALNAME'} ?? parse_url($sourceUrl, PHP_URL_HOST) ?? '');
             $sourceBaseUrl = parse_url($sourceUrl, PHP_URL_SCHEME) . '://' . parse_url($sourceUrl, PHP_URL_HOST);
 
@@ -129,7 +131,7 @@ class ExternalIcsService {
                     'location' => (string) ($vevent->LOCATION ?? ''),
                     'url' => (string) ($vevent->URL ?? '') ?: $this->buildEventUrl($vevent, $sourceBaseUrl),
                     'calendarName' => $calendarName,
-                    'calendarColor' => '#8B5CF6', // distinct purple for external feeds
+                    'calendarColor' => '#6D28D9', // distinct purple for external feeds, AA on white
                     'isExternal' => true,
                 ];
 
@@ -159,14 +161,7 @@ class ExternalIcsService {
         }
     }
 
-    /**
-     * Try to build a direct event URL from the UID.
-     *
-     * Supported UID formats:
-     * - Brightspace: "{orgUnitId}-{eventId}@{host}" → /d2l/le/calendar/{orgUnitId}/event/{eventId}/detailsview
-     * - Moodle: "{eventId}@{host}" → /calendar/view.php?view=day#event_{eventId}
-     * - Unknown: falls back to base URL of the ICS feed
-     */
+    /** Brightspace and Moodle event UIDs (the patterns below) map to their event pages; anything else, the feed's base URL. */
     private function buildEventUrl(\Sabre\VObject\Component\VEvent $vevent, string $sourceBaseUrl): string {
         $uid = (string) ($vevent->UID ?? '');
         $host = parse_url($sourceBaseUrl, PHP_URL_HOST) ?? '';
@@ -189,11 +184,14 @@ class ExternalIcsService {
     }
 
     /**
-     * HTTPS only: an ICS feed is configured, not typed, so there is no reason to
-     * accept a downgrade. Delegated to OutboundUrlValidator — this used to be a
-     * second, weaker copy of the same check.
+     * HTTPS only, except the instance's own origin: a published calendar link
+     * of this instance is its own to fetch (OwnOrigin, IntraVox#52). Delegated
+     * to OutboundUrlValidator — this used to be a second, weaker copy.
      */
     private function validateUrl(string $url): void {
+        if ($this->ownOrigin->matches($url)) {
+            return;
+        }
         $this->urlValidator->validate($url, OutboundUrlValidator::SCHEMES_HTTPS_ONLY, 'ICS URL');
     }
 

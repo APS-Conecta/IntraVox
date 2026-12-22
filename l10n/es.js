@@ -71,7 +71,7 @@ OC.L10N.register(
     "Date of birth" : "Fecha de nacimiento",
     "Biography" : "Biografía",
     "Invalid page ID" : "ID de página no válido",
-    "IntraVox" : "IntraVox",
+    "IntraVox" : "Inicio",
     "Draft" : "Borrador",
     "Hidden from readers in IntraVox" : "Oculta para los lectores en IntraVox",
     "Scheduled" : "Programado",

@@ -932,3 +932,22 @@ class WidgetItems {
         ];
     }
 }
+
+namespace OCP\Notification;
+
+class UnknownNotificationException extends \InvalidArgumentException {}
+
+interface INotification {
+    public function getApp(): string;
+    public function getSubject(): string;
+    public function getSubjectParameters(): array;
+    public function getObjectId(): string;
+    public function setParsedSubject(string $subject): INotification;
+    public function setLink(string $link): INotification;
+}
+
+interface INotifier {
+    public function getID(): string;
+    public function getName(): string;
+    public function prepare(INotification $notification, string $languageCode): INotification;
+}

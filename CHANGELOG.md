@@ -8,22 +8,62 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Added
 
+- A page created under «Avisos/Establecimiento» notifies every account that can read the
+  storage root, except its author, with the aviso's title, linking to it; avisos elsewhere
+  and edits notify nobody (APS-Conecta/IntraVox#84).
 - A page can hold an app block («Bloque de aplicación»), a widget of type `app` whose
   config is an installed app's dashboard widget id, a title and an item count (default 3):
   the block shows that widget's items for the viewer through core's dashboard widget
   manager — V2 item API widgets only, so it works with the Dashboard app off — and
   renders nothing for a widget id registered nowhere or unavailable to the viewer
   (APS-Conecta/IntraVox#46).
+
+### Fixed
+
+- A calendar block with the Primary background draws its event times and locations at full
+  opacity, so they meet WCAG 2.1 AA (APS-Conecta/IntraVox#69).
+
+## [3.3.0] - 2026-12-19 — News items name their team, and calendar and page links reach what they point to
+
+### Added
+
 - The news widget's items carry the team that posted them: an item under a subfolder of its
   source («Avisos/<equipo>») shows that folder's name as a small label read with its title,
   and an item directly in the source shows none (APS-Conecta/IntraVox#50).
 
+### Changed
+
+- CI now runs IntraVox in a throwaway Nextcloud 34 and checks its pages in a browser
+  (Playwright, axe at WCAG 2.1 AA) on every pull request (APS-Conecta/IntraVox#36), and the
+  shared agent rules are rendered from APS-Conecta/.github into `AGENTS.md`
+  (APS-Conecta/IntraVox#28, #32, #33): nothing changes in the app or its installs.
+
 ### Fixed
 
+- A calendar published read-only by the same Nextcloud reaches the calendar block: the block
+  holds the published link and reads it, so a person who doesn't have the calendar sees its
+  events there, while the Calendar dashboard widget still lists none of them. The instance's
+  own address is the only local or http address a calendar link accepts; every other local
+  address and every other http URL is still refused (APS-Conecta/IntraVox#52).
+- A link to a page by its unique id (`/apps/intravox/p/<uniqueId>`, the form the Activity
+  feed and the aviso notification use) opens that page, with its title in the browser tab,
+  instead of the homepage; a link to a page that doesn't exist says so before it shows the
+  homepage, and the page's Open Graph block no longer fails with an internal server error on
+  Nextcloud 34 (APS-Conecta/IntraVox#60).
+- The calendar block's date badge picks its text colour from the calendar colour's
+  luminance (black or white, whichever contrasts more), so any calendar colour meets
+  WCAG 2.1 AA; the «Hoy»/«Mañana» proximity label sits on the calendar colour the
+  same way (APS-Conecta/IntraVox#65).
 - The reaction bar's add button carries its visible text («Reaccionar») in its accessible
   name, and the comments sort select's combobox input is labelled: the reading view of a page
   passes axe at WCAG 2.1 AA with zero violations, which the browser check the suite now runs
   in CI proves (APS-Conecta/IntraVox#36).
+
+### Security
+
+- The browser workflow's `GITHUB_TOKEN` is read-only (`contents: read`): its job checks
+  out, builds, runs the throwaway instance and uploads its traces on failure, and none
+  of that needs a write (APS-Conecta/IntraVox#56).
 
 ## [3.2.3] - 2026-12-08 — A Spanish landing for the fork's GitHub page
 

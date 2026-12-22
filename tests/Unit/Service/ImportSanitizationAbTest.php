@@ -46,6 +46,7 @@ class ImportSanitizationAbTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			new HtmlSanitizer($config),
 			new UrlSanitizer(),
+			new \OCA\IntraVox\Service\Sanitize\OwnOrigin($config),
 			new ColorSanitizer(),
 			new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
 		);

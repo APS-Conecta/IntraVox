@@ -106,3 +106,8 @@ l10n/.source-count.js
 # tarball (pack-app refuses a committed bundle) and a clone needs
 # `npm ci && npm run build` before the app works.
 /js/
+
+# The browser seam's run-time seeds: each spec writes its page JSON per run
+# (calendar-link: the publish link; calendar-badge: the calendar ids).
+tests/Browser/support/seeds/calendar-link/
+tests/Browser/support/seeds/calendar-badge/

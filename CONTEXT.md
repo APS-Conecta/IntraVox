@@ -45,6 +45,31 @@ suite ADR-0016.
 `lib/Service/Import/ManagedTreeImporter.php`; with `--skip-existing` it never overwrites a page,
 file or image that a staff edit touched.
 
+**App block** («Bloque de aplicación») — a widget that shows the viewer's own items from another
+app's Nextcloud dashboard widget (title, subtitle, link, icon, and an «Abrir …» link). It returns
+nothing, and the block hides, when that widget is not registered, not available to the viewer, or
+the page is viewed through a public share. Local to this fork (ADR-0001).
+
+**Site header** — the one site-wide header every page shows, pinned while scrolling: the
+establishment's name, its «comuna · servicio de salud» line and the navigation. Configured once
+like the footer; its colours come from Nextcloud's theming variables only. Local to this fork.
+
+**Site command** — the one occ command gestion-aio calls on install and every upgrade. It takes
+the establishment's facts (name, comuna, servicio de salud, teams by kind, installed apps) and
+imports the managed seed with skip-existing semantics, then writes the navigation and the site
+header. «Inicio» is replaced only while nobody edited it; otherwise the administrators are told a
+new one is waiting. Local to this fork.
+
+**Aviso** — a page under «Avisos/Establecimiento» (the establishment's) or «Avisos/<equipo>» (a
+team's), shown by the news widget with the team that posted it. Avisos take reactions and no
+comments. An establishment aviso notifies the storage root's readers; a team aviso notifies
+nobody. Local to this fork.
+
+**Team page** — the page the site command writes for a team declared in «Equipos» (sector,
+programa or unidad): its recent files, its avisos and its jefatura. A new team adds the page and
+a navigation entry, a renamed team (same id) renames both, a removed team's entry is dropped and
+its page is kept. The private unidades get none. Local to this fork.
+
 ## Content and metadata
 
 **Language reality** — the engine's enabled-languages default is `['es', 'en']` with `es`

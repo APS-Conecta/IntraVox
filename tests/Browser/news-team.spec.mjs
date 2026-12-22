@@ -17,6 +17,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
+import { expectAvisoTeam, expectDirectItemWithoutTeam } from './support/news.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -32,22 +33,20 @@ test('the news widget over «Avisos» shows each aviso with its team label', asy
 
 	// The widget loads on its own after the page renders; its item titles are the
 	// state the labels hang from, so waiting for one waits for the load.
-	const norte = page.locator('.news-item').filter({ hasText: 'Mantención de la red de agua' })
-	await expect(norte.getByRole('heading', { name: 'Mantención de la red de agua' })).toBeVisible()
-	await expect(norte.locator('.news-item-team')).toHaveText('Sector Norte')
+	await expectAvisoTeam(page, 'Mantención de la red de agua', 'Sector Norte')
 
-	const establecimiento = page.locator('.news-item').filter({ hasText: 'Vacunación contra la influenza' })
-	await expect(establecimiento.getByRole('heading', { name: 'Vacunación contra la influenza' })).toBeVisible()
-	await expect(establecimiento.locator('.news-item-team')).toHaveText('Establecimiento')
+	await expectAvisoTeam(page, 'Vacunación contra la influenza', 'Establecimiento')
 
 	// The label is part of the item link's accessible name: a screen reader reads
 	// it with the title (and nothing hides it from the accessibility tree).
 	await expect(page.getByRole('link', { name: /Sector Norte.*Mantención de la red de agua/ })).toBeVisible()
 	await expect(page.getByRole('link', { name: /Establecimiento.*Vacunación contra la influenza/ })).toBeVisible()
 
-	// Only the two avisos carry a label: the items that sit directly in the source
-	// (the «Avisos» page itself, «Establecimiento», «Sector Norte») show none.
-	await expect(page.locator('.news-item-team')).toHaveCount(2)
+	// The items that sit directly in the source (the «Establecimiento» and «Sector Norte»
+	// pages) show no label. Scoped by title, so news seeded elsewhere does not count.
+	for (const title of ['Establecimiento', 'Sector Norte']) {
+		await expectDirectItemWithoutTeam(page, title)
+	}
 
 	await expectWcag21Aa(page)
 })

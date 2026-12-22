@@ -24,13 +24,15 @@
 name: CI
 
 on:
-  # This mirror only receives main and release tags — day-to-day branches are
-  # developed and gated elsewhere. Widening this to every push would spend
-  # Actions minutes re-running what has already been gated upstream, on
-  # branches that are never pushed here in the first place.
+  # Every branch reaches CI through its pull request, so `push` stays limited to
+  # main: a push trigger on every branch would run the same jobs twice.
   push:
     branches: [main]
   pull_request:
+
+# Jobs only read the repository; each job below keeps this least privilege.
+permissions:
+  contents: read
 
 # A newer push to the same branch makes the in-flight run irrelevant.
 concurrency:
@@ -47,6 +49,7 @@ jobs:
   pins:
     name: Workflow pins resolve
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -73,6 +76,7 @@ jobs:
   php:
     name: PHP unit tests + lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -109,6 +113,7 @@ jobs:
   packaging:
     name: Packaging guard
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -163,6 +168,7 @@ jobs:
   frontend:
     name: Frontend guards
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -204,6 +210,7 @@ jobs:
   dependency-audit:
     name: Dependency audit
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -239,6 +246,7 @@ jobs:
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:

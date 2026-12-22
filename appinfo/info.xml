@@ -2,7 +2,7 @@
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
     <id>intravox</id>
-    <name>IntraVox</name>
+    <name>Inicio</name>
     <summary>A SharePoint alternative for Nextcloud — intranet pages you build yourself, on your own servers</summary>
     <summary lang="nl">Een SharePoint-alternatief voor Nextcloud — intranetpagina's die je zelf bouwt, op je eigen servers</summary>
     <summary lang="de">Eine SharePoint-Alternative für Nextcloud — Intranetseiten, die Sie selbst bauen, auf Ihren Servern</summary>
@@ -128,7 +128,7 @@ IntraVox se ejecuta donde ejecutas Nextcloud: tu propio hardware, un proveedor e
 
 **Requisitos:** Nextcloud 32–35, PHP 8.2+ (Nextcloud 35 requiere PHP 8.3), Team folders.
     ]]></description>
-    <version>3.2.3</version>
+    <version>3.3.0</version>
     <licence>agpl</licence>
     <author mail="info@voxcloud.nl" homepage="https://voxcloud.nl">VoxCloud</author>
     <namespace>IntraVox</namespace>
@@ -158,7 +158,7 @@ IntraVox se ejecuta donde ejecutas Nextcloud: tu propio hardware, un proveedor e
     </dependencies>
     <navigations>
         <navigation>
-            <name>IntraVox</name>
+            <name>Inicio</name>
             <route>intravox.page.index</route>
         </navigation>
     </navigations>

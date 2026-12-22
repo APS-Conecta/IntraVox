@@ -25,13 +25,8 @@ test.beforeAll(() => {
 	occ(['app:disable', 'dashboard'])
 })
 
-/**
- * The seeded page, opened by its uniqueId through the SPA's ?page= deep link: the /p/
- * shell's template never carries the uniqueId to the app element (PageController's
- * setParams() replaces the template params with the title), so the page itself is
- * selected the way section deep links select it.
- */
-const APP_BLOCK_PAGE = '/index.php/apps/intravox/p/page-app-block?page=page-app-block'
+/** The seeded page, opened by its uniqueId. */
+const APP_BLOCK_PAGE = '/index.php/apps/intravox/p/page-app-block'
 
 /** The seeded app block's widget: the Files app's favorites (OCA\Files\Dashboard\FavoriteWidget, a V2 widget). */
 const FAVORITES_TITLE = 'Tus archivos favoritos'

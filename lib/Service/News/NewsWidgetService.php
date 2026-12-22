@@ -177,7 +177,7 @@ final class NewsWidgetService {
         // none.
         $sourceRel = $this->folders->relativePathFromRoot($folder);
         foreach ($pages as &$page) {
-            $page['team'] = $this->teamLabelFor($page['path'] ?? '', $sourceRel);
+            $page['team'] = self::teamLabelFor($page['path'] ?? '', $sourceRel);
         }
         unset($page);
 
@@ -207,9 +207,10 @@ final class NewsWidgetService {
     /**
      * The folder directly under the news source an item came from (the team
      * that posted it), or null when the item sits directly in the source or
-     * outside it — the source page's own item, whose path is absolute.
+     * outside it — the source page's own item, whose path is absolute. Shared
+     * with the public-share walk (SystemFileService), so one rule labels both.
      */
-    private function teamLabelFor(string $itemPath, string $sourceRel): ?string {
+    public static function teamLabelFor(string $itemPath, string $sourceRel): ?string {
         $prefix = $sourceRel . '/';
         if (!str_starts_with($itemPath, $prefix)) {
             return null;

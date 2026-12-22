@@ -2,6 +2,7 @@ OC.L10N.register(
     "intravox",
     {
     "PDF" : "PDF",
+    "IntraVox" : "Inicio",
     "Text" : "Texto",
     "Forms" : "Formularios",
     "Other" : "Otro",
