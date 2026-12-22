@@ -24,5 +24,5 @@ test('a title with an ampersand is escaped once in the link-preview tags', async
 
 	expect(html).toContain('<meta property="og:title" content="Salud &amp; Bienestar" />')
 	expect(html).toContain('<meta name="twitter:title" content="Salud &amp; Bienestar" />')
-	expect(html).toContain('<title>Salud &amp; Bienestar - IntraVox</title>')
+	expect(html).toContain('<title>Salud &amp; Bienestar - Inicio</title>')
 })

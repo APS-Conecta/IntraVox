@@ -17,7 +17,7 @@ $actionUrl = $_['actionUrl'] ?? '';
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?php p($l->t('Password required')); ?> - IntraVox</title>
+    <title><?php p($l->t('Password required')); ?> - Inicio</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', Arial, sans-serif;
@@ -121,7 +121,7 @@ $actionUrl = $_['actionUrl'] ?? '';
             <button type="submit"><?php p($l->t('Unlock')); ?></button>
         </form>
 
-        <div class="logo">IntraVox</div>
+        <div class="logo">Inicio</div>
     </div>
 </body>
 </html>

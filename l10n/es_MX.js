@@ -4,6 +4,7 @@ OC.L10N.register(
     "Folder not found" : "No se encontró la carpeta",
     "Spreadsheets" : "Hojas de cálculo",
     "Presentations" : "Presentaciones",
+    "IntraVox" : "Inicio",
     "Text" : "Texto",
     "Forms" : "Formularios",
     "Other" : "Otro",

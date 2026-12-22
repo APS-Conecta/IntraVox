@@ -1,6 +1,7 @@
 OC.L10N.register(
     "intravox",
     {
+    "IntraVox" : "Inicio",
     "Text" : "Texto",
     "Forms" : "Formularios",
     "Authentication required" : "Autenticación requerida",

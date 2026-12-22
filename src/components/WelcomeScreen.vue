@@ -2,7 +2,7 @@
 	<div class="welcome-screen">
 		<div class="welcome-content">
 			<div class="welcome-icon">
-				<img :src="logoUrl" alt="IntraVox" class="welcome-logo">
+				<img :src="logoUrl" alt="Inicio" class="welcome-logo">
 			</div>
 
 			<h2 class="welcome-title">{{ t('intravox', 'Welcome to IntraVox') }}</h2>
