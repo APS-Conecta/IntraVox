@@ -463,7 +463,6 @@ export default {
 .has-dark-background .event-time,
 .has-dark-background .event-location {
   color: var(--color-primary-element-text);
-  opacity: 0.75;
 }
 
 .has-dark-background .calendar-event:hover {

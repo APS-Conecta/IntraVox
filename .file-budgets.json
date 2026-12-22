@@ -180,7 +180,7 @@
     "src/admin/components/ConfluenceImport.vue": 594,
     "src/components/AdminSettings.vue": 4526,
     "src/components/Breadcrumb.vue": 117,
-    "src/components/CalendarWidget.vue": 540,
+    "src/components/CalendarWidget.vue": 539,
     "src/components/CalendarWidgetEditor.vue": 534,
     "src/components/CollapsibleHint.vue": 100,
     "src/components/FeedSettings.vue": 312,
