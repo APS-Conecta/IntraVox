@@ -1363,7 +1363,7 @@ export default {
       if (!this.currentPage) return;
 
       // Update document title
-      document.title = `${this.currentPage.title} - IntraVox`;
+      document.title = `${this.currentPage.title} - Inicio`;
 
       // Update or create Open Graph meta tags for better link previews
       this.updateMetaTag('og:title', this.currentPage.title);
