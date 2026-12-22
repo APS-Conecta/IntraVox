@@ -35,6 +35,10 @@
       "description": "Page view statistics and their collection settings."
     },
     {
+      "name": "App Block",
+      "description": "The app block widget: an installed app's dashboard widget items, shown to the viewer on a page."
+    },
+    {
       "name": "Bulk",
       "description": "Administrator-only batch operations over pages, capped at 100 ids per call. Each item is convergent so a partial batch can be retried whole."
     },
@@ -487,6 +491,91 @@
           },
           "429": {
             "description": "Rate limit exceeded."
+          }
+        }
+      }
+    },
+    "/api/app-block/{widgetId}": {
+      "get": {
+        "operationId": "get-app-block-items",
+        "summary": "Get an app block's dashboard widget items",
+        "tags": [
+          "App Block"
+        ],
+        "description": "Answers the items of one installed app's dashboard widget for the current user, read through core's dashboard widget manager, so it works with the Dashboard app disabled. V2 item API widgets only; an unregistered or unavailable widget id answers an empty list, which hides the block.",
+        "parameters": [
+          {
+            "name": "widgetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The dashboard widget's id (OCP\\Dashboard\\IWidget::getId())."
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 3,
+              "minimum": 1,
+              "maximum": 20
+            },
+            "description": "Maximum items to return."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The widget's items for the viewer; empty when nothing serves this viewer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "title",
+                          "subtitle",
+                          "link",
+                          "iconUrl"
+                        ],
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "subtitle": {
+                            "type": "string"
+                          },
+                          "link": {
+                            "type": "string"
+                          },
+                          "iconUrl": {
+                            "type": "string"
+                          },
+                          "overlayIconUrl": {
+                            "type": "string"
+                          },
+                          "sinceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -10879,7 +10968,8 @@
               "calendar",
               "feed",
               "photo-story",
-              "file-story"
+              "file-story",
+              "app"
             ]
           },
           "column": {
@@ -10936,7 +11026,18 @@
           },
           "title": {
             "type": "string",
-            "description": "Widget header — news / video / people / calendar / feed."
+            "description": "Widget header — news / video / people / calendar / feed / app block."
+          },
+          "widgetId": {
+            "type": "string",
+            "description": "Dashboard widget id — app block only."
+          },
+          "count": {
+            "type": "integer",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Items to show — app block only."
           },
           "limit": {
             "type": "integer",

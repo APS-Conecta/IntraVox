@@ -137,6 +137,13 @@
       :row-background-color="rowBackgroundColor"
     />
 
+    <!-- App Block Widget -->
+    <AppBlockWidget
+      v-else-if="widget.type === 'app'"
+      :key="`${widget.widgetId}:${widget.count}`"
+      :widget="widget"
+    />
+
     <!-- Video Widget -->
     <div v-else-if="widget.type === 'video'" class="widget-video">
       <!-- Blocked Video - domain not in whitelist -->
@@ -235,6 +242,7 @@ export default {
     FeedWidget: defineAsyncComponent(() => import('./FeedWidget.vue')),
     PhotoStoryWidget: defineAsyncComponent(() => import('./PhotoStoryWidget.vue')),
     FileStoryWidget: defineAsyncComponent(() => import('./FileStoryWidget.vue')),
+    AppBlockWidget: defineAsyncComponent(() => import('./AppBlockWidget.vue')),
     LinkVariant,
   },
   props: {

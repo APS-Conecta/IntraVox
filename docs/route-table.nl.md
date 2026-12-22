@@ -7,13 +7,13 @@ Wat elk endpoint van zijn aanroeper verlangt. Opnieuw genereren met
 in de autorisatie hier als diff zichtbaar wordt in plaats van verstopt te raken
 in 14 controllers.
 
-179 routes.
+180 routes.
 
 - **admin**: 12
 - **admin (gecontroleerd in de body)**: 22
 - **anoniem**: 19
 - **teamfolder-beheerder (gecontroleerd in de body)**: 6
-- **elke ingelogde gebruiker**: 120
+- **elke ingelogde gebruiker**: 121
 
 | Verb | URL | Handler | Vereist | CSRF |
 |---|---|---|---|---|
@@ -154,6 +154,7 @@ in 14 controllers.
 | GET | `/api/feed/moodle-forums/{connectionId}` | `feedReader#getMoodleForums` | elke ingelogde gebruiker | vrijgesteld |
 | GET | `/api/settings/feed-connections` | `feedReader#getConnections` | elke ingelogde gebruiker | vrijgesteld |
 | POST | `/api/settings/feed-connections` | `feedReader#setConnections` | admin (gecontroleerd in de body) | vereist |
+| GET | `/api/app-block/{widgetId}` | `appBlock#getItems` | elke ingelogde gebruiker | vrijgesteld |
 | GET | `/api/lms/connections` | `lmsOAuth#getUserConnections` | elke ingelogde gebruiker | vrijgesteld |
 | POST | `/api/lms/connect/{connectionId}` | `lmsOAuth#startOAuth` | elke ingelogde gebruiker | vereist |
 | GET | `/api/lms/callback` | `lmsOAuth#callback` | elke ingelogde gebruiker | vrijgesteld |
