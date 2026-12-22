@@ -14,11 +14,11 @@ import { importSeed, occ, SEAM } from './support/instance.mjs'
 
 const FACTS = `${SEAM}/support/seeds/site-teams/facts.json`
 
-/** The teams the facts declare, under the kind the menu groups them by. Their names and ids (9xx) differ from the site-inicio seed's teams, whose pages share the instance: a shared id keeps the page already written. */
+/** The teams the facts declare, under the kind the menu groups them by. The three shared teams (Sector Norte, Programa Cardiovascular, Farmacia) reuse the site-inicio seed's ids, so its page and menu entry are the ones the command finds; the others use unused 9xx ids. */
 const MENU = {
-	Sectores: ['Sector Poniente', 'Sector Sur'],
-	Programas: ['Programa Respiratorio'],
-	Unidades: ['SOME', 'Laboratorio', 'Vacunatorio', 'OIRS', 'Estadística-REM'],
+	Sectores: ['Sector Norte', 'Sector Sur'],
+	Programas: ['Programa Cardiovascular'],
+	Unidades: ['SOME', 'Farmacia', 'Vacunatorio', 'OIRS', 'Estadística-REM'],
 }
 
 test.beforeAll(() => {
@@ -56,6 +56,6 @@ test('the menu lists each team under its kind and each entry opens its page', as
 test('a private unidad has no menu entry', async ({ page }) => {
 	await login(page, accounts.staff, '/apps/intravox/#page-inicio')
 	await openGroup(page, 'Unidades')
-	await expect(teamLink(page, 'Laboratorio')).toBeVisible()
+	await expect(teamLink(page, 'Farmacia')).toBeVisible()
 	await expect(teamLink(page, 'Dirección')).toHaveCount(0)
 })
