@@ -13,6 +13,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
+import { favorite, requestToken } from './support/favorites.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -33,34 +34,6 @@ const FAVORITES_TITLE = 'Tus archivos favoritos'
 
 /** The seeded block whose widget id nothing registers: it must never reach the page. */
 const GHOST_TITLE = 'Bloque fantasma'
-
-/**
- * The session's request token, waited for: the token is set once the landed page's
- * scripts ran, so a page still settling cannot send a write without it.
- */
-async function requestToken(page) {
-	return (await page.waitForFunction(() => window.OC?.requestToken)).jsonValue()
-}
-
-/**
- * Uploads one file into the account's own files and favorites it, as the person: WebDAV
- * is the domain API for both steps (PUT the file, PROPPATCH its oc:favorite), reached
- * with the session the login form gave the page and the request token that session
- * carries ($requesttoken is what the browser sends on its own DAV writes). Both steps
- * answer their status, so a write the instance refused fails here, not as a missing
- * block later.
- */
-async function favorite(page, requesttoken, name) {
-	const url = `/remote.php/webdav/${encodeURIComponent(name)}`
-	const put = await page.request.put(url, { data: `contenido de ${name}`, headers: { requesttoken } })
-	expect(put.status(), `uploading ${name}`).toBeLessThan(300)
-	const propatch = await page.request.fetch(url, {
-		method: 'PROPPATCH',
-		headers: { 'Content-Type': 'application/xml', requesttoken },
-		data: '<?xml version="1.0"?><d:propertyupdate xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:set><d:prop><oc:favorite>1</oc:favorite></d:prop></d:set></d:propertyupdate>',
-	})
-	expect(propatch.status(), `favoriting ${name}`).toBeLessThan(300)
-}
 
 /** Each account's own favorite files: four, so the block's default count of three is what caps the list. */
 const OWN_FILES = {
@@ -153,6 +126,8 @@ test('an item renders with or without its link, icon and subtitle', async ({ pag
 	// The full item carries its link, its icon and its subtitle.
 	await expect(block.locator('li').filter({ hasText: 'Elemento con todo' }).locator('a img, a, .app-block-item-subtitle')).toHaveCount(3)
 	await expect(block.locator('.app-block-item-subtitle')).toHaveText('un subtítulo de prueba')
+	// An answer with no widget URL draws no «Abrir …».
+	await expect(block.getByRole('link', { name: /^Abrir/ })).toHaveCount(0)
 	// The sparse item is plain text: no link, no icon, no subtitle.
 	await expect(block.locator('li').filter({ hasText: 'Elemento escueto' }).locator('a, img, .app-block-item-subtitle')).toHaveCount(0)
 })

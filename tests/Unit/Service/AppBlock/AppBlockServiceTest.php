@@ -20,9 +20,9 @@ use PHPUnit\Framework\TestCase;
  *
  * Core's widget manager is the only collaborator, so these tests pin the
  * selection the service makes among its widgets: a registered V2 widget serves
- * its items for the viewer, and anything else — an id registered nowhere, or a
+ * its items, empty text, title and URL for the viewer, and anything else — an id registered nowhere, or a
  * widget without the V2 item API, which is V1 widgets (IntraVox#48) — answers
- * nothing, which is the block hiding.
+ * null, which is the block hiding.
  */
 class AppBlockServiceTest extends TestCase {
 
@@ -47,7 +47,7 @@ class AppBlockServiceTest extends TestCase {
 			]));
 		$this->manager->method('getWidgets')->willReturn([$widget]);
 
-		$items = $this->service->getItems('sample-staff', 'files-favorites', 3);
+		$block = $this->service->getBlock('sample-staff', 'files-favorites', 3);
 
 		$this->assertSame([
 			[
@@ -58,7 +58,51 @@ class AppBlockServiceTest extends TestCase {
 				'overlayIconUrl' => '',
 				'sinceId' => '',
 			],
-		], $items);
+		], $block['items']);
+	}
+
+	/** The block carries what the widget says of itself: its empty text, title and URL. */
+	public function testAWidgetWithNoItemsAnswersItsEmptyTextTitleAndUrl(): void {
+		$widget = $this->createMock(IAPIWidgetV2::class);
+		$widget->method('getId')->willReturn('files-favorites');
+		$widget->method('getTitle')->willReturn('Archivos favoritos');
+		$widget->method('getUrl')->willReturn('http://localhost/index.php/apps/files/favorites');
+		$widget->method('getItemsV2')->willReturn(new WidgetItems([], 'No hay favoritos'));
+		$this->manager->method('getWidgets')->willReturn([$widget]);
+
+		$this->assertSame([
+			'items' => [],
+			'emptyText' => 'No hay favoritos',
+			'title' => 'Archivos favoritos',
+			'url' => 'http://localhost/index.php/apps/files/favorites',
+		], $this->service->getBlock('sample-newcomer', 'files-favorites', 3));
+	}
+
+	/** A widget with no URL of its own answers an empty one: the block draws no «Abrir …». */
+	public function testAWidgetWithoutUrlAnswersAnEmptyUrl(): void {
+		$widget = $this->createMock(IAPIWidgetV2::class);
+		$widget->method('getId')->willReturn('files-favorites');
+		$widget->method('getUrl')->willReturn(null);
+		$widget->method('getItemsV2')->willReturn(new WidgetItems([]));
+		$this->manager->method('getWidgets')->willReturn([$widget]);
+
+		$this->assertSame('', $this->service->getBlock('sample-staff', 'files-favorites', 3)['url']);
+	}
+
+	/** The block shows at most its count, even when a widget answers more than it was asked for. */
+	public function testAWidgetAnsweringMoreThanTheCountIsCutToIt(): void {
+		$widget = $this->createMock(IAPIWidgetV2::class);
+		$widget->method('getId')->willReturn('files-favorites');
+		$widget->method('getItemsV2')->willReturn(new WidgetItems([
+			new WidgetItem('a.txt'),
+			new WidgetItem('b.txt'),
+			new WidgetItem('c.txt'),
+		]));
+		$this->manager->method('getWidgets')->willReturn([$widget]);
+
+		$block = $this->service->getBlock('sample-staff', 'files-favorites', 2);
+
+		$this->assertSame(['a.txt', 'b.txt'], array_column($block['items'], 'title'));
 	}
 
 	/** The manager's getItemsV2 limit is the block's item count, not the widget's own default. */
@@ -71,7 +115,7 @@ class AppBlockServiceTest extends TestCase {
 			->willReturn(new WidgetItems([]));
 		$this->manager->method('getWidgets')->willReturn([$widget]);
 
-		$this->service->getItems('sample-jefatura', 'files-favorites', 20);
+		$this->service->getBlock('sample-jefatura', 'files-favorites', 20);
 	}
 
 	/** A widget id the manager holds nothing for answers nothing: the block hides. */
@@ -81,7 +125,7 @@ class AppBlockServiceTest extends TestCase {
 		$widget->expects($this->never())->method('getItemsV2');
 		$this->manager->method('getWidgets')->willReturn([$widget]);
 
-		$this->assertSame([], $this->service->getItems('sample-staff', 'no-such-widget', 3));
+		$this->assertNull($this->service->getBlock('sample-staff', 'no-such-widget', 3));
 	}
 
 	/** A registered widget without the V2 item API (a V1 widget) answers nothing: V1 is IntraVox#48. */
@@ -90,13 +134,13 @@ class AppBlockServiceTest extends TestCase {
 		$widget->method('getId')->willReturn('files-favorites');
 		$this->manager->method('getWidgets')->willReturn([$widget]);
 
-		$this->assertSame([], $this->service->getItems('sample-staff', 'files-favorites', 3));
+		$this->assertNull($this->service->getBlock('sample-staff', 'files-favorites', 3));
 	}
 
 	/** A widget the manager already dropped — not enabled for the viewer, or a conditional one that is off (IConditionalWidget) — is simply not in the list. */
 	public function testAWidgetTheManagerDroppedServesNothing(): void {
 		$this->manager->method('getWidgets')->willReturn([]);
 
-		$this->assertSame([], $this->service->getItems('sample-staff', 'files-favorites', 3));
+		$this->assertNull($this->service->getBlock('sample-staff', 'files-favorites', 3));
 	}
 }

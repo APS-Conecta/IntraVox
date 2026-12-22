@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The seam's sample accounts (spec IntraVox#34, Testing Decisions): a jefatura (a member of
-// IntraVox Editors, the group that edits every page), a staff member (IntraVox Users, read)
+// IntraVox Editors, the group that edits every page), a staff member (IntraVox Users, read),
+// a newcomer (IntraVox Users, with no file of its own marked favorite)
 // and a service account (no IntraVox group, so nothing of the intranet reaches it). Every
 // account datum — the account, its display name, its language, the welcome wizard — is
 // written through occ; the person then logs in through the login form.
@@ -16,6 +17,7 @@ const PASSWORD = 'iv-sample-accounts'
 export const accounts = {
 	jefatura: { uid: 'sample-jefatura', password: PASSWORD, displayName: 'Josefa Arriagada' },
 	staff: { uid: 'sample-staff', password: PASSWORD, displayName: 'Mateo Cárdenas' },
+	newcomer: { uid: 'sample-newcomer', password: PASSWORD, displayName: 'Ignacia Painemal' },
 	service: { uid: 'sample-service', password: PASSWORD, displayName: 'Cuenta de servicio' },
 }
 
@@ -27,6 +29,7 @@ export const ADMIN = { uid: 'admin', password: 'admin' }
 const GROUP_OF = {
 	[accounts.jefatura.uid]: 'IntraVox Editors',
 	[accounts.staff.uid]: 'IntraVox Users',
+	[accounts.newcomer.uid]: 'IntraVox Users',
 }
 
 /** The idempotent half of a sample account: Spanish as its language (the suite's content language, per its ADR-0014), the welcome wizard seen, and its IntraVox group when it has one — applied on every ensure, so an account a failed run half-wrote heals. */
@@ -39,7 +42,7 @@ function writeSettings(account) {
 	if (group) occ(['group:adduser', group, account.uid])
 }
 
-/** Ensures the three sample accounts exist: each is written with its display name when missing — occ cannot change a display name later — and its settings and group are applied every time. */
+/** Ensures the sample accounts exist: each is written with its display name when missing — occ cannot change a display name later — and its settings and group are applied every time. */
 export function ensureSampleAccounts() {
 	for (const account of Object.values(accounts)) {
 		try {
