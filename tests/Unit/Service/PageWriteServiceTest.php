@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service;
 
+use OCA\IntraVox\Event\PageCreatedEvent;
 use OCA\IntraVox\Event\PageDeletedEvent;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Exception\PageConflictException;
@@ -127,6 +128,24 @@ class PageWriteServiceTest extends TestCase {
         $session = $this->createMock(IUserSession::class);
         $session->method('getUser')->willReturn($user);
         return $session;
+    }
+
+    /** @param list<PageCreatedEvent>|null $created filled with each PageCreatedEvent dispatched */
+    private function recordingDispatcher(?array &$created): IEventDispatcher {
+        $created = [];
+        $dispatcher = $this->createMock(IEventDispatcher::class);
+        $dispatcher->method('dispatchTyped')->willReturnCallback(function ($event) use (&$created): void {
+            if ($event instanceof PageCreatedEvent) {
+                $created[] = $event;
+            }
+        });
+        return $dispatcher;
+    }
+
+    private function userWithUid(string $uid): IUser {
+        $user = $this->createMock(IUser::class);
+        $user->method('getUID')->willReturn($uid);
+        return $user;
     }
 
     // --------------------------------------------------------------- deletePage
@@ -731,12 +750,20 @@ class PageWriteServiceTest extends TestCase {
         $svc = $this->makeWriteService([
             'folders' => $this->fakeFolderContext(readLanguageFolder: $target, intraVox: $target),
             'shape' => $this->doubleOrBuild(PageShapeSanitizer::class),
+            'eventDispatcher' => $this->recordingDispatcher($created),
+            'userSession' => $this->userSessionWith($this->userWithUid('ana')),
         ]);
 
         $result = $svc->createPage(
             ['id' => 'guide', 'title' => 'Guide'],
             null
         );
+
+        $this->assertCount(1, $created, 'creating a page dispatches one PageCreatedEvent');
+        $this->assertNull($created[0]->parentPath);
+        $this->assertSame('Guide', $created[0]->title);
+        $this->assertSame($result['uniqueId'], $created[0]->uniqueId);
+        $this->assertSame('ana', $created[0]->authorUid);
 
         $this->assertSame('guide-2', $result['id'], 'a taken sibling slug is de-duplicated');
         $this->assertSame('guide-2', $writtenName, 'the folder is created under the de-duplicated slug');
@@ -1554,5 +1581,29 @@ class PageWriteServiceTest extends TestCase {
             }
             $this->assertSame('Renamed', $written['title']);
         }
+    }
+
+    public function testEditingAPageDispatchesNoPageCreatedEvent(): void {
+        $file = $this->createMock(File::class);
+        $file->method('getName')->willReturn('doc.json');
+        $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
+        $file->method('getPath')->willReturn('/IntraVox/en/doc/doc.json');
+        $file->method('getId')->willReturn(42);
+        $file->method('isUpdateable')->willReturn(true);
+        $file->method('getMTime')->willReturn(1000);
+        $file->method('getContent')->willReturn(json_encode(['uniqueId' => 'page-doc', 'title' => 'Doc']));
+        $file->method('putContent');
+        [$lang, $base] = $this->pageFixture('doc', 'page-doc', $file);
+        $svc = $this->makeWriteService([
+            'userSession' => $this->userSessionWith($this->userWithUid('ana')),
+            'folders' => $this->fakeFolderContext(intraVox: $base, languageFolder: $lang),
+            'locator' => $this->fixtureLocator(),
+            'shape' => $this->doubleOrBuild(PageShapeSanitizer::class),
+            'eventDispatcher' => $this->recordingDispatcher($created),
+        ]);
+
+        $svc->updatePage('page-doc', ['title' => 'Renamed']);
+
+        $this->assertSame([], $created, 'an edit dispatches no PageCreatedEvent');
     }
 }
