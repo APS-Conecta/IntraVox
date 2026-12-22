@@ -51,7 +51,7 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      # A stalled apt mirror once spent a browser job's whole budget after its tests had
+      # A stalled apt download server once spent a browser job's whole budget after its tests had
       # passed (ia#103): the step's own bound fails fast, under its own name.
       - run: npx playwright install --with-deps chromium
         timeout-minutes: 10

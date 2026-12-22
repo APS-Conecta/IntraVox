@@ -24,10 +24,8 @@
 name: CI
 
 on:
-  # This mirror only receives main and release tags — day-to-day branches are
-  # developed and gated elsewhere. Widening this to every push would spend
-  # Actions minutes re-running what has already been gated upstream, on
-  # branches that are never pushed here in the first place.
+  # Every branch reaches CI through its pull request, so `push` stays limited to
+  # main: a push trigger on every branch would run the same jobs twice.
   push:
     branches: [main]
   pull_request:
