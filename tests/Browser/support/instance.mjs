@@ -23,7 +23,7 @@ export const BASE = `http://${execFileSync('docker', ['compose', '-f', COMPOSE_F
 const APP = '/var/www/html/custom_apps/intravox'
 
 /** The seam's directory, as the instance mounts it. */
-const SEAM = `${APP}/tests/Browser`
+export const SEAM = `${APP}/tests/Browser`
 
 /** Runs occ in the instance's Nextcloud container, with $env set for it; answers its output. */
 export function occ(args, env = {}) {

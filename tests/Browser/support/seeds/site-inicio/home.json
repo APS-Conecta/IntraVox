@@ -1,0 +1,17 @@
+{
+  "uniqueId": "page-aps-00000001-0000-4000-8000-000000000001",
+  "title": "Inicio",
+  "language": "es",
+  "layout": {
+    "rows": [
+      {
+        "columns": 1,
+        "widgets": [
+          {"type": "heading", "column": 1, "order": 1, "level": 3, "content": "Bienvenida"},
+          {"type": "heading", "column": 1, "order": 2, "level": 1, "content": "SUR Chanavayita"},
+          {"type": "text", "column": 1, "order": 3, "content": "Iquique · Servicio de Salud Tarapacá"}
+        ]
+      }
+    ]
+  }
+}
