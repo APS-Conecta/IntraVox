@@ -8,6 +8,8 @@ use OCA\IntraVox\Activity\Setting as ActivitySetting;
 use OCA\IntraVox\Command\SetupCommand;
 use OCA\IntraVox\Command\AddDemoFieldsCommand;
 use OCA\IntraVox\Command\DebugShareCommand;
+use OCA\IntraVox\Event\PageCreatedEvent;
+use OCA\IntraVox\Listener\AvisoNotificationListener;
 use OCA\IntraVox\Listener\CacheCleanupListener;
 use OCA\IntraVox\Notification\Notifier;
 use OCA\IntraVox\Listener\CommentsEntityListener;
@@ -78,6 +80,10 @@ class Application extends App implements IBootstrap {
         );
 
         // An establishment aviso notifies all staff
+        $context->registerEventListener(
+            PageCreatedEvent::class,
+            AvisoNotificationListener::class
+        );
         $context->registerNotifierService(Notifier::class);
 
         // Photo Story basemap: core's default img-src blocks third-party tile
