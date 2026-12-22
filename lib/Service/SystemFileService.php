@@ -668,10 +668,7 @@ class SystemFileService {
             // Collect news pages recursively
             $pages = [];
             // NFC like each item's path below, so the label's prefix test matches.
-            $sourceRel = str_replace($basePath . '/', '', $sourceFolder->getPath());
-            if (function_exists('normalizer_normalize')) {
-                $sourceRel = \Normalizer::normalize($sourceRel, \Normalizer::FORM_C) ?: $sourceRel;
-            }
+            $sourceRel = $this->nfcRelativePath($sourceFolder->getPath(), $basePath);
             $this->findNewsPagesRecursive($sourceFolder, $pages, $language, $basePath, $shareScopePath, $shareToken, $sourceRel);
 
             $total = count($pages);
@@ -789,10 +786,7 @@ class SystemFileService {
                 if ($data && isset($data['uniqueId'], $data['title'])) {
                     // Check if this page is within the share scope
                     // Apply NFC normalization to prevent unicode bypass
-                    $relativePath = str_replace($basePath . '/', '', $item->getPath());
-                    if (function_exists('normalizer_normalize')) {
-                        $relativePath = \Normalizer::normalize($relativePath, \Normalizer::FORM_C) ?: $relativePath;
-                    }
+                    $relativePath = $this->nfcRelativePath($item->getPath(), $basePath);
                     $shareScopeNormalized = rtrim($shareScopePath, '/');
                     if (function_exists('normalizer_normalize')) {
                         $shareScopeNormalized = \Normalizer::normalize($shareScopeNormalized, \Normalizer::FORM_C) ?: $shareScopeNormalized;
@@ -925,6 +919,15 @@ class SystemFileService {
         }
 
         return null;
+    }
+
+    /** The path below $basePath, NFC-normalized so a unicode form cannot slip past a prefix test. */
+    private function nfcRelativePath(string $path, string $basePath): string {
+        $relativePath = str_replace($basePath . '/', '', $path);
+        if (function_exists('normalizer_normalize')) {
+            $relativePath = \Normalizer::normalize($relativePath, \Normalizer::FORM_C) ?: $relativePath;
+        }
+        return $relativePath;
     }
 
     /**

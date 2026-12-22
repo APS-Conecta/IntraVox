@@ -11,6 +11,7 @@ import { test, expect } from '@playwright/test'
 import { ensureSampleAccounts } from './support/accounts.mjs'
 import { BASE, importSeed } from './support/instance.mjs'
 import { basicAuth } from './support/dav.mjs'
+import { expectAvisoTeam } from './support/news.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -32,13 +33,9 @@ test('the news widget on a public share shows each aviso with its team label', a
 	const token = await createLanguageShare(request)
 	await page.goto(`/index.php/apps/intravox/s/${token}#news-team-page`)
 
-	const norte = page.locator('.news-item').filter({ hasText: 'Mantención de la red de agua' })
-	await expect(norte.getByRole('heading', { name: 'Mantención de la red de agua' })).toBeVisible()
-	await expect(norte.locator('.news-item-team')).toHaveText('Sector Norte')
+	await expectAvisoTeam(page, 'Mantención de la red de agua', 'Sector Norte')
 
-	const establecimiento = page.locator('.news-item').filter({ hasText: 'Vacunación contra la influenza' })
-	await expect(establecimiento.getByRole('heading', { name: 'Vacunación contra la influenza' })).toBeVisible()
-	await expect(establecimiento.locator('.news-item-team')).toHaveText('Establecimiento')
+	await expectAvisoTeam(page, 'Vacunación contra la influenza', 'Establecimiento')
 
 	// An item directly in «Avisos» (the «Sector Norte» page itself) shows no label.
 	const direct = page.locator('.news-item').filter({ has: page.getByRole('heading', { name: 'Sector Norte', exact: true }) })
