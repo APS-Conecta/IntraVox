@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Write;
 
+use OCA\IntraVox\Event\PageCreatedEvent;
 use OCA\IntraVox\Event\PageDeletedEvent;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Exception\PageConflictException;
@@ -661,13 +662,12 @@ class PageWriteService {
             $parentPath
         );
 
-        // Flush all cached page-tree + permission map entries so subsequent
-        // reads (loadPages, getPageTree) immediately see the new page.
-        // Historically only updatePage/deletePage did this; createPage
-        // relied on the static cache's TTL to age out, which became
-        // visible as "create page from template renders blank" once PR-3
-        // shifted to a 5-minute distributed tree cache.
+        // Flush the cached page-tree + permission map entries so subsequent
+        // reads (loadPages, getPageTree) immediately see the new page, rather
+        // than waiting out the 5-minute distributed tree cache's TTL.
         $this->cacheInvalidator->invalidate(null);
+
+        $this->eventDispatcher->dispatchTyped(new PageCreatedEvent($parentPath, $validatedData['title'], $validatedData['uniqueId'], $this->userSession->getUser()?->getUID()));
 
         return $created;
     }

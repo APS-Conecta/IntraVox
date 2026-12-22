@@ -6,6 +6,12 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+### Added
+
+- A page created under «Avisos/Establecimiento» notifies every account that can read the
+  storage root with the aviso's title, linking to it; avisos elsewhere and edits notify
+  nobody (APS-Conecta/IntraVox#51).
+
 ### Fixed
 
 - A calendar block with the Primary background draws its event times and locations at full
