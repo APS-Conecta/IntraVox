@@ -13,10 +13,10 @@ use OCP\IConfig;
 /**
  * The site command's engine (spec IntraVox#34, «The site command»): what
  * gestion-aio's welcome step used to write by hand into the storage root,
- * written by the app that owns the pages. This slice reads the whole facts
- * shape, uses the establishment and writes «Inicio» into its own page
- * folder; ticket #42 reads «inicio_fingerprint» to tell an untouched
- * «Inicio» from an edited one. A run with the same facts writes nothing:
+ * written by the app that owns the pages. It reads the whole facts shape,
+ * writes «Inicio» into its own page folder and hands the teams to TeamSite;
+ * ticket #42 reads «inicio_fingerprint» to tell an untouched «Inicio» from
+ * an edited one. A run with the same facts writes nothing:
  * the page's content is compared and the fingerprint is only stored when
  * it changes. The command runs under an occ user whose language is the
  * content language (es, suite ADR-0014), so the page lands in the same
@@ -29,6 +29,7 @@ final class SiteService {
     public function __construct(
         private FolderContext $folders,
         private IConfig $config,
+        private TeamSite $teams,
     ) {
     }
 
@@ -47,13 +48,12 @@ final class SiteService {
             $existing->putContent($json);
         }
         $this->record('inicio_fingerprint', $json);
+        $this->teams->apply($root, $facts['teams']);
     }
 
     /**
      * Read the facts and validate the whole shape, naming the first field
-     * that is missing or malformed. Only the establishment is used by this
-     * slice; teams and apps are validated for the later tickets that use them.
-     *
+     * that is missing or malformed; the apps wait for a later ticket.
      * @return array the facts
      */
     private function readFacts(string $factsPath): array {

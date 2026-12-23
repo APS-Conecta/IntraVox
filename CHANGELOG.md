@@ -11,6 +11,10 @@ IntraVox is a Nextcloud intranet page builder.
 - A page created under «Avisos/Establecimiento» notifies every account that can read the
   storage root, except its author, with the aviso's title, linking to it; avisos elsewhere
   and edits notify nobody (APS-Conecta/IntraVox#84).
+- `occ intravox:site` writes a Team page and an «Equipos» menu entry (under Sectores, Programas
+  or Unidades) for each declared team except the private unidades Dirección, Subdirección and
+  Recursos Humanos; an existing Team page and every other menu entry stay as they are
+  (APS-Conecta/IntraVox#38).
 - A page can hold an app block («Bloque de aplicación»), a widget of type `app` whose
   config is an installed app's dashboard widget id, a title and an item count (default 3):
   the block shows that widget's items for the viewer through core's dashboard widget
