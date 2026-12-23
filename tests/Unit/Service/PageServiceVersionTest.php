@@ -70,7 +70,7 @@ class PageServiceVersionTest extends TestCase {
      *
      * @return array{0: \OCA\IntraVox\Service\Version\PageVersionDomainService, 1: File}
      */
-    private function makeService(PageVersionService $engine, ?LoggerInterface $logger = null): array {
+    private function makeService(PageVersionService $engine, ?LoggerInterface $logger = null, ?\OCP\EventDispatcher\IEventDispatcher $dispatcher = null): array {
         $file = $this->makeFile('/IntraVox/en/about.json',
             ['uniqueId' => 'page-v1', 'title' => 'About', 'name' => 'About', 'widgets' => []]);
         $en = $this->makeFolder('/IntraVox/en', [
@@ -93,7 +93,9 @@ class PageServiceVersionTest extends TestCase {
                 $logger ?? $this->createMock(LoggerInterface::class)
             ),
             new \OCA\IntraVox\Service\Util\PageIdUtils(),
-            new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n()
+            new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
+            $dispatcher ?? $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class),
+            $this->createMock(\OCP\IUserSession::class)
         );
         return [$svc, $file];
     }
@@ -137,7 +139,9 @@ class PageServiceVersionTest extends TestCase {
                 $this->createMock(LoggerInterface::class)
             ),
             new \OCA\IntraVox\Service\Util\PageIdUtils(),
-            new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n()
+            new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
+            $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class),
+            $this->createMock(\OCP\IUserSession::class)
         );
     }
 
@@ -221,6 +225,24 @@ class PageServiceVersionTest extends TestCase {
         $this->assertSame('about', $restored['id']);
         $this->assertSame('id', array_key_first($restored), 'the id key is merged first');
         $this->assertSame('About', $restored['title'], 'the restored data is preserved');
+    }
+
+    /** A restore is a save: what listens to page saves hears of the version restored. */
+    public function testRestorePageVersionDispatchesPageSaved(): void {
+        $engine = $this->createMock(PageVersionService::class);
+        $engine->method('restoreToTimestamp')->willReturn(['uniqueId' => 'page-v1', 'title' => 'About', 'status' => 'published']);
+        $events = [];
+        $dispatcher = $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class);
+        $dispatcher->method('dispatchTyped')->willReturnCallback(function ($event) use (&$events): void {
+            $events[] = $event;
+        });
+        [$svc, $file] = $this->makeService($engine, null, $dispatcher);
+
+        $svc->restorePageVersion('page-v1', 999);
+
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(\OCA\IntraVox\Event\PageSavedEvent::class, $events[0]);
+        $this->assertSame(['en', 'page-v1', 'published', $file->getId()], [$events[0]->parentPath, $events[0]->uniqueId, $events[0]->status, $events[0]->fileId]);
     }
 
     public function testRestorePageVersionMissThrowsWithoutLogging(): void {

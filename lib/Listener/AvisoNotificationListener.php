@@ -7,17 +7,20 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Listener;
 
 use OCA\IntraVox\AppInfo\Application;
-use OCA\IntraVox\Event\PageCreatedEvent;
+use OCA\IntraVox\Event\PageSavedEvent;
 use OCA\IntraVox\Service\PermissionService;
+use OCA\IntraVox\Service\Publication\PublicationStateService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Notification\IManager;
 
 /**
- * A new page under «Avisos/Establecimiento» notifies every account that can read the
- * storage root, except its author. Pages created elsewhere, and edits, notify nobody.
+ * A page under «Avisos/Establecimiento» notifies, once, every account that can read the
+ * storage root, at the first save that leaves it published; the person who makes that save
+ * is left out. Pages elsewhere notify nobody.
  */
 class AvisoNotificationListener implements IEventListener {
     /** The parent path of an establishment aviso: the language folder, then «Avisos/Establecimiento». */
@@ -27,16 +30,29 @@ class AvisoNotificationListener implements IEventListener {
         private IManager $notifications,
         private IUserManager $users,
         private PermissionService $permissions,
+        private IAppConfig $appConfig,
+        private PublicationStateService $publication,
     ) {}
 
+    /** The app config key that records an aviso has notified. Hashed: a key holds 64 characters and a uniqueId has no limit. */
+    public static function markKey(string $uniqueId): string {
+        return 'aviso_notified_' . md5($uniqueId);
+    }
+
     public function handle(Event $event): void {
-        if (!$event instanceof PageCreatedEvent || !preg_match(self::PARENT_PATH_PATTERN, $event->parentPath)) {
+        if (!$event instanceof PageSavedEvent || !preg_match(self::PARENT_PATH_PATTERN, (string)$event->parentPath)) {
             return;
         }
+        $mark = self::markKey($event->uniqueId);
+        if ($this->appConfig->getValueString(Application::APP_ID, $mark, '', true) !== ''
+            || $this->publication->effectivePublishState(['status' => $event->status, 'fileId' => $event->fileId]) !== 'published') {
+            return;
+        }
+        $this->appConfig->setValueString(Application::APP_ID, $mark, 'yes', true);
 
         $this->users->callForAllUsers(function (IUser $user) use ($event): void {
             $uid = $user->getUID();
-            if ($uid === $event->authorUid || !$this->permissions->canRead('', $uid)) {
+            if ($uid === $event->actorUid || !$this->permissions->canRead('', $uid)) {
                 return;
             }
             $notification = $this->notifications->createNotification();

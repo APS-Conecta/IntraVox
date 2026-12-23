@@ -64,7 +64,8 @@ new one is waiting, and one action in the admin settings adopts it. Local to thi
 
 **Aviso** — a page under «Avisos/Establecimiento» (the establishment's) or «Avisos/<equipo>» (a
 team's), shown by the news widget with the team that posted it. Avisos take reactions and no
-comments. An establishment aviso notifies the storage root's readers; a team aviso notifies
+comments. An establishment aviso notifies the storage root's readers once, at the first save
+that leaves it published (`lib/Listener/AvisoNotificationListener.php`); a team aviso notifies
 nobody. The site command writes these folders, the «Avisos» page that lists them and the «Aviso»
 template. Local to this fork.
 

@@ -87,7 +87,9 @@ class PageContentApiControllerTest extends TestCase {
             $folders,
             $this->versionLocator,
             new PageIdUtils(),
-            new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n()
+            new \OCA\IntraVox\Tests\Unit\Service\Harness\EnglishL10n(),
+            $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class),
+            $this->createMock(\OCP\IUserSession::class)
         );
         // The cache-status endpoint calls its own service (fase-4 C5); this suite
         // does not exercise it (PageCacheStatusServiceTest does), so an inert

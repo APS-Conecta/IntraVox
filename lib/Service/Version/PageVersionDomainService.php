@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Version;
 
+use OCA\IntraVox\Event\PageSavedEvent;
 use OCA\IntraVox\Exception\PageNotFoundException;
 use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\Util\PageIdUtils;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Folder;
 use OCP\IL10N;
+use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -36,6 +39,8 @@ final class PageVersionDomainService {
         private PageLocator $locator,
         private PageIdUtils $idUtils,
         private IL10N $l10n,
+        private IEventDispatcher $eventDispatcher,
+        private IUserSession $userSession,
     ) {
     }
 
@@ -125,6 +130,16 @@ final class PageVersionDomainService {
             $result['folder'],
             $timestamp
         );
+
+        // A restore is a save: the version may be the first published one.
+        $this->eventDispatcher->dispatchTyped(new PageSavedEvent(
+            dirname($this->folders->relativePathFromRoot($result['folder'])),
+            $restoredData['title'] ?? '',
+            $restoredData['uniqueId'] ?? '',
+            $this->userSession->getUser()?->getUID(),
+            $restoredData['status'] ?? null,
+            $result['file']->getId(),
+        ));
 
         // Return data with id for frontend (id is derived from folder name)
         // For home page it's 'home', otherwise use the folder basename

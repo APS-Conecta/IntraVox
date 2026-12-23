@@ -12,11 +12,11 @@ export const PAGES_API = '/index.php/apps/intravox/api/pages'
 let pageCount = 0
 const runPageId = () => `aviso-${Date.now()}-${pageCount++}`
 
-/** Creates a page titled $title under $parentPath as the signed-in person; answers the created page. */
-export async function createAviso(page, headers, title, parentPath) {
+/** Creates a page titled $title under $parentPath as the signed-in person, $fields added to it; answers the created page. */
+export async function createAviso(page, headers, title, parentPath, fields = {}) {
 	const response = await page.request.post(PAGES_API, {
 		headers,
-		data: { id: runPageId(), title, parentPath, layout: { rows: [] } },
+		data: { id: runPageId(), title, parentPath, layout: { rows: [] }, ...fields },
 	})
 	expect(response.status(), await response.text()).toBe(201)
 	return await response.json()
