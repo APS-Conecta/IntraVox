@@ -119,6 +119,6 @@ test('a draft establishment aviso notifies when it is published, once, and the l
 	const context = await browser.newContext()
 	const staff = await context.newPage()
 	await login(staff, accounts.staff, notification.link)
-	await expect(staff.getByRole('heading', { level: 1, name: title })).toBeVisible()
+	await expect(staff.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
 	await context.close()
 })
