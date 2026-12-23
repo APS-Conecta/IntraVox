@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Service;
 
 use OCA\IntraVox\Event\PageCreatedEvent;
+use OCA\IntraVox\Event\PageSavedEvent;
 use OCA\IntraVox\Event\PageDeletedEvent;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Exception\PageConflictException;
@@ -131,12 +132,12 @@ class PageWriteServiceTest extends TestCase {
         return $session;
     }
 
-    /** @param list<PageCreatedEvent>|null $created filled with each PageCreatedEvent dispatched */
-    private function recordingDispatcher(?array &$created): IEventDispatcher {
+    /** @param list<PageSavedEvent>|null $created filled with each event of $class dispatched */
+    private function recordingDispatcher(?array &$created, string $class = PageCreatedEvent::class): IEventDispatcher {
         $created = [];
         $dispatcher = $this->createMock(IEventDispatcher::class);
-        $dispatcher->method('dispatchTyped')->willReturnCallback(function ($event) use (&$created): void {
-            if ($event instanceof PageCreatedEvent) {
+        $dispatcher->method('dispatchTyped')->willReturnCallback(function ($event) use (&$created, $class): void {
+            if ($event instanceof $class) {
                 $created[] = $event;
             }
         });
@@ -416,6 +417,34 @@ class PageWriteServiceTest extends TestCase {
         $svc->updatePage('page-doc', ['title' => 'Renamed']);
 
         $this->assertSame('en', $indexedLanguage, 'the index language is the page\'s own, not the editor\'s');
+    }
+
+    /** A save dispatches what the aviso notification reads: where the page is, its status and who saved it. */
+    public function testUpdateDispatchesPageSavedWithTheStoredState(): void {
+        $file = $this->createMock(File::class);
+        $file->method('getName')->willReturn('doc.json');
+        $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
+        $file->method('getPath')->willReturn('/IntraVox/en/doc/doc.json');
+        $file->method('getId')->willReturn(42);
+        $file->method('isUpdateable')->willReturn(true);
+        $file->method('getMTime')->willReturn(1000);
+        $file->method('getContent')->willReturn(json_encode(['uniqueId' => 'page-doc', 'title' => 'Doc', 'status' => 'draft']));
+        $file->method('putContent')->willReturnCallback(fn(string $json): int => strlen($json));
+        [$lang, $base] = $this->pageFixture('doc', 'page-doc', $file);
+        $events = [];
+
+        $this->makeWriteService([
+            'userSession' => $this->userSessionWith($this->userWithUid('bea')),
+            'folders' => $this->fakeFolderContext(intraVox: $base, languageFolder: $lang),
+            'locator' => $this->fixtureLocator(),
+            'eventDispatcher' => $this->recordingDispatcher($events, PageSavedEvent::class),
+        ])->updatePage('page-doc', ['title' => 'Doc', 'status' => 'published']);
+
+        $this->assertCount(1, $events);
+        $this->assertSame(
+            ['en', 'Doc', 'page-doc', 'bea', 'published', 42],
+            [$events[0]->parentPath, $events[0]->title, $events[0]->uniqueId, $events[0]->actorUid, $events[0]->status, $events[0]->fileId]
+        );
     }
 
     public function testIndexFallsBackToTheEditorLanguageWhenPathHasNone(): void {
@@ -944,7 +973,7 @@ class PageWriteServiceTest extends TestCase {
         $this->assertNull($created[0]->parentPath);
         $this->assertSame('Guide', $created[0]->title);
         $this->assertSame($result['uniqueId'], $created[0]->uniqueId);
-        $this->assertSame('ana', $created[0]->authorUid);
+        $this->assertSame('ana', $created[0]->actorUid);
 
         $this->assertSame('guide-2', $result['id'], 'a taken sibling slug is de-duplicated');
         $this->assertSame('guide-2', $writtenName, 'the folder is created under the de-duplicated slug');

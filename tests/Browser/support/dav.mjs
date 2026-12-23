@@ -22,6 +22,12 @@ export async function notificationsOf(request, account) {
 	return (await response.json()).ocs.data
 }
 
+/** Dismisses $notification of $account, as the bell's ✕ does. */
+export async function dismissNotification(request, account, notification) {
+	const response = await request.delete(`${BASE}/ocs/v2.php/apps/notifications/api/v2/notifications/${notification.notification_id}`, { headers: ocsHeaders(account) })
+	expect(response.status()).toBe(200)
+}
+
 /** The public link of the Spanish language folder, made through the OCS share API as admin. */
 export async function createLanguageShare(request) {
 	const response = await request.post(`${BASE}/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json`, {

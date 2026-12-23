@@ -76,8 +76,8 @@ their owner, never restated.
     reaches them (IntraVox#49).
   - **News team label:** the item field `team` above, plus the «Aviso» template and the Avisos
     pages setting upstream's page-level reactions on and comments off, on avisos only.
-  - **Aviso notification:** a page created under «Avisos/Establecimiento» notifies the storage
-    root's readers; other avisos notify nobody.
+  - **Aviso notification:** a page under «Avisos/Establecimiento» notifies the storage root's
+    readers once, when it is first published; other avisos notify nobody.
   - **Site header:** one site-wide header, pinned while scrolling, built from Nextcloud's theming
     variables.
   - **Site command:** the occ command that writes the managed seed, the navigation and the site

@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Listener;
 
+use OCA\IntraVox\Listener\AvisoNotificationListener;
 use OCA\IntraVox\Listener\CacheCleanupListener;
 use OCA\IntraVox\Service\PageIndexService;
 use OCP\Comments\ICommentsManager;
 use OCP\EventDispatcher\Event;
 use OCP\Files\Cache\CacheEntryRemovedEvent;
+use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -16,6 +18,7 @@ class CacheCleanupListenerTest extends TestCase {
     private PageIndexService $pageIndexService;
     private LoggerInterface $logger;
     private CacheCleanupListener $listener;
+    private IAppConfig $appConfig;
 
     protected function setUp(): void {
         parent::setUp();
@@ -25,7 +28,8 @@ class CacheCleanupListenerTest extends TestCase {
         $this->listener = new CacheCleanupListener(
             $this->commentsManager,
             $this->pageIndexService,
-            $this->logger
+            $this->logger,
+            $this->appConfig = $this->createMock(IAppConfig::class)
         );
     }
 
@@ -37,6 +41,11 @@ class CacheCleanupListenerTest extends TestCase {
         $this->commentsManager->expects($this->once())
             ->method('deleteCommentsAtObject')
             ->with('intravox_page', 'page-abc');
+
+        // The page's aviso mark goes with it.
+        $this->appConfig->expects($this->once())
+            ->method('deleteKey')
+            ->with('intravox', AvisoNotificationListener::markKey('page-abc'));
 
         // The row is left in place at delete time so a restore needs no repair,
         // so this is the only place it can ever be removed.

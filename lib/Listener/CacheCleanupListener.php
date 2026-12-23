@@ -3,15 +3,17 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Listener;
 
+use OCA\IntraVox\AppInfo\Application;
 use OCA\IntraVox\Service\PageIndexService;
 use OCP\Comments\ICommentsManager;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\Files\Cache\CacheEntryRemovedEvent;
+use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
 
 /**
- * Deletes a page's comments once the page is permanently gone.
+ * Deletes a page's comments and its aviso notification mark once the page is permanently gone.
  *
  * CacheEntryRemovedEvent fires when a file is truly removed from the filecache
  * — the trashbin being emptied, or a delete that bypasses it — and NOT when a
@@ -38,6 +40,7 @@ class CacheCleanupListener implements IEventListener {
         private ICommentsManager $commentsManager,
         private PageIndexService $pageIndexService,
         private LoggerInterface $logger,
+        private IAppConfig $appConfig,
     ) {}
 
     public function handle(Event $event): void {
@@ -97,6 +100,7 @@ class CacheCleanupListener implements IEventListener {
             // PageService::deletePage), which means the row has to go here or
             // it never goes at all.
             $this->pageIndexService->removePage($uniqueId);
+            $this->appConfig->deleteKey(Application::APP_ID, AvisoNotificationListener::markKey($uniqueId));
         }
     }
 }

@@ -6,6 +6,7 @@ namespace OCA\IntraVox\Service\Write;
 
 use OCA\IntraVox\Event\PageCreatedEvent;
 use OCA\IntraVox\Event\PageDeletedEvent;
+use OCA\IntraVox\Event\PageSavedEvent;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Exception\PageConflictException;
 use OCA\IntraVox\Exception\PageNotFoundException;
@@ -335,6 +336,8 @@ class PageWriteService {
         } catch (\Exception $e) {
             $this->logger->warning('Failed to update page index', ['error' => $e->getMessage()]);
         }
+
+        $this->eventDispatcher->dispatchTyped(new PageSavedEvent(dirname($this->folders->relativePathFromRoot($result['folder'])), $validatedData['title'], $validatedData['uniqueId'] ?? '', $user->getUID(), $validatedData['status'] ?? null, $file->getId()));
 
         // Return data with id for frontend (id is derived from folder name)
         // Get id from folder name (for home page it's 'home', otherwise folder basename)
@@ -667,7 +670,7 @@ class PageWriteService {
         // than waiting out the 5-minute distributed tree cache's TTL.
         $this->cacheInvalidator->invalidate(null);
 
-        $this->eventDispatcher->dispatchTyped(new PageCreatedEvent($parentPath, $validatedData['title'], $validatedData['uniqueId'], $this->userSession->getUser()?->getUID()));
+        $this->eventDispatcher->dispatchTyped(new PageCreatedEvent($parentPath, $validatedData['title'], $validatedData['uniqueId'], $this->userSession->getUser()?->getUID(), $validatedData['status'] ?? null));
 
         return $created;
     }

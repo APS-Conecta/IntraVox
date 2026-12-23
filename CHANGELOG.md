@@ -26,9 +26,9 @@ IntraVox is a Nextcloud intranet page builder.
   edited «Inicio» is kept, and each administrator is notified «Hay un nuevo Inicio disponible»
   once per new version (APS-Conecta/IntraVox#42). On the first run, a loose `home.json` an editor
   changed is kept as «Inicio» in the same way (APS-Conecta/IntraVox#42).
-- A page created under «Avisos/Establecimiento» notifies every account that can read the
-  storage root, except its author, with the aviso's title, linking to it; avisos elsewhere
-  and edits notify nobody (APS-Conecta/IntraVox#84).
+- A page under «Avisos/Establecimiento» notifies every account that can read the storage
+  root, once, when it is first published, with the aviso's title, linking to it; the person who
+  publishes it is left out, and avisos elsewhere notify nobody (APS-Conecta/IntraVox#84).
 - `occ intravox:site` writes a Team page and an «Equipos» menu entry (under Sectores, Programas
   or Unidades) for each declared team except the private unidades Dirección, Subdirección and
   Recursos Humanos; every other menu entry stays as it is (APS-Conecta/IntraVox#38).
@@ -57,6 +57,8 @@ IntraVox is a Nextcloud intranet page builder.
 ### Fixed
 
 - The News widget's «Source» line in an empty block meets the AA contrast ratio (APS-Conecta/IntraVox#44).
+- An establishment aviso made from the «Aviso» template notifies the staff when it is
+  published, not while it is a draft (APS-Conecta/IntraVox#110).
 - A page picked from the menu or the address while the first load runs stays open when that load ends (APS-Conecta/IntraVox#111).
 - A People widget with viewer filters and a «not in» group filter lists everyone else, instead of
   nobody, and keeps the group facet; «Show more» keeps what the viewer filtered

@@ -6,16 +6,6 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Event;
 
-use OCP\EventDispatcher\Event;
-
-/** Dispatched once a page is created: the path it is under (null at the language root), its title and uniqueId, and its author's uid. */
-class PageCreatedEvent extends Event {
-    public function __construct(
-        public readonly ?string $parentPath,
-        public readonly string $title,
-        public readonly string $uniqueId,
-        public readonly ?string $authorUid,
-    ) {
-        parent::__construct();
-    }
+/** The first save of a page: its actor is the page's author. */
+class PageCreatedEvent extends PageSavedEvent {
 }
