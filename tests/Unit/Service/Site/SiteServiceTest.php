@@ -906,7 +906,7 @@ class SiteServiceTest extends TestCase {
     }
 
     /** An entry as an editor adds it to the menu. */
-    private function editorEntry(string $title, array $children = []): array {
+    private static function editorEntry(string $title, array $children = []): array {
         return ['id' => 'nav_' . $title, 'title' => $title, 'uniqueId' => null, 'url' => 'https://example.org/', 'target' => null, 'children' => $children];
     }
 
@@ -1043,7 +1043,7 @@ class SiteServiceTest extends TestCase {
                 return $items;
             }],
             'under an editor\'s entry' => [static function (array $items, array $entry): array {
-                $items[] = ['id' => 'nav_atajos', 'title' => 'Atajos', 'uniqueId' => null, 'url' => null, 'target' => null, 'children' => [$entry]];
+                $items[] = self::editorEntry('Atajos', [$entry]);
                 return $items;
             }],
         ];
