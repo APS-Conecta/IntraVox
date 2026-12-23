@@ -7,7 +7,7 @@
 // criterion — loads on its own request after the page renders, and hides when the widget
 // id is registered nowhere or serves nothing. V1 widgets, public shares and the time
 // limit are app-block-v1.spec.mjs; the empty text, «Abrir …» and the count display
-// app-block-details.spec.mjs; the editor picker IntraVox#49.
+// app-block-details.spec.mjs; the editor picker app-block-editor.spec.mjs.
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'

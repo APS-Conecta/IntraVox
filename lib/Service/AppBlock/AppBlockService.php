@@ -27,6 +27,21 @@ class AppBlockService {
 	}
 
 	/**
+	 * The editor's picker: every widget the manager holds for the session's user, those
+	 * without an item API too — their block renders nothing.
+	 *
+	 * @return list<array{id: string, title: string}> by title
+	 */
+	public function listWidgets(): array {
+		$widgets = [];
+		foreach ($this->dashboardManager->getWidgets() as $widget) {
+			$widgets[] = ['id' => $widget->getId(), 'title' => $widget->getTitle()];
+		}
+		usort($widgets, static fn (array $a, array $b): int => strcasecmp($a['title'], $b['title']));
+		return $widgets;
+	}
+
+	/**
 	 * @param string $userId the viewer the items are for
 	 * @param string $widgetId the dashboard widget's id (OCP\Dashboard\IWidget::getId())
 	 * @param int $count the most items the block shows

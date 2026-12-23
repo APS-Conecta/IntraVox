@@ -4,17 +4,16 @@
            size="small">
     <div class="widget-picker-content">
       <div class="widget-types">
-        <div
+        <button
           v-for="widgetType in widgetTypes"
           :key="widgetType.type"
+          type="button"
           class="widget-type-card"
           @click="$emit('select', widgetType.type)"
         >
           <component :is="getIconComponent(widgetType.icon)" :size="32" class="widget-icon" />
-          <div class="widget-info">
-            <h3>{{ widgetType.name }}</h3>
-          </div>
-        </div>
+          <span class="widget-name">{{ widgetType.name }}</span>
+        </button>
       </div>
     </div>
   </NcModal>
@@ -35,6 +34,7 @@ import Calendar from 'vue-material-design-icons/Calendar.vue';
 import RssBox from 'vue-material-design-icons/RssBox.vue';
 import ImageMultiple from 'vue-material-design-icons/ImageMultiple.vue';
 import FileDocumentMultiple from 'vue-material-design-icons/FileDocumentMultiple.vue';
+import ApplicationOutline from 'vue-material-design-icons/ApplicationOutline.vue';
 
 export default {
   name: 'WidgetPicker',
@@ -52,6 +52,7 @@ export default {
     RssBox,
     ImageMultiple,
     FileDocumentMultiple,
+    ApplicationOutline,
   },
   emits: ['close', 'select'],
   computed: {
@@ -132,6 +133,12 @@ export default {
           name: this.t('intravox', 'File story'),
           icon: 'file-document-multiple',
           description: this.t('intravox', 'Show documents from a folder with timeline, list, or grouped layouts')
+        },
+        {
+          type: 'app',
+          name: this.t('intravox', 'App block'),
+          icon: 'application-outline',
+          description: this.t('intravox', 'Show items from an app’s dashboard widget')
         }
       ];
     }
@@ -154,6 +161,7 @@ export default {
         'rss-box': 'RssBox',
         'image-multiple': 'ImageMultiple',
         'file-document-multiple': 'FileDocumentMultiple',
+        'application-outline': 'ApplicationOutline',
       };
       return iconMap[iconName] || 'Text';
     }
@@ -174,6 +182,8 @@ export default {
 }
 
 .widget-type-card {
+  width: 100%;
+  margin: 0;
   padding: 20px 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
@@ -199,12 +209,7 @@ export default {
   color: var(--color-text-maxcontrast);
 }
 
-.widget-info {
-  width: 100%;
-}
-
-.widget-info h3 {
-  margin: 0;
+.widget-name {
   font-size: 13px;
   font-weight: 600;
   color: var(--color-main-text);

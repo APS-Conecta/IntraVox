@@ -280,6 +280,13 @@
           @update="handleFileStoryWidgetUpdate"
         />
 
+        <!-- App Block Widget -->
+        <AppBlockWidgetEditor
+          v-else-if="localWidget.type === 'app'"
+          :widget="localWidget"
+          @update="handleAppBlockWidgetUpdate"
+        />
+
         <!-- Video Widget -->
         <div v-else-if="localWidget.type === 'video'">
           <!-- Provider keuze -->
@@ -475,6 +482,7 @@ import CalendarWidgetEditor from './CalendarWidgetEditor.vue';
 import FeedWidgetEditor from './FeedWidgetEditor.vue';
 import PhotoStoryWidgetEditor from './PhotoStoryWidgetEditor.vue';
 import FileStoryWidgetEditor from './FileStoryWidgetEditor.vue';
+import AppBlockWidgetEditor from './AppBlockWidgetEditor.vue';
 import { showError, showSuccess } from '@nextcloud/dialogs';
 import { defineAsyncComponent } from 'vue';
 import ImageIcon from 'vue-material-design-icons/Image.vue';
@@ -501,6 +509,7 @@ export default {
     FeedWidgetEditor,
     PhotoStoryWidgetEditor,
     FileStoryWidgetEditor,
+    AppBlockWidgetEditor,
     ImageIcon,
     VideoIcon
   },
@@ -609,6 +618,7 @@ export default {
         feed: this.t('intravox', 'Feed'),
         'photo-story': this.t('intravox', 'Photo story'),
         'file-story': this.t('intravox', 'File story'),
+        app: this.t('intravox', 'App block'),
       };
       // Falls back to the generic name rather than inventing a new source
       // string: the type name alone already says what is open.
@@ -716,6 +726,9 @@ export default {
       Object.assign(this.localWidget, updatedWidget);
     },
     handleFileStoryWidgetUpdate(updatedWidget) {
+      Object.assign(this.localWidget, updatedWidget);
+    },
+    handleAppBlockWidgetUpdate(updatedWidget) {
       Object.assign(this.localWidget, updatedWidget);
     },
     save() {

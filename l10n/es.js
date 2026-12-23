@@ -1417,6 +1417,9 @@ OC.L10N.register(
     "On this page" : "En esta página",
     "Enter text …" : "Escribir texto…",
     "Page is locked by %s" : "La página está bloqueada por %s",
-    "This page was changed by someone else while you were editing it. Reload the page to get the latest version before saving again." : "Otra persona modificó esta página mientras se editaba. Recargar la página para obtener la versión más reciente antes de volver a guardar."
+    "This page was changed by someone else while you were editing it. Reload the page to get the latest version before saving again." : "Otra persona modificó esta página mientras se editaba. Recargar la página para obtener la versión más reciente antes de volver a guardar.",
+    "App block" : "Bloque de aplicación",
+    "Show items from an app’s dashboard widget" : "Muestra los elementos del widget de una aplicación",
+    "The list of widgets could not be loaded." : "No se pudo cargar la lista de widgets."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

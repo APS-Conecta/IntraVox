@@ -177,4 +177,20 @@ class AppBlockServiceTest extends TestCase {
 
 		$this->assertNull($this->service->getBlock('sample-staff', 'files-favorites', 3));
 	}
+
+	/** The picker's list: every registered widget, by title, whatever its item APIs. */
+	public function testTheListHasEveryRegisteredWidgetOrderedByTitle(): void {
+		$plain = $this->createMock(IWidget::class);
+		$plain->method('getId')->willReturn('plain');
+		$plain->method('getTitle')->willReturn('Zona sin elementos');
+		$v2 = $this->createMock(IAPIWidgetV2::class);
+		$v2->method('getId')->willReturn('files-favorites');
+		$v2->method('getTitle')->willReturn('Archivos favoritos');
+		$this->manager->method('getWidgets')->willReturn(['plain' => $plain, 'files-favorites' => $v2]);
+
+		$this->assertSame([
+			['id' => 'files-favorites', 'title' => 'Archivos favoritos'],
+			['id' => 'plain', 'title' => 'Zona sin elementos'],
+		], $this->service->listWidgets());
+	}
 }

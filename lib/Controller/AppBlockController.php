@@ -32,6 +32,23 @@ class AppBlockController extends Controller {
 	}
 
 	/**
+	 * List the dashboard widgets an app block can show
+	 *
+	 * Answers `{widgets: [{id, title}]}`, or 401 when no session asked.
+	 *
+	 * @return DataResponse
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function getWidgets(): DataResponse {
+		if ($this->userId === null) {
+			return $this->unauthorized();
+		}
+
+		return new DataResponse(['widgets' => $this->appBlockService->listWidgets()]);
+	}
+
+	/**
 	 * Get the items of one dashboard widget for the current user
 	 *
 	 * Answers `{items, emptyText, title, url}` with what the widget shows the
@@ -45,10 +62,7 @@ class AppBlockController extends Controller {
 	#[NoCSRFRequired]
 	public function getItems(string $widgetId): DataResponse {
 		if ($this->userId === null) {
-			return new DataResponse(
-				['error' => 'Authentication required'],
-				Http::STATUS_UNAUTHORIZED
-			);
+			return $this->unauthorized();
 		}
 
 		$count = max(1, min((int) $this->request->getParam('count', 3), 20));
@@ -56,5 +70,9 @@ class AppBlockController extends Controller {
 		return new DataResponse(
 			$this->appBlockService->getBlock($this->userId, $widgetId, $count) ?? ['items' => []]
 		);
+	}
+
+	private function unauthorized(): DataResponse {
+		return new DataResponse(['error' => 'Authentication required'], Http::STATUS_UNAUTHORIZED);
 	}
 }

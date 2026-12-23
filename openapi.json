@@ -495,6 +495,54 @@
         }
       }
     },
+    "/api/app-block": {
+      "get": {
+        "operationId": "list-app-block-widgets",
+        "summary": "List the dashboard widgets an app block can show",
+        "tags": [
+          "App Block"
+        ],
+        "description": "Answers every dashboard widget core's widget manager holds for the current user, by title, read with the Dashboard app off too. A widget without an item API is listed; an app block showing it renders nothing. For signed-in accounts only.",
+        "responses": {
+          "200": {
+            "description": "The widgets, by title.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "widgets"
+                  ],
+                  "properties": {
+                    "widgets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "title"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/api/app-block/{widgetId}": {
       "get": {
         "operationId": "get-app-block-items",
