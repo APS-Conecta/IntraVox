@@ -98,7 +98,7 @@
         <!-- Top level with children -->
         <div v-if="item.children && item.children.length > 0"
              class="dropdown-item"
-             @mouseenter="openMenu(item, $event.currentTarget)"
+             @mouseenter="openMenu(item, $event.currentTarget, true)"
              @mouseleave="hideMenu"
              @keydown="onMenuKeydown(item, $event)"
              @focusout="onMenuFocusout(item, $event)">
@@ -113,7 +113,7 @@
 
           <!-- Dropdown menu -->
           <div v-if="activeMenu === getItemKey(item)"
-               class="dropdown-menu"
+               class="dropdown-menu" tabindex="-1"
                @mouseenter="keepMenuOpen"
                @mouseleave="hideMenu">
             <div class="dropdown-content">
@@ -186,7 +186,7 @@
         <!-- Top level with children -->
         <div v-if="item.children && item.children.length > 0"
              class="megamenu-item"
-             @mouseenter="openMenu(item, $event.currentTarget)"
+             @mouseenter="openMenu(item, $event.currentTarget, true)"
              @mouseleave="hideMenu"
              @keydown="onMenuKeydown(item, $event)"
              @focusout="onMenuFocusout(item, $event)">
@@ -201,7 +201,7 @@
 
           <!-- Mega menu dropdown -->
           <div v-if="activeMenu === getItemKey(item)"
-               class="megamenu-dropdown"
+               class="megamenu-dropdown" tabindex="-1"
                :style="getMegaMenuStyle(item)"
                @mouseenter="keepMenuOpen"
                @mouseleave="hideMenu">
@@ -314,6 +314,7 @@ export default {
       mobileExpandedItems: [],
       // Desktop menu state, one for both looks
       activeMenu: null,
+      openedByPointer: false,
       menuTimeout: null,
       dropdownExpandedSections: [],
       // Track current trigger element for repositioning on scroll
@@ -368,15 +369,14 @@ export default {
       }
     },
     // Desktop menu methods: a disclosure, shared by the dropdown and the mega menu
-    openMenu(item, wrapper) {
+    openMenu(item, wrapper, byPointer = false) {
       this.keepMenuOpen();
+      // Not the mouseenter of a panel that appears under a still pointer: it is open already.
+      if (this.activeMenu !== this.getItemKey(item)) this.openedByPointer = byPointer;
       this.activeMenu = this.getItemKey(item);
       this.currentTriggerElement = wrapper;
-
       // Position the panel below the trigger using fixed positioning
-      this.$nextTick(() => {
-        this.updateDropdownPosition();
-      });
+      this.$nextTick(this.updateDropdownPosition);
     },
     keepMenuOpen() {
       clearTimeout(this.menuTimeout);
@@ -413,10 +413,10 @@ export default {
         this.openMenu(item, event.currentTarget);
       }
     },
-    // Focus that leaves the entry closes its panel, unless the pointer is on it.
+    // Focus that leaves the entry closes its panel, unless the pointer opened it and is on it.
     onMenuFocusout(item, { currentTarget, relatedTarget }) {
       if (this.activeMenu === this.getItemKey(item)
-        && !currentTarget.contains(relatedTarget) && !currentTarget.matches(':hover')) {
+        && !currentTarget.contains(relatedTarget) && !(this.openedByPointer && currentTarget.matches(':hover'))) {
         this.closeMenu();
       }
     },

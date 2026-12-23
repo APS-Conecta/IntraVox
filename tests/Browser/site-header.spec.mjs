@@ -177,6 +177,27 @@ test('the menu\'s submenus work from the keyboard', async ({ page, browser }) =>
 		await expanded(equipos, true)
 		await expectWcag21Aa(page)
 
+		// Opened from the keyboard, the panel closes on tabbing out even when it appears
+		// under a resting pointer.
+		const panel = await menu.locator('.dropdown-menu, .megamenu-dropdown').boundingBox()
+		await page.keyboard.press('Escape')
+		await page.mouse.move(panel.x + panel.width / 2, panel.y + 10)
+		await page.keyboard.press('Space')
+		await expect.poll(() => equipos.evaluate((el) => el.parentElement.matches(':hover'))).toBe(true)
+		await tabTo(protocolos)
+		await expanded(equipos, false)
+
+		// A mouse press on a group's title keeps the panel and the focus inside the entry.
+		await equipos.focus()
+		await page.keyboard.press('Space')
+		await menu.locator('.dropdown-section-header, .megamenu-column-header').filter({ hasText: 'Sectores' }).click()
+		await page.clock.runFor(500)
+		await expanded(equipos, true)
+		await page.keyboard.press('Escape')
+		await expect(equipos).toBeFocused()
+		await page.mouse.move(0, 700)
+		await page.keyboard.press('Space')
+
 		// Escape from inside the panel; then tabbing out of it.
 		await page.keyboard.press('Tab')
 		await expect(equipos).not.toBeFocused()
