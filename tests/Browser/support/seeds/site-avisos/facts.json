@@ -9,5 +9,6 @@
     {"id": "961", "kind": "unidad", "name": "Vacunatorio Móvil", "jefatura": "Jefe/a del Vacunatorio Móvil"},
     {"id": "963", "kind": "unidad", "name": "Dirección", "jefatura": "Director/a"}
   ],
-  "apps": ["files"]
+  "apps": ["files"],
+  "directory": {"categories": ["cat-clinicos", "cat-tecnicos", "cat-administrativos", "cat-jefaturas", "cargo-accounts"], "serviceAccounts": "service-accounts"}
 }

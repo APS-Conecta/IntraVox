@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service\Site;
 
 use OCA\IntraVox\Service\Cache\PageCacheInvalidator;
-use OCA\IntraVox\Service\NavigationService;
 use OCA\IntraVox\Service\Write\PageFiles;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -16,8 +15,7 @@ use OCP\Files\Folder;
  * The avisos on a run of the site command (spec IntraVox#34, «The site command»): the
  * Avisos page with its menu entry, «Avisos/Establecimiento», one «Avisos/<equipo>» folder
  * per team and the «Aviso» template. Each is written only when missing and never removed; a
- * renamed team's folder moves with it. The pages are written as files, so no
- * PageCreatedEvent reaches the aviso notification.
+ * renamed team's folder moves with it. The writing is SitePages'.
  */
 final class AvisoPages {
 
@@ -32,7 +30,7 @@ final class AvisoPages {
     private bool $changed = false;
 
     public function __construct(
-        private NavigationService $navigation,
+        private SitePages $pages,
         private PageCacheInvalidator $cacheInvalidator,
     ) {
     }
@@ -61,12 +59,12 @@ final class AvisoPages {
      * @param array $written the name the command last wrote for each team id
      */
     public function apply(Folder $root, array $teams, array $written): void {
-        $fresh = !$root->nodeExists('Avisos/Avisos.json');
-        $avisos = $this->write($root, 'Avisos', $this->page('page-avisos', 'Avisos', 'Avisos'));
+        $avisos = $this->pages->folder($root, 'Avisos');
         if ($avisos !== null) {
-            // Right after the page: a run that stops later does not find it missing again.
-            if ($fresh) {
-                $this->addMenuEntry();
+            // The menu entry right after the page: a run that stops later does not find it missing again.
+            if ($this->pages->write($avisos, 'Avisos', $this->page('page-avisos', 'Avisos', 'Avisos'))) {
+                $this->pages->addMenuEntry('site-avisos', 'Avisos', 'page-avisos', 'site-equipos');
+                $this->changed = true;
             }
             $this->write($avisos, 'Establecimiento', $this->page(self::ESTABLISHMENT_PAGE, 'Establecimiento', 'Avisos/Establecimiento'));
             $this->follow($avisos, $teams, $written);
@@ -74,7 +72,7 @@ final class AvisoPages {
                 $this->write($avisos, self::folderName($team['name']), $this->page(self::pageId($team), $team['name'], self::path($team['name'])));
             }
         }
-        $templates = $this->folder($root, '_templates');
+        $templates = $this->pages->folder($root, '_templates');
         if ($templates !== null) {
             $this->write($templates, 'aviso', $this->template());
         }
@@ -183,17 +181,10 @@ final class AvisoPages {
         }
     }
 
-    /** The folder $name under $parent, made when missing; null when a file holds the name. */
-    private function folder(Folder $parent, string $name): ?Folder {
-        $folder = $parent->nodeExists($name) ? $parent->get($name) : $parent->newFolder($name);
-        return $folder instanceof Folder ? $folder : null;
-    }
-
-    /** The page folder $name under $parent, its page written when missing. */
+    /** The page folder $name under $parent, its page written when missing; null when a file holds the name. */
     private function write(Folder $parent, string $name, array $page): ?Folder {
-        $folder = $this->folder($parent, $name);
-        if ($folder !== null && !$folder->nodeExists($name . '.json')) {
-            PageFiles::create($folder, $name . '.json', $page);
+        $folder = $this->pages->folder($parent, $name);
+        if ($folder !== null && $this->pages->write($folder, $name, $page)) {
             $this->changed = true;
         }
         return $folder;
@@ -231,20 +222,5 @@ final class AvisoPages {
                 ],
             ]]],
         ];
-    }
-
-    /** Puts «Avisos» before «Equipos», once: from then on the entry is the editors'. */
-    private function addMenuEntry(): void {
-        $navigation = $this->navigation->getNavigation();
-        $items = $navigation['items'] ?? [];
-        $ids = array_column($items, 'id');
-        if (in_array('site-avisos', $ids, true)) {
-            return;
-        }
-        $at = array_search('site-equipos', $ids, true);
-        array_splice($items, $at === false ? count($items) : $at, 0, [
-            ['id' => 'site-avisos', 'title' => 'Avisos', 'uniqueId' => 'page-avisos', 'url' => null, 'target' => null, 'children' => []],
-        ]);
-        $this->navigation->saveNavigation(['items' => $items] + $navigation);
     }
 }

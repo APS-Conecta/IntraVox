@@ -15,5 +15,6 @@
     {"id": "934", "kind": "unidad", "name": "Estadística-REM", "jefatura": "Jefe/a de Estadística-REM"},
     {"id": "940", "kind": "unidad", "name": "Dirección", "jefatura": "Director/a"}
   ],
-  "apps": ["files"]
+  "apps": ["files"],
+  "directory": {"categories": ["cat-clinicos", "cat-tecnicos", "cat-administrativos", "cat-jefaturas", "cargo-accounts"], "serviceAccounts": "service-accounts"}
 }

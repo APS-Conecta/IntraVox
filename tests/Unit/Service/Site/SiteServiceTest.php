@@ -14,8 +14,10 @@ use OCA\IntraVox\Service\Media\PageMediaService;
 use OCA\IntraVox\Service\NavigationService;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Site\AvisoPages;
+use OCA\IntraVox\Service\Site\FixedPages;
 use OCA\IntraVox\Service\Site\InicioHome;
 use OCA\IntraVox\Service\Site\InicioPage;
+use OCA\IntraVox\Service\Site\SitePages;
 use OCA\IntraVox\Service\Site\SiteService;
 use OCA\IntraVox\Service\Site\TeamMenu;
 use OCA\IntraVox\Service\Site\TeamPage;
@@ -69,6 +71,10 @@ class SiteServiceTest extends TestCase {
             ['id' => '50', 'kind' => 'unidad', 'name' => 'Dirección', 'jefatura' => 'Director/a'],
         ],
         'apps' => ['files', 'calendar', 'spreed'],
+        'directory' => [
+            'categories' => ['cat-clinicos', 'cat-tecnicos', 'cat-administrativos', 'cat-jefaturas', 'cargo-accounts'],
+            'serviceAccounts' => 'service-accounts',
+        ],
     ];
 
     /** The loose «Inicio» file gestion-aio's welcome step writes at the language root. */
@@ -378,7 +384,7 @@ class SiteServiceTest extends TestCase {
         });
         $this->inicio = new InicioPage($config, $appConfig, $groups, $this->notifications(), $media, $folders, $versions, $this->pageIndex(), $this->fakeCacheInvalidator($cache));
 
-        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages($navigation, $this->fakeCacheInvalidator($cache)), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), $config), new FixedPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
     }
 
     /** A page index that holds $indexRows and records each indexPage() call. */
@@ -723,7 +729,7 @@ class SiteServiceTest extends TestCase {
         );
         $this->assertContains(['inicio_baseline', self::LOOSE_HOME], $this->configWrites, 'the loose content is not the first baseline');
         $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the homepage is not «Inicio»');
-        $this->assertSame(2, $this->navigationSaves, 'the menu was saved for more than «Avisos» and the teams');
+        $this->assertSame(5, $this->navigationSaves, 'the menu was saved for more than «Avisos», the teams and the three fixed pages');
     }
 
     public function testTheMenuEntriesOfTheLooseInicioOpenTheNewPage(): void {
@@ -800,7 +806,7 @@ class SiteServiceTest extends TestCase {
     public function testTheTeamsAreListedUnderEquiposByKind(): void {
         $this->service()->apply($this->writeFacts(self::FACTS));
 
-        $this->assertSame(['Avisos', 'Equipos'], array_column($this->navigationValue['items'], 'title'));
+        $this->assertSame(['Avisos', 'Equipos', ...self::FIXED], array_column($this->navigationValue['items'], 'title'));
         $equipos = $this->navigationValue['items'][1];
         $this->assertSame(['Sectores', 'Programas', 'Unidades'], array_column($equipos['children'], 'title'), 'the kinds are not Sectores, Programas, Unidades');
         $this->assertSame('page-equipo-12', $equipos['children'][0]['children'][0]['uniqueId'] ?? null, 'Sector Norte does not open its page');
@@ -814,7 +820,7 @@ class SiteServiceTest extends TestCase {
         $this->service()->apply($this->writeFacts(self::FACTS));
 
         $this->assertSame($inicio, $this->navigationValue['items'][0] ?? null, 'the existing entry changed');
-        $this->assertSame(['Inicio', 'Avisos', 'Equipos'], array_column($this->navigationValue['items'], 'title'), 'Avisos and Equipos are not appended');
+        $this->assertSame(['Inicio', 'Avisos', 'Equipos', ...self::FIXED], array_column($this->navigationValue['items'], 'title'), 'the suite entries are not appended');
     }
 
     public function testATeamPageEditedByStaffIsLeftAsItIs(): void {
@@ -1014,7 +1020,7 @@ class SiteServiceTest extends TestCase {
 
         $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
 
-        $this->assertSame('Sector Oriente', $this->navigationValue['items'][2]['title']);
+        $this->assertSame('Sector Oriente', $this->navigationValue['items'][2 + count(self::FIXED)]['title']);
     }
 
     public function testALockedPageIsStillRenamed(): void {
@@ -1061,7 +1067,7 @@ class SiteServiceTest extends TestCase {
         $service->apply($this->writeFacts($this->without(2)));
 
         $this->assertSame(
-            ['Avisos', 'Equipos', 'Sectores', 'Sector Norte', 'Programas', 'Programa Cardiovascular', 'Unidades', 'Antes', 'Bajo el equipo', 'Después', 'En Equipos'],
+            ['Avisos', 'Equipos', 'Sectores', 'Sector Norte', 'Programas', 'Programa Cardiovascular', 'Unidades', 'Antes', 'Bajo el equipo', 'Después', 'En Equipos', ...self::FIXED],
             $this->titles()
         );
     }
@@ -1073,7 +1079,7 @@ class SiteServiceTest extends TestCase {
 
         $service->apply($this->writeFacts($this->without(0)));
 
-        $this->assertSame($this->editorEntry('Atajos'), $this->navigationValue['items'][2] ?? null);
+        $this->assertSame($this->editorEntry('Atajos'), $this->navigationValue['items'][2 + count(self::FIXED)] ?? null);
     }
 
     public function testATeamThatChangesKindLeavesTheEditorsEntriesUnderIt(): void {
@@ -1087,7 +1093,7 @@ class SiteServiceTest extends TestCase {
         $service->apply($this->writeFacts($this->norteBecomes(['kind' => 'programa'])));
 
         $this->assertSame(
-            ['Avisos', 'Equipos', 'Programas', 'Programa Cardiovascular', 'Sector Norte', 'Unidades', 'Farmacia', 'Sectores', 'Bajo el equipo'],
+            ['Avisos', 'Equipos', 'Programas', 'Programa Cardiovascular', 'Sector Norte', 'Unidades', 'Farmacia', ...self::FIXED, 'Sectores', 'Bajo el equipo'],
             $this->titles()
         );
     }
@@ -1124,6 +1130,96 @@ class SiteServiceTest extends TestCase {
     }
 
     private const AVISOS = '/IntraVox/es/Avisos';
+
+    /** The menu entries of the fixed pages, in the spec's order after «Equipos». */
+    private const FIXED = ['Protocolos y normativa', 'Directorio', 'Ayuda'];
+
+    public function testTheFixedPagesAreWrittenWithTheirMenuEntries(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame(['Avisos', 'Equipos', ...self::FIXED], array_column($this->navigationValue['items'], 'title'));
+        $this->assertSame(['page-protocolos', 'page-directorio', 'page-ayuda'], array_slice(array_column($this->navigationValue['items'], 'uniqueId'), 2));
+        $files = $this->widgets('Protocolos y normativa')[0];
+        $this->assertSame(['file-story', 'Protocolos y normativa', 'list'], [$files['type'], $files['config']['folderPath'], $files['config']['mode']]);
+        $people = $this->widgets('Directorio')[0];
+        $this->assertSame([['fieldName' => 'group', 'operator' => 'not_in', 'values' => ['service-accounts']]], $people['filters'], 'service accounts are not left out');
+        $this->assertSame(
+            [['field' => 'group', 'label' => 'Categoría', 'values' => self::FACTS['directory']['categories']]],
+            $people['viewerFilters']['facets']
+        );
+        $this->assertSame([true, true, true, false], [$people['showFields']['displayName'], $people['showFields']['role'], $people['showFields']['email'], $people['showFields']['department']]);
+        $this->assertTrue($people['viewerFilters']['enabled'] && $people['viewerFilters']['searchEnabled']);
+    }
+
+    public function testAyudaNamesThePublicUnidadesOnly(): void {
+        $facts = self::FACTS;
+        $facts['teams'][] = ['id' => '60', 'kind' => 'unidad', 'name' => 'SOME <b>', 'jefatura' => 'Jefe/a de SOME'];
+        $this->service()->apply($this->writeFacts($facts));
+
+        $text = implode("\n", array_column($this->widgets('Ayuda'), 'content'));
+        $this->assertStringContainsString('las unidades eran Farmacia y SOME &lt;b&gt;.', $text);
+        $this->assertStringNotContainsString('@', $text, 'the page holds an address');
+    }
+
+    public function testAyudaSaysWhoPostsAndWhoChangesWhat(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $text = implode("\n", array_column($this->widgets('Ayuda'), 'content'));
+        $this->assertStringContainsString('Las jefaturas y la Dirección también pueden elegir «Establecimiento»: ese aviso se notifica a todo el personal.', $text);
+        $this->assertStringContainsString('La carpeta Recursos Humanos, si existe, también es restringida.', $text);
+        $this->assertStringContainsString('En «Intranet», solo las jefaturas y la Dirección cambian «Inicio», los avisos del establecimiento y el menú.', $text);
+    }
+
+    public function testEditedFixedPagesAreKeptAndRemovedMenuEntriesStayRemoved(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        foreach (self::FIXED as $name) {
+            $this->contents["/IntraVox/es/{$name}/{$name}.json"] = '{"edited":true}';
+        }
+        $this->navigationValue['items'] = array_slice($this->navigationValue['items'], 0, 2);
+
+        $service->apply($this->writeFacts($this->renamed('SAPU Pozo Almonte')));
+
+        foreach (self::FIXED as $name) {
+            $this->assertSame('{"edited":true}', $this->contents["/IntraVox/es/{$name}/{$name}.json"]);
+        }
+        $this->assertSame([], array_intersect(self::FIXED, $this->titles()), 'an entry the editor removed came back');
+    }
+
+    public function testAyudaSaysNothingOfUnidadesWhenThereAreNone(): void {
+        $facts = self::FACTS;
+        $facts['teams'] = [];
+        $this->service()->apply($this->writeFacts($facts));
+
+        $text = implode("\n", array_column($this->widgets('Ayuda'), 'content'));
+        $this->assertStringContainsString('donde están las páginas de esta intranet. Las carpetas Dirección', $text);
+    }
+
+    public function testAFileUnderAFixedPagesNameIsLeftAndGetsNoEntry(): void {
+        $service = $this->service();
+        $this->file('/IntraVox/es/Directorio', 'a file of the staff');
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame('a file of the staff', $this->contents['/IntraVox/es/Directorio']);
+        $this->assertNotContains('Directorio', $this->titles());
+    }
+
+    public function testARemovedPageIsWrittenAgainWithoutASecondMenuEntry(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        unset($this->nodes['/IntraVox/es/Ayuda/Ayuda.json']);
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertNotNull($this->nodes['/IntraVox/es/Ayuda/Ayuda.json'] ?? null);
+        $this->assertSame(1, count(array_keys($this->titles(), 'Ayuda', true)));
+    }
+
+    /** The widgets of the fixed page in the folder $name. */
+    private function widgets(string $name): array {
+        return $this->written("{$name}/{$name}.json")['layout']['rows'][0]['widgets'] ?? [[]];
+    }
 
     /** The page JSON at $path under the language folder, or null. */
     private function written(string $path): ?array {
@@ -1335,7 +1431,7 @@ class SiteServiceTest extends TestCase {
 
         $service->apply($this->src . '/facts.json');
 
-        $this->assertSame(['Avisos', 'Equipos'], array_column($this->navigationValue['items'], 'title'));
+        $this->assertSame(['Avisos', 'Equipos', ...self::FIXED], array_column($this->navigationValue['items'], 'title'));
     }
 
     public function testARemovedTeamsAvisosFolderStaysAndANewTeamGetsOne(): void {
@@ -1414,6 +1510,11 @@ class SiteServiceTest extends TestCase {
             'invalid teams[0].kind' => [$badKind, 'Invalid field: teams[0].kind'],
             'missing apps' => [$missingApps, 'Missing field: apps'],
             'invalid apps' => [$badApps, 'Invalid field: apps'],
+            'missing directory' => [array_diff_key(self::FACTS, ['directory' => 0]), 'Missing field: directory'],
+            'missing directory.categories' => [['directory' => ['serviceAccounts' => 'service-accounts']] + self::FACTS, 'Missing field: directory.categories'],
+            'no category' => [['directory' => ['categories' => [], 'serviceAccounts' => 'service-accounts']] + self::FACTS, 'Invalid field: directory.categories'],
+            'a category that is no name' => [['directory' => ['categories' => ['cat-clinicos', 7], 'serviceAccounts' => 'service-accounts']] + self::FACTS, 'Invalid field: directory.categories'],
+            'missing directory.serviceAccounts' => [['directory' => ['categories' => ['cat-clinicos']]] + self::FACTS, 'Missing field: directory.serviceAccounts'],
         ];
     }
 

@@ -161,6 +161,31 @@ class PeopleControllerFacetTest extends TestCase {
 		);
 	}
 
+	public function testInvalidFacetValuesJsonIsRejected(): void {
+		$response = $this->controller->getPeople(facets: 'group', facetValues: '{not json');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+	}
+
+	/** At most 12 fields, each with at most 100 values. */
+	public function testFacetValuesAreCapped(): void {
+		$values = ['group' => array_map(static fn(int $i): string => 'g' . $i, range(1, 101))];
+		for ($i = 1; $i <= 12; $i++) {
+			$values['f' . $i] = ['x'];
+		}
+
+		$this->userService->expects($this->once())
+			->method('queryFaceted')
+			->willReturnCallback(function (mixed ...$args): array {
+				$offered = $args[11];
+				$this->assertCount(12, $offered);
+				$this->assertSame('g100', end($offered['group']));
+				return $this->emptyResult();
+			});
+
+		$this->controller->getPeople(facets: 'group', facetValues: (string)json_encode($values));
+	}
+
 	/**
 	 * Manual selection is an explicit list of users; there is nothing to
 	 * facet over, so that path must stay on its original code.

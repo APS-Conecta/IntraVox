@@ -29,10 +29,15 @@ final class TeamSite {
     ) {
     }
 
+    /** The teams but the private unidades. */
+    public static function publicTeams(array $teams): array {
+        return array_filter($teams, fn (array $team): bool => !($team['kind'] === 'unidad' && in_array($team['name'], self::PRIVATE_UNIDADES, true)));
+    }
+
     /** Writes each public team's avisos folder, Team page and menu entry into $root,
      *  the language folder, from the facts' validated $teams. */
     public function apply(Folder $root, array $teams): void {
-        $teams = array_filter($teams, fn (array $team): bool => !($team['kind'] === 'unidad' && in_array($team['name'], self::PRIVATE_UNIDADES, true)));
+        $teams = self::publicTeams($teams);
         $stored = $this->config->getAppValue(Application::APP_ID, 'team_pages', '[]');
         $written = json_decode($stored, true);
         $this->avisos->apply($root, $teams, $written);

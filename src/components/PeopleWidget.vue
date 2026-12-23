@@ -30,6 +30,7 @@
         <FilterChips
           :refinements="refinements"
           :facet-labels="facetLabels"
+          :facets="facets"
           :search-term="searchTerm"
           :dark="isDarkBackground"
           @remove="removeRefinement"
@@ -316,21 +317,22 @@ export default {
      * Separate from fetchPeople() on purpose: when viewer filtering is off,
      * the widget must take exactly the code path it always did.
      */
-    async runFacetedFetch({ refinements, q, facets }) {
+    async runFacetedFetch({ refinements, q, facets, offset = 0 }) {
       this.loading = true;
       this.error = null;
 
       // Cancel any request still in flight, so a fast clicker cannot have an
       // earlier response overwrite a later one.
       this._facetAbort?.abort();
-      this._facetAbort = new AbortController();
+      const abort = this._facetAbort = new AbortController();
 
       try {
         const baseParams = {
           sortBy: this.widget.sortBy || 'displayName',
           sortOrder: this.widget.sortOrder || 'asc',
           limit: this.widget.limit || 50,
-          offset: 0,
+          offset,
+          facetValues: this.facetValues,
           filterOperator: this.widget.filterOperator || 'AND',
         };
 
@@ -347,10 +349,10 @@ export default {
           refinements,
           q,
           facets,
-          signal: this._facetAbort.signal,
+          signal: abort.signal,
         });
 
-        this.users = result.items;
+        this.users = offset === 0 ? result.items : [...this.users, ...result.items];
         this.total = result.total;
         this.hasMore = result.hasMore;
         this.applyFacetResponse(result);
@@ -361,7 +363,11 @@ export default {
         console.error('IntraVox: faceted people query failed', e);
         this.error = this.t('intravox', 'Could not load people');
       } finally {
-        this.loading = false;
+        // An aborted call leaves both flags to the call that replaced it.
+        if (abort === this._facetAbort) {
+          this.loading = false;
+          this.loadingMore = false;
+        }
       }
     },
 
@@ -422,8 +428,14 @@ export default {
       }
     },
     async loadMore() {
-      if (this.loadingMore || !this.hasMore) return;
+      // While a refetch runs, the rows on screen belong to the previous query.
+      if (this.loading || this.loadingMore || !this.hasMore) return;
       this.loadingMore = true;
+      // The next page of what the viewer narrowed to, not of the whole cohort.
+      if (this.viewerFiltersEnabled) {
+        await this.runFacetedFetch({ refinements: this.refinements, q: this.searchTerm, facets: this.facetFieldNames, offset: this.users.length });
+        return;
+      }
       await this.fetchPeople(this.users.length);
     },
     getContainerStyle() {

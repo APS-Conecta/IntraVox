@@ -6,5 +6,6 @@
   "teams": [
     {"id": "12", "kind": "sector", "name": "Sector Norte", "jefatura": "Jefe/a de Sector Norte"}
   ],
-  "apps": ["files", "calendar", "spreed"]
+  "apps": ["files", "calendar", "spreed"],
+  "directory": {"categories": ["cat-clinicos", "cat-tecnicos", "cat-administrativos", "cat-jefaturas", "cargo-accounts"], "serviceAccounts": "service-accounts"}
 }

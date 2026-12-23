@@ -83,5 +83,8 @@ their owner, never restated.
   - **Site command:** the occ command that writes the managed seed, the navigation and the site
     header from the establishment's facts. A newer «Inicio» that a run could not write is kept, and the
     admin settings adopt it (IntraVox#43).
+  - **Named facet values:** a People widget facet may name the only values it offers, a group
+    facet is labelled with group display names, and a «not in» group filter keeps that facet (the
+    Directorio, IntraVox#41).
   - **Browser test seam:** a CI job that runs a real Nextcloud with the site command and drives
     it with a browser, axe included.

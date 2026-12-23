@@ -9,5 +9,6 @@
     {"id": "30", "kind": "programa", "name": "Programa Cardiovascular", "jefatura": "Jefe/a del Programa Cardiovascular"},
     {"id": "41", "kind": "unidad", "name": "Farmacia", "jefatura": "Jefe/a de Farmacia"}
   ],
-  "apps": ["files", "calendar", "spreed"]
+  "apps": ["files", "calendar", "spreed"],
+  "directory": {"categories": ["cat-clinicos", "cat-tecnicos", "cat-administrativos", "cat-jefaturas", "cargo-accounts"], "serviceAccounts": "service-accounts"}
 }

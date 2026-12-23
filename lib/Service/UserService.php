@@ -261,7 +261,8 @@ class UserService {
         int $offset = 0,
         string $sortBy = 'displayName',
         string $sortOrder = 'asc',
-        int $facetLimit = FacetCalculator::DEFAULT_FACET_LIMIT
+        int $facetLimit = FacetCalculator::DEFAULT_FACET_LIMIT,
+        array $facetValues = []
     ): array {
         $editorFilters = FilterSpec::normalizeList($editorFilters);
         $refinements = FilterSpec::normalizeList($refinements);
@@ -269,7 +270,8 @@ class UserService {
         // A facet on a field the editor already filters would only ever show
         // options that yield nothing, so drop those. Same reasoning as the
         // permission check: silently, because the client need not care.
-        $editorFields = array_map(static fn(array $f): string => $f['field'], $editorFilters);
+        // A negative filter («not in») leaves the field's other values to choose from; «is empty» leaves none.
+        $editorFields = array_column(array_filter($editorFilters, static fn(array $f): bool => !in_array($f['op'], ['not_equals', 'not_in', 'not_contains'], true)), 'field');
         $facetFields = array_values(array_filter(
             array_map(static fn($f): string => FilterSpec::aliasField((string)$f), $facetFields),
             static fn(string $f): bool => $f !== '' && !in_array($f, $editorFields, true)
@@ -298,7 +300,15 @@ class UserService {
             $rows = $this->filterMatcher->applyFreeText($rows, $q, $searchFields);
         }
 
-        $facets = FacetCalculator::compute($rows, $facetFields, $refinements, [], $facetLimit);
+        $offered = [];
+        foreach ($facetValues as $field => $values) {
+            foreach ($values as $value) {
+                // A group is offered under its display name.
+                $offered[$field][$value] = $field === 'group' ? $this->groupManager->get($value)?->getDisplayName() ?? $value : $value;
+            }
+        }
+
+        $facets = FacetCalculator::compute($rows, $facetFields, $refinements, [], $facetLimit, $offered);
 
         $matched = FacetCalculator::applyFilters($rows, $refinements);
 
@@ -486,7 +496,7 @@ class UserService {
             if (($filter['field'] ?? '') !== 'group') {
                 continue;
             }
-            if (in_array($filter['operator'] ?? '', self::NEGATIVE_OPERATORS, true)) {
+            if (in_array($filter['op'] ?? '', self::NEGATIVE_OPERATORS, true)) {
                 continue;
             }
             $value = $filter['value'] ?? null;

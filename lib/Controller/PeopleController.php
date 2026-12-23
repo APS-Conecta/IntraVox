@@ -246,7 +246,8 @@ class PeopleController extends Controller {
         ?string $facets = null,
         string $q = '',
         ?string $searchFields = null,
-        int $facetLimit = FacetCalculator::DEFAULT_FACET_LIMIT
+        int $facetLimit = FacetCalculator::DEFAULT_FACET_LIMIT,
+        ?string $facetValues = null
     ): DataResponse {
         try {
             $denied = $this->denyUnlessIntraVoxAccess();
@@ -282,6 +283,18 @@ class PeopleController extends Controller {
                     $refinements = $this->sanitizeRefinements($refinements);
                 }
 
+                $offered = [];
+                if ($facetValues !== null && $facetValues !== '') {
+                    $offered = $this->decodeFilterJson($facetValues);
+                    if ($offered === null) {
+                        return new DataResponse(['error' => 'Invalid facetValues JSON'], Http::STATUS_BAD_REQUEST);
+                    }
+                    $offered = array_map(
+                        static fn(mixed $values): array => array_slice(array_values(array_filter((array)$values, 'is_string')), 0, 100),
+                        array_slice($offered, 0, self::MAX_FACETS)
+                    );
+                }
+
                 $result = $this->userService->queryFaceted(
                     $editorFilters,
                     $filterOperator,
@@ -293,7 +306,8 @@ class PeopleController extends Controller {
                     $offset,
                     $sortBy,
                     $sortOrder,
-                    max(1, min($facetLimit, 100))
+                    max(1, min($facetLimit, 100)),
+                    $offered
                 );
 
                 return new DataResponse($result);

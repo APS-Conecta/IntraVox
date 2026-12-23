@@ -53,6 +53,11 @@ export default {
 			type: Object,
 			default: () => ({}),
 		},
+		/** The facets as served, for a value's label. */
+		facets: {
+			type: Array,
+			default: () => [],
+		},
 		searchTerm: {
 			type: String,
 			default: '',
@@ -78,6 +83,7 @@ export default {
 					continue
 				}
 				const label = this.facetLabels[field] || field
+				const served = this.facets.find(f => f.field === field)?.values ?? []
 				for (const value of values) {
 					chips.push({
 						key: `${field}::${value}`,
@@ -85,7 +91,7 @@ export default {
 						value,
 						// "Rol: Manager" reads better than a bare value once
 						// several facets are active at once.
-						text: `${label}: ${value}`,
+						text: `${label}: ${served.find(v => v.value === value)?.label ?? value}`,
 					})
 				}
 			}
