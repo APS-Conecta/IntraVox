@@ -7,18 +7,18 @@ use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\LanguageService;
 use OCA\IntraVox\Service\Listing\PageLister;
+use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Read\PageReadService;
 
 /**
  * The BREADCRUMB domain — gathers the inputs a breadcrumb needs and hands them to
  * the pure BreadcrumbBuilder. Carved verbatim out of PageService::getBreadcrumb
  * (fase-6 Track 1): the page comes from PageReadService, the language + navigation
- * folder from FolderContext, the homepage-pointer flag from HomepageResolverService,
- * and the parent-page lookup from PageLister — all DI-injected, so this service is
- * PageService-free.
+ * folder from FolderContext, the homepage from HomepageResolverService,
+ * its title from the page index, parents from PageLister — all DI-injected.
  *
  * BreadcrumbServiceTest pins the behaviour (the always-present Home entry, its
- * navigation.json label, the homepage short-circuit, the language-segment skip, the
+ * label, the homepage short-circuit, the language-segment skip, the
  * humanised-folder fallback and the current-page marking) byte-for-byte with the
  * former PageService::getBreadcrumb.
  */
@@ -30,6 +30,7 @@ final class BreadcrumbService {
         private HomepageResolverService $homepageResolver,
         private LanguageService $languageService,
         private PageLister $pageLister,
+        private PageIndexService $pageIndex,
     ) {
     }
 
@@ -42,10 +43,8 @@ final class BreadcrumbService {
         $page = $this->pageRead->getPage($pageId);
         $language = $this->folders->userLanguage();
 
-        // The configured-homepage pointer check, evaluated here so the builder
-        // stays free of PageService seams (it keeps the same !empty() guard).
-        $isHomepagePointer = !empty($page['uniqueId'])
-            && $this->homepageResolver->isHomepage((string)$page['uniqueId'], $language);
+        // No argument: the language the viewer is served, as for navigation.json.
+        $homepageId = $this->homepageResolver->getHomepageUniqueId();
 
         $readFolder = null;
         try {
@@ -58,9 +57,10 @@ final class BreadcrumbService {
             $pageId,
             $page,
             $language,
-            $isHomepagePointer,
+            $homepageId,
             $readFolder,
-            fn(string $folderPath): ?array => $this->pageLister->byFolderPath($folderPath)
+            fn(string $folderPath): ?array => $this->pageLister->byFolderPath($folderPath),
+            $this->pageIndex->findByUniqueId($homepageId, $language)['title'] ?? null
         );
     }
 }

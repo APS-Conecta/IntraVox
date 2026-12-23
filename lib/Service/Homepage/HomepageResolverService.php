@@ -40,10 +40,10 @@ final class HomepageResolverService {
     /**
      * The concrete uniqueId of the homepage for a language.
      *
-     * Honours a configured pointer when it resolves to an existing page; else
-     * reads the legacy loose home.json's real uniqueId; else the bare 'home'.
+     * A configured pointer to an existing page, else the loose home.json's uniqueId, else
+     * 'home'. A public share, with no user view, passes the shared folder's $languageFolder.
      */
-    public function getHomepageUniqueId(?string $language = null): string {
+    public function getHomepageUniqueId(?string $language = null, ?\OCP\Files\Folder $languageFolder = null): string {
         // Without an explicit language, use the language the user is actually
         // shown (recommended-language fallback, #75) so the homepage pointer is
         // resolved in — and checked against — the served language's folder.
@@ -53,7 +53,7 @@ final class HomepageResolverService {
         if ($pointer !== null && $pointer !== '' && $pointer !== 'home') {
             // Only honour the pointer when it resolves to an existing page.
             try {
-                $folder = $this->folders->languageFolderByCode($lang);
+                $folder = $languageFolder ?? $this->folders->languageFolderByCode($lang);
                 // L2-02: no content folder for this language — the pointer
                 // cannot resolve; fall through to the legacy default.
                 if ($folder === null) {
@@ -82,7 +82,7 @@ final class HomepageResolverService {
         // no uniqueId, which is the pre-existing behaviour and what the rest of
         // the legacy path still understands.
         try {
-            $folder = $this->folders->languageFolderByCode($lang);
+            $folder = $languageFolder ?? $this->folders->languageFolderByCode($lang);
             // L2-02: no content folder — no loose home.json to read.
             if ($folder === null) {
                 throw new NotFoundException('no content folder');

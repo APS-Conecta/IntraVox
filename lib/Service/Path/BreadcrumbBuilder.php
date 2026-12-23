@@ -25,52 +25,46 @@ class BreadcrumbBuilder {
      * @param string $pageId            the requested id (used for the 'home' shortcut)
      * @param array<string,mixed> $page the page as returned by getPage()
      * @param string $language          the viewer's language code
-     * @param bool $isHomepagePointer   whether a configured homepage pointer names this page
+     * @param string $homepageId        the homepage's uniqueId, or 'home' when none is named
      * @param Folder|null $readFolder   folder to read navigation.json from (null = none)
      * @param callable(string):?array $findParent  resolve a parent page by its folder path
+     * @param string|null $homepageTitle   the homepage's own title, when known
      * @return list<array<string,mixed>>
      */
     public function build(
         string $pageId,
         array $page,
         string $language,
-        bool $isHomepagePointer,
+        string $homepageId,
         ?Folder $readFolder,
-        callable $findParent
+        callable $findParent,
+        ?string $homepageTitle = null
     ): array {
         $breadcrumb = [];
 
         // Check if current page is the home page (legacy id/path detection, plus
-        // a configured homepage pointer via uniqueId).
+        // the homepage's uniqueId).
         $isHomePage = ($pageId === 'home' ||
                        preg_match('/^[a-z]{2,3}\/home$/', $page['path']) ||
                        preg_match('/^[a-z]{2,3}$/', $page['path']) ||
-                       (!empty($page['uniqueId']) && $isHomepagePointer));
+                       (!empty($page['uniqueId']) && $page['uniqueId'] === $homepageId));
 
-        // Read home breadcrumb label from navigation.json (first item title)
-        // This allows users to customize the label via the navigation editor
-        $homeTitle = 'Home';
         // ?? null: a legacy page carries no uniqueId until `occ
         // intravox:repair-entities` mints one (L3-02 — getPage no longer
         // backfills it in memory).
-        $homeUniqueId = $isHomePage ? ($page['uniqueId'] ?? null) : null;
+        $homeUniqueId = $isHomePage ? ($page['uniqueId'] ?? null) : ($homepageId === 'home' ? null : $homepageId);
+        $navData = null;
         try {
-            $folder = $readFolder;
-            if ($folder !== null && $folder->nodeExists('navigation.json')) {
-                $navFile = $folder->get('navigation.json');
+            if ($readFolder !== null && $readFolder->nodeExists('navigation.json')) {
+                $navFile = $readFolder->get('navigation.json');
                 $navData = $navFile instanceof \OCP\Files\File
                     ? json_decode($navFile->getContent(), true, 64)
                     : null;
-                if ($navData && !empty($navData['items'][0]['title'])) {
-                    $homeTitle = $navData['items'][0]['title'];
-                }
-                if (!$isHomePage && $navData && !empty($navData['items'][0]['uniqueId'])) {
-                    $homeUniqueId = $navData['items'][0]['uniqueId'];
-                }
             }
         } catch (\Exception $e) {
-            // fallback to 'Home'
+            // no menu — the homepage's own title labels the entry
         }
+        $homeTitle = HomeCrumbLabel::of($navData, $homepageId, $homepageTitle);
 
         // Always start with Home
         $breadcrumb[] = [

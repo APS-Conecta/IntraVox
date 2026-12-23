@@ -11,7 +11,8 @@ import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { avisoFromTemplate, createAviso, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { basicAuth, notificationsOf } from './support/dav.mjs'
+import { expectTrailFromInicio, menuWithoutInicio } from './support/breadcrumb.mjs'
+import { basicAuth, createLanguageShare, notificationsOf } from './support/dav.mjs'
 import { BASE, importSeed, occ, SEAM } from './support/instance.mjs'
 import { expectAvisoTeam } from './support/news.mjs'
 
@@ -79,7 +80,7 @@ test.afterAll(async ({ browser }) => {
 	await context.close()
 })
 
-test('Avisos lists the avisos of the establishment and of a team, newest first', async ({ page, browser, request }) => {
+test('Avisos lists the avisos of the establishment and of a team, newest first', async ({ page, browser, request, playwright }) => {
 	const headers = await sessionHeaders(page, accounts.jefatura)
 	const older = await createAviso(page, headers, TEAM_AVISO, 'es/Avisos/Sector Litoral')
 	const newer = await createAviso(page, headers, ESTABLISHMENT_AVISO, 'es/Avisos/Establecimiento')
@@ -104,6 +105,25 @@ test('Avisos lists the avisos of the establishment and of a team, newest first',
 	await expect(staff.getByRole('heading', { level: 1, name: 'Sector Litoral' })).toBeVisible()
 	await expect(staff.locator('.news-item').getByRole('heading', { name: TEAM_AVISO })).toBeVisible()
 	await expect(staff.locator('.news-item').getByRole('heading', { name: ESTABLISHMENT_AVISO })).toHaveCount(0)
+
+	const trail = ['Inicio', 'Avisos', 'Sector Litoral', TEAM_AVISO]
+	const restore = await menuWithoutInicio(browser)
+	try {
+		await staff.goto(`${APP}#${older.uniqueId}`)
+		await expectTrailFromInicio(staff, trail)
+
+		// The same trail for an anonymous visitor of the language folder's public share.
+		const owner = await playwright.request.newContext()
+		const token = await createLanguageShare(owner)
+		const visitor = await playwright.request.newContext()
+		const shared = await visitor.get(`${BASE}/index.php/apps/intravox/api/share/${token}/page/${older.uniqueId}`)
+		expect(shared.status(), await shared.text()).toBe(200)
+		expect((await shared.json()).breadcrumb.map((entry) => entry.title)).toEqual(trail)
+		await owner.dispose()
+		await visitor.dispose()
+	} finally {
+		await restore()
+	}
 	await context.close()
 })
 

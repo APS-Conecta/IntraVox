@@ -56,6 +56,9 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- The breadcrumb starts at the homepage, not at the menu’s first entry: on the pages
+  `occ intravox:site` writes it reads «Inicio», also on a public share of a whole language. A menu
+  entry pointing at the homepage still labels it (APS-Conecta/IntraVox#114).
 - Every page of the language `occ intravox:site` writes is in the page index after a run, so the
   page list holds the pages the command creates and the avisos it moved; `occ intravox:reindex`
   dates each page by its own modification time (APS-Conecta/IntraVox#108).
