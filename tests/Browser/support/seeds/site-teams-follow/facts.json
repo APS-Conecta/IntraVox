@@ -8,5 +8,6 @@
     {"id": "950", "kind": "sector", "name": "Sector Poniente", "jefatura": "Jefe/a de Sector Poniente"},
     {"id": "951", "kind": "unidad", "name": "Bodega", "jefatura": "Jefe/a de Bodega"}
   ],
-  "apps": ["files"]
+  "apps": ["files"],
+  "directory": {"categories": ["cat-clinicos", "cat-tecnicos", "cat-administrativos", "cat-jefaturas", "cargo-accounts"], "serviceAccounts": "service-accounts"}
 }

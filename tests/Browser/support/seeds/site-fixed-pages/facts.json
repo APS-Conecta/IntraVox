@@ -1,0 +1,28 @@
+{
+  "establishment": {
+    "name": "SUR Chanavayita",
+    "comuna": "Iquique",
+    "servicio": "Servicio de Salud Tarapacá"
+  },
+  "teams": [
+    {
+      "id": "970",
+      "kind": "unidad",
+      "name": "Vacunatorio Móvil",
+      "jefatura": "Jefe/a del Vacunatorio Móvil"
+    }
+  ],
+  "apps": [
+    "files"
+  ],
+  "directory": {
+    "categories": [
+      "cat-clinicos",
+      "cat-tecnicos",
+      "cat-administrativos",
+      "cat-jefaturas",
+      "cargo-accounts"
+    ],
+    "serviceAccounts": "service-accounts"
+  }
+}

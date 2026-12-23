@@ -13,7 +13,8 @@ use OCA\IntraVox\Service\Folder\FolderContext;
  * gestion-aio's welcome step used to write by hand into the storage root,
  * written by the app that owns the pages. It reads the whole facts shape,
  * builds «Inicio» for InicioPage to write into its own page folder, hands the
- * homepage to InicioHome and the teams to TeamSite. A run with the same facts
+ * homepage to InicioHome, the teams to TeamSite and the
+ * fixed pages to FixedPages. A run with the same facts
  * writes nothing. The command runs under an occ user whose language is the content
  * language (es, suite ADR-0014), so the page lands in that language folder.
  */
@@ -23,6 +24,7 @@ final class SiteService {
         private FolderContext $folders,
         private InicioPage $page,
         private TeamSite $teams,
+        private FixedPages $fixedPages,
         private InicioHome $home,
     ) {
     }
@@ -38,6 +40,8 @@ final class SiteService {
         $this->page->write($inicio, $json, $root);
         $this->home->apply($root, InicioPage::ID);
         $this->teams->apply($root, $facts['teams']);
+        // After the teams: the menu reads Avisos, Equipos, then the fixed pages.
+        $this->fixedPages->apply($root, $facts['teams'], $facts['directory']);
     }
 
     /**
@@ -72,6 +76,12 @@ final class SiteService {
         if (array_filter($this->needArray($facts, 'apps', 'apps'), 'is_string') !== $this->needArray($facts, 'apps', 'apps')) {
             throw new \InvalidArgumentException('Invalid field: apps');
         }
+        $directory = $this->needArray($facts, 'directory', 'directory');
+        $categories = $this->needArray($directory, 'categories', 'directory.categories');
+        if ($categories === [] || array_filter($categories, 'is_string') !== $categories) {
+            throw new \InvalidArgumentException('Invalid field: directory.categories');
+        }
+        $this->needString($directory, 'serviceAccounts', 'directory.serviceAccounts');
         return $facts;
     }
 

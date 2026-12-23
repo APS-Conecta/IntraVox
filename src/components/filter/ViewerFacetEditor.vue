@@ -204,10 +204,7 @@ export default {
 		 * silently ignoring the choice.
 		 */
 		conflictingFields() {
-			return this.editorFilters
-				.map(f => f?.fieldName || f?.field)
-				.filter(Boolean)
-				.map(f => this.labelForField(f))
+			return this.conflictingFieldNames.map(f => this.labelForField(f))
 		},
 
 		/**
@@ -222,7 +219,9 @@ export default {
 		},
 
 		conflictingFieldNames() {
-			return this.editorFilters.map(f => f?.fieldName || f?.field).filter(Boolean)
+			// A negative filter leaves the field's other values to choose from.
+			const negative = ['not_equals', 'not_in', 'not_contains', 'empty']
+			return this.editorFilters.filter(f => !negative.includes(f?.operator || f?.op)).map(f => f?.fieldName || f?.field).filter(Boolean)
 		},
 
 		selectableFields() {

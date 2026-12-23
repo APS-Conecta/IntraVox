@@ -9,7 +9,7 @@
 
 import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
-import { createAviso, PAGES_API } from './support/avisos.mjs'
+import { avisoFromTemplate, createAviso, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { basicAuth, notificationsOf } from './support/dav.mjs'
 import { BASE, importSeed, occ, SEAM } from './support/instance.mjs'
@@ -112,15 +112,7 @@ test('«Nueva página» offers «Aviso», and the aviso takes reactions and no c
 	const title = `Aviso desde la plantilla ${run}`
 	await page.goto(`${APP}#page-avisos-equipo-960`)
 	await expect(page.getByRole('heading', { level: 1, name: 'Sector Litoral' })).toBeVisible()
-	await page.getByRole('button', { name: 'Acciones' }).click()
-	await page.getByRole('menuitem', { name: 'Página nueva' }).click()
-	const dialog = page.getByRole('dialog')
-	await dialog.getByRole('tab', { name: 'A partir de una plantilla' }).click()
-	await dialog.locator('.template-preview-card', { hasText: 'Aviso' }).click()
-	await dialog.locator('#template-page-title').fill(title)
-	const answered = page.waitForResponse((response) => response.url().includes('/api/pages/from-template') && response.request().method() === 'POST')
-	await dialog.getByRole('button', { name: 'Crear', exact: true }).click()
-	const { uniqueId } = (await (await answered).json()).page
+	const uniqueId = await avisoFromTemplate(page, title)
 	posted.push(`${PAGES_API}/${uniqueId}`)
 
 	await page.goto(`${APP}#${uniqueId}`)

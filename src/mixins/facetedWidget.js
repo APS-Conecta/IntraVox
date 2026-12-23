@@ -114,6 +114,13 @@ export default {
 				.filter(Boolean)
 		},
 
+		/** field => the only values its facet offers, for the facets that name them. */
+		facetValues() {
+			return Object.fromEntries((this.widget?.viewerFilters?.facets ?? [])
+				.filter(f => f?.values?.length)
+				.map(f => [aliasField(f.field), f.values]))
+		},
+
 		/**
 		 * Per-facet headings for the panel, keyed the way the server names the
 		 * field.

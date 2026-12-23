@@ -8,6 +8,11 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Added
 
+- `occ intravox:site` writes «Protocolos y normativa», «Directorio» and «Ayuda», each with its
+  menu entry, once. The facts carry `directory`: the category groups the Directorio's «Categoría»
+  filter offers and the service-account group it leaves out (APS-Conecta/IntraVox#41).
+- A facet of the People widget may name the only values it offers; a group is labelled with its
+  display name (APS-Conecta/IntraVox#41).
 - The widget picker offers «Bloque de aplicación»: an editor picks a registered dashboard widget by its title and sets the block’s title and item count;
   a widget without an item API is listed and its block renders nothing (APS-Conecta/IntraVox#49).
 - The admin settings show «Adoptar el nuevo Inicio» while a newer «Inicio» waits: it replaces
@@ -48,6 +53,9 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- A People widget with viewer filters and a «not in» group filter lists everyone else, instead of
+  nobody, and keeps the group facet; «Show more» keeps what the viewer filtered
+  (APS-Conecta/IntraVox#41).
 - Creating a page no longer fails as «is locked» when somebody is loading the intranet at
   that moment; saving, publishing or deleting one retries for up to 4.5 seconds while such a
   load holds it (APS-Conecta/IntraVox#94).

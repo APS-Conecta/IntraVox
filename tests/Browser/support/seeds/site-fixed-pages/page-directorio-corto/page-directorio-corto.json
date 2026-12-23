@@ -1,0 +1,46 @@
+{
+  "uniqueId": "page-directorio-corto",
+  "title": "Directorio corto",
+  "layout": {
+    "rows": [
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "people",
+            "column": 1,
+            "order": 1,
+            "title": "",
+            "selectionMode": "filter",
+            "limit": 1,
+            "filters": [
+              {
+                "fieldName": "group",
+                "operator": "not_in",
+                "values": [
+                  "service-accounts"
+                ]
+              }
+            ],
+            "viewerFilters": {
+              "enabled": true,
+              "facets": [
+                {
+                  "field": "group",
+                  "label": "Categoría",
+                  "values": [
+                    "cat-clinicos"
+                  ]
+                }
+              ],
+              "searchFields": [
+                "displayName"
+              ],
+              "searchEnabled": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

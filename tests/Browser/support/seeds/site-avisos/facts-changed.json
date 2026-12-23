@@ -8,5 +8,6 @@
     {"id": "960", "kind": "sector", "name": "Sector Bahía", "jefatura": "Jefe/a de Sector Bahía"},
     {"id": "962", "kind": "programa", "name": "Programa Respiratorio", "jefatura": "Jefe/a del Programa Respiratorio"}
   ],
-  "apps": ["files"]
+  "apps": ["files"],
+  "directory": {"categories": ["cat-clinicos", "cat-tecnicos", "cat-administrativos", "cat-jefaturas", "cargo-accounts"], "serviceAccounts": "service-accounts"}
 }

@@ -73,6 +73,11 @@ programa or unidad): its recent files, its avisos and its jefatura. A new team a
 a navigation entry, a renamed team (same id) renames both, a removed team's entry is dropped and
 its page is kept. The private unidades get none. Local to this fork.
 
+**Fixed pages** — «Protocolos y normativa» (the files of the shared folder of that name),
+«Directorio» (every account but the service ones, with a «Categoría» filter on the category
+groups the facts name) and «Ayuda». The site command writes each once, with its menu entry
+(`lib/Service/Site/FixedPages.php`). Local to this fork.
+
 ## Content and metadata
 
 **Language reality** — the engine's enabled-languages default is `['es', 'en']` with `es`

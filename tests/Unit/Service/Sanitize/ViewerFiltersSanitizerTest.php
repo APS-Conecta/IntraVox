@@ -59,6 +59,13 @@ class ViewerFiltersSanitizerTest extends TestCase {
 		$this->assertSame('sidebar', $result['layout']);
 	}
 
+	public function testAFacetsNamedValuesSurviveASave(): void {
+		$result = $this->sanitize(['facets' => [['field' => 'group', 'values' => ['cat-a', '', 'cargo-accounts']]]]);
+
+		$this->assertSame(['cat-a', 'cargo-accounts'], $result['facets'][0]['values']);
+		$this->assertArrayNotHasKey('values', $this->sanitize(['facets' => ['role']])['facets'][0]);
+	}
+
 	public function testMissingConfigYieldsDisabledDefault(): void {
 		foreach ([null, 'nonsense', 42, []] as $raw) {
 			$result = $this->sanitize(is_array($raw) ? $raw : (array)[]);

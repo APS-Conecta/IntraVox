@@ -9,6 +9,7 @@ use OCA\IntraVox\Service\People\ProfileFilterMatcher;
 use OCP\Accounts\IAccount;
 use OCP\Accounts\IAccountManager;
 use OCP\Accounts\IAccountProperty;
+use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -34,7 +35,8 @@ class QueryFacetedTest extends TestCase {
 		'u6' => ['displayname' => 'Finn de Boer', 'role' => 'Stagiair', 'gebouw' => 'Oost'],
 	];
 
-	private function makeService(): UserService {
+	/** @param array<string, array<int, string>> $groups uid => group ids; a group's display name is its id in capitals */
+	private function makeService(array $groups = []): UserService {
 		$users = [];
 		$accounts = [];
 
@@ -89,8 +91,15 @@ class QueryFacetedTest extends TestCase {
 		);
 
 		$groupManager = $this->createMock(IGroupManager::class);
-		$groupManager->method('getUserGroupIds')->willReturn([]);
-		$groupManager->method('get')->willReturn(null);
+		$groupManager->method('getUserGroupIds')->willReturnCallback(fn(IUser $user): array => $groups[$user->getUID()] ?? []);
+		$groupManager->method('get')->willReturnCallback(function (string $id) use ($groups): ?IGroup {
+			if ($groups === []) {
+				return null;
+			}
+			$group = $this->createMock(IGroup::class);
+			$group->method('getDisplayName')->willReturn(strtoupper($id));
+			return $group;
+		});
 
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('linkToRouteAbsolute')->willReturn('https://example.org/avatar');
@@ -189,6 +198,30 @@ class QueryFacetedTest extends TestCase {
 		$fields = array_column($result['facets'], 'field');
 		$this->assertNotContains('gebouw', $fields);
 		$this->assertContains('role', $fields);
+	}
+
+	/** A «not in» filter leaves the field's other values, so its facet stays (the Directorio, IntraVox#41). */
+	public function testAGroupFacetUnderANotInFilterOffersOnlyTheNamedGroups(): void {
+		$service = $this->makeService(['u1' => ['cat-a', 'sector'], 'u2' => ['cat-a'], 'u3' => ['cat-b'], 'u6' => ['cat-a', 'service']]);
+
+		$result = $service->queryFaceted(
+			[['fieldName' => 'group', 'operator' => 'not_in', 'values' => ['service']]],
+			'AND',
+			[],
+			['group'],
+			facetValues: ['group' => ['cat-a', 'cat-b', 'cat-empty']]
+		);
+
+		$this->assertSame(5, $result['total']);
+		$this->assertSame(['cat-a' => 2, 'cat-b' => 1], self::counts($result, 'group'));
+		$this->assertSame(['CAT-A', 'CAT-B'], array_column($result['facets'][0]['values'], 'label'));
+	}
+
+	/** Only a group has a display name; a group that is gone, or any other field, shows its value. */
+	public function testAnOfferedValueWithNoDisplayNameShowsItself(): void {
+		$result = $this->makeService()->queryFaceted([], 'AND', [], ['role'], facetValues: ['role' => ['Stagiair']]);
+
+		$this->assertSame(['Stagiair'], array_column($result['facets'][0]['values'], 'label'));
 	}
 
 	public function testDisjunctiveCountingSurvivesTheServiceLayer(): void {

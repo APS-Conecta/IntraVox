@@ -6828,10 +6828,18 @@
           {
             "name": "facets",
             "in": "query",
-            "description": "Comma-separated field names to compute facets for. Fields already present in `filters` are dropped, since they could only yield empty options.",
+            "description": "Comma-separated field names to compute facets for. Fields that `filters` already narrows to some values are dropped, since they could only yield empty options; a negative filter (`not_in` and the like) keeps them.",
             "schema": {
               "type": "string",
               "maxLength": 200
+            }
+          },
+          {
+            "name": "facetValues",
+            "in": "query",
+            "description": "JSON object, field name to the only values its facet offers. A group is labelled with its display name.",
+            "schema": {
+              "type": "string"
             }
           },
           {

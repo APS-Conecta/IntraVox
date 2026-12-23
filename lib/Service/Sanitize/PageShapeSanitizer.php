@@ -1123,12 +1123,17 @@ final class PageShapeSanitizer {
                 $limit = is_array($entry) ? (int)($entry['limit'] ?? 8) : 8;
                 $limit = max(5, min($limit, 100));
 
+                // The only values the facet offers; none named means all of them.
+                $values = is_array($entry) && is_array($entry['values'] ?? null)
+                    ? array_values(array_filter(array_map(fn($v): string => $this->sanitizeFilterValue((string)$v), $entry['values']), fn(string $v): bool => $v !== ''))
+                    : [];
+
                 $facets[] = [
                     'field' => $field,
                     'label' => is_array($entry) ? $this->sanitizeText((string)($entry['label'] ?? '')) : '',
                     'limit' => $limit,
                     'collapsed' => is_array($entry) && ($entry['collapsed'] ?? false) === true,
-                ];
+                ] + ($values === [] ? [] : ['values' => $values]);
             }
         }
 

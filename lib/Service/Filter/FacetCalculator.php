@@ -68,6 +68,7 @@ final class FacetCalculator {
 	 * @param array<int, array{field: string, op: string, value: mixed}> $refinements
 	 *        Viewer refinements only. Never pass editor filters here.
 	 * @param array<string, string> $labels optional field => label overrides
+	 * @param array<string, array<string, string>> $offered field => the only values it offers, value => label
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function compute(
@@ -75,7 +76,8 @@ final class FacetCalculator {
 		array $facetFields,
 		array $refinements = [],
 		array $labels = [],
-		int $facetLimit = self::DEFAULT_FACET_LIMIT
+		int $facetLimit = self::DEFAULT_FACET_LIMIT,
+		array $offered = []
 	): array {
 		$facets = [];
 
@@ -94,6 +96,10 @@ final class FacetCalculator {
 
 			$scoped = self::applyFilters($rows, $others);
 			$counts = self::countValues($scoped, $field);
+			// Before the limit, so the offered values are never truncated away.
+			if (isset($offered[$field])) {
+				$counts = array_intersect_key($counts, $offered[$field]);
+			}
 
 			// Values the viewer has already selected must always be present,
 			// even at count 0, or the checkbox would clear itself and the
@@ -105,7 +111,7 @@ final class FacetCalculator {
 				}
 			}
 
-			$facets[] = self::buildFacet($field, $counts, $selected, $labels[$field] ?? null, $facetLimit);
+			$facets[] = self::buildFacet($field, $counts, $selected, $labels[$field] ?? null, $facetLimit, $offered[$field] ?? []);
 		}
 
 		return $facets;
@@ -164,7 +170,8 @@ final class FacetCalculator {
 		array $counts,
 		array $selected,
 		?string $label,
-		int $facetLimit
+		int $facetLimit,
+		array $valueLabels
 	): array {
 		$selectedMap = array_flip($selected);
 
@@ -172,7 +179,7 @@ final class FacetCalculator {
 		foreach ($counts as $value => $count) {
 			$entries[] = [
 				'value' => (string)$value,
-				'label' => (string)$value,
+				'label' => $valueLabels[$value] ?? (string)$value,
 				'count' => $count,
 				'selected' => isset($selectedMap[(string)$value]),
 			];

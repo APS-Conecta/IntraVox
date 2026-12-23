@@ -7,5 +7,6 @@
   "teams": [
     {"id": "950", "kind": "sector", "name": "Sector Oriente", "jefatura": "Jefe/a de Sector Oriente"}
   ],
-  "apps": ["files"]
+  "apps": ["files"],
+  "directory": {"categories": ["cat-clinicos", "cat-tecnicos", "cat-administrativos", "cat-jefaturas", "cargo-accounts"], "serviceAccounts": "service-accounts"}
 }
