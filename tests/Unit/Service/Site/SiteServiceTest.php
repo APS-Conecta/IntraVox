@@ -932,7 +932,7 @@ class SiteServiceTest extends TestCase {
     }
 
     /** An entry as an editor adds it to the menu. */
-    private function editorEntry(string $title, array $children = []): array {
+    private static function editorEntry(string $title, array $children = []): array {
         return ['id' => 'nav_' . $title, 'title' => $title, 'uniqueId' => null, 'url' => 'https://example.org/', 'target' => null, 'children' => $children];
     }
 
@@ -1038,15 +1038,41 @@ class SiteServiceTest extends TestCase {
         ];
     }
 
-    public function testATeamEntryAnEditorMovedIsRenamedWhereItIs(): void {
+    /**
+     * @dataProvider placesAnEditorMovesATeamEntryTo
+     * @param \Closure(array, array): array $move the menu with the entry put where the editor moves it
+     */
+    public function testATeamEntryAnEditorMovedIsRenamedWhereItIs(\Closure $move): void {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
-        $this->navigationValue['items'][] = $this->navigationValue['items'][1]['children'][0]['children'][0];
-        array_splice($this->navigationValue['items'][1]['children'][0]['children'], 0, 1);
+        $items = $this->navigationValue['items'];
+        $norte = array_shift($items[1]['children'][0]['children']);
+        $this->navigationValue['items'] = $move($items, $norte);
 
         $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
 
-        $this->assertSame('Sector Oriente', $this->navigationValue['items'][2 + count(self::FIXED)]['title']);
+        array_shift($items[1]['children']); // «Sectores», left without teams
+        $this->assertSame($move($items, array_replace($norte, ['title' => 'Sector Oriente'])), $this->navigationValue['items']);
+        $saves = $this->navigationSaves;
+        $service->apply($this->src . '/facts.json');
+        $this->assertSame($saves, $this->navigationSaves, 'the second run saved the navigation');
+    }
+
+    public static function placesAnEditorMovesATeamEntryTo(): array {
+        return [
+            'the top level' => [static function (array $items, array $entry): array {
+                $items[] = $entry;
+                return $items;
+            }],
+            'directly under «Equipos»' => [static function (array $items, array $entry): array {
+                $items[1]['children'][] = $entry;
+                return $items;
+            }],
+            'under an editor\'s entry' => [static function (array $items, array $entry): array {
+                $items[] = self::editorEntry('Atajos', [$entry]);
+                return $items;
+            }],
+        ];
     }
 
     public function testALockedPageIsStillRenamed(): void {
