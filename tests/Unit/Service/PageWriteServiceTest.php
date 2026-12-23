@@ -23,6 +23,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
+use OCP\Lock\LockedException;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -226,6 +227,60 @@ class PageWriteServiceTest extends TestCase {
             'PageDeletedEvent must fire before the folder delete so cleanup sees a live page'
         );
         $this->assertSame(1, $this->clearCacheCalls, 'clearCache runs once after a successful delete');
+    }
+
+    /**
+     * A request reading the pages holds the folder's shared lock until it ends, so
+     * the delete that meets it is tried again (#94).
+     */
+    public function testAFolderBeingReadIsDeletedOnceTheReaderEnds(): void {
+        $this->lockedDeleteService(refusals: 1)->deletePage('page-del');
+
+        $this->assertSame(['folder.locked', 'folder.delete'], $this->events);
+    }
+
+    public function testAFolderThatStaysLockedIsNotDeleted(): void {
+        $svc = $this->lockedDeleteService(refusals: PHP_INT_MAX);
+
+        try {
+            $svc->deletePage('page-del');
+            $this->fail('a lock that outlives the retries must reach the caller');
+        } catch (LockedException $e) {
+            $this->assertNotContains('folder.delete', $this->events);
+        }
+    }
+
+    public function testADeleteFailureThatIsNoLockIsNotRetried(): void {
+        [$lang] = $this->deleteFixture(function (): void {
+            $this->events[] = 'folder.refused';
+            throw new \RuntimeException('storage gone');
+        });
+        $svc = $this->makeWriteService([
+            'folders' => $this->fakeFolderContext(intraVox: $this->deleteBase($lang), languageFolder: $lang),
+            'locator' => $this->deleteLocator(),
+        ]);
+
+        try {
+            $svc->deletePage('page-del');
+            $this->fail('the failure must reach the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(['folder.refused'], $this->events);
+        }
+    }
+
+    /** A delete whose page folder refuses its first $refusals attempts as locked. */
+    private function lockedDeleteService(int $refusals): PageWriteService {
+        [$lang] = $this->deleteFixture(function () use (&$refusals): void {
+            if ($refusals-- > 0) {
+                $this->events[] = 'folder.locked';
+                throw new LockedException('del');
+            }
+            $this->events[] = 'folder.delete';
+        });
+        return $this->makeWriteService([
+            'folders' => $this->fakeFolderContext(intraVox: $this->deleteBase($lang), languageFolder: $lang),
+            'locator' => $this->deleteLocator(),
+        ]);
     }
 
     // --------------------------------------------------------------- updatePage
@@ -771,6 +826,34 @@ class PageWriteServiceTest extends TestCase {
         $this->assertStringStartsWith('tg-', $result['translationGroup'], 'a translation group is minted');
     }
 
+    // ------------------------------------ createPage: a reader in the middle
+
+    /**
+     * Any request that scans the pages reads every page JSON and holds its shared
+     * lock until that request ends. So the JSON must be born with its content: a
+     * second write onto an empty file meets "is locked" (#94).
+     *
+     * @dataProvider pageSlugs
+     */
+    public function testAPageReadWhileItIsCreatedIsStillWritten(string $slug): void {
+        $written = [];
+        // Every new file is read by another request as soon as it exists: a later write is refused.
+        $folder = $this->slugFolder('/IntraVox/en', newFile: function (string $name, $content = null) use (&$written): File {
+            $written[$name] = (string)$content;
+            $file = $this->createMock(File::class);
+            $file->method('putContent')->willThrowException(new \Exception('"' . $name . '" is locked'));
+            return $file;
+        });
+
+        $this->makeSlugService(['en' => $folder], 'en')->createPage($this->slugPageData($slug, 'Water cut'), null);
+
+        $this->assertSame('Water cut', json_decode($written[$slug . '.json'] ?? '', true)['title'] ?? null);
+    }
+
+    public static function pageSlugs(): array {
+        return ['a page' => ['water-cut'], 'the home page' => ['home']];
+    }
+
     // -------------------------------------------- createPage: slug-dedup scope
     //
     // Migrated from the retired PageSlugUniquenessTest (fase-10): the UNIQUE
@@ -905,14 +988,14 @@ class PageWriteServiceTest extends TestCase {
      *
      * @return array{0:Folder} the language folder
      */
-    private function deleteFixture(): array {
+    private function deleteFixture(?\Closure $delete = null): array {
         $pageJson = $this->makeFile('/IntraVox/en/del.json', ['uniqueId' => 'page-del', 'title' => 'Delete me']);
         $pageFolder = $this->createMock(Folder::class);
         $pageFolder->method('getName')->willReturn('del');
         $pageFolder->method('getType')->willReturn(FileInfo::TYPE_FOLDER);
         $pageFolder->method('getPath')->willReturn('/IntraVox/en/del');
         $pageFolder->method('getDirectoryListing')->willReturn([]);
-        $pageFolder->method('delete')->willReturnCallback(function (): void {
+        $pageFolder->method('delete')->willReturnCallback($delete ?? function (): void {
             $this->events[] = 'folder.delete';
         });
 
@@ -968,7 +1051,7 @@ class PageWriteServiceTest extends TestCase {
      * cache-warming side effect, irrelevant to where a page lands). Lifted from
      * the retired PageSlugUniquenessTest verbatim in behaviour.
      */
-    private function slugFolder(string $path, array $entries = [], bool $creatable = true): Folder {
+    private function slugFolder(string $path, array $entries = [], bool $creatable = true, ?\Closure $newFile = null): Folder {
         $folder = $this->createMock(Folder::class);
         $folder->method('getStorage')->willReturn(new class {
             public function getScanner() {
@@ -1009,13 +1092,13 @@ class PageWriteServiceTest extends TestCase {
 
         $self = $this;
         $folder->method('newFolder')->willReturnCallback(
-            function ($name) use ($self, $path) {
+            function ($name) use ($self, $path, $newFile) {
                 $self->slugCreated[$path][] = $name;
-                return $self->slugFolder($path . '/' . $name);
+                return $self->slugFolder($path . '/' . $name, newFile: $newFile);
             }
         );
         $folder->method('newFile')->willReturnCallback(
-            function ($name) use ($self, $path) {
+            $newFile ?? function ($name) use ($self, $path) {
                 $file = $self->createMock(File::class);
                 $file->method('getName')->willReturn($name);
                 $file->method('getPath')->willReturn($path . '/' . $name);
