@@ -10,6 +10,7 @@ use OCA\IntraVox\Service\Cache\PageCacheService;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\HomepageService;
 use OCA\IntraVox\Service\Locator\PageLocator;
+use OCA\IntraVox\Service\Media\PageMediaService;
 use OCA\IntraVox\Service\NavigationService;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Site\InicioHome;
@@ -66,7 +67,7 @@ class SiteServiceTest extends TestCase {
     ];
 
     /** The loose «Inicio» file gestion-aio's welcome step writes at the language root. */
-    private const LOOSE_HOME = '{"uniqueId":"page-aps-00000001-0000-4000-8000-000000000001","title":"Inicio","language":"es"}';
+    private const LOOSE_HOME = "{\n \"uniqueId\": \"page-aps-00000001-0000-4000-8000-000000000001\",\n \"title\": \"Inicio\",\n \"language\": \"es\"\n}\n";
 
     private const LOOSE_PATH = '/IntraVox/es/home.json';
 
@@ -80,6 +81,10 @@ class SiteServiceTest extends TestCase {
     private int $lockedDeletes = 0;
     /** @var int putContent() calls still to be refused as locked */
     private int $lockedWrites = 0;
+    /** What another request does to the file as a putContent() is refused */
+    private ?\Closure $atRefusal = null;
+    /** @var array<int,array{string,string}> copyPageMedia() calls, as [source path, target path] */
+    private array $mediaCopies = [];
     /** @var array<int,array<string,string>> the notifications sent, each as what was set on it */
     private array $sent = [];
     /** @var array<string,File|Folder> every node by its path */
@@ -115,6 +120,8 @@ class SiteServiceTest extends TestCase {
         $this->pointer = null;
         $this->lockedDeletes = 0;
         $this->lockedWrites = 0;
+        $this->atRefusal = null;
+        $this->mediaCopies = [];
         $this->sent = [];
     }
 
@@ -155,6 +162,7 @@ class SiteServiceTest extends TestCase {
         $file->method('getContent')->willReturnCallback(fn (): string => $this->contents[$path] ?? '');
         $file->method('putContent')->willReturnCallback(function (string $new) use ($path): void {
             if ($this->lockedWrites-- > 0) {
+                $this->atRefusal?->__invoke();
                 throw new LockedException($path);
             }
             $this->contents[$path] = $new;
@@ -265,7 +273,12 @@ class SiteServiceTest extends TestCase {
         }, ['admin', 'jefa']));
         $groups->method('get')->willReturnCallback(fn (string $group): ?IGroup => $group === 'admin' ? $admins : null);
 
-        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications()), new TeamSite($navigation), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        $media = $this->createMock(PageMediaService::class);
+        $media->method('copyPageMedia')->willReturnCallback(function (Folder $source, Folder $target): void {
+            $this->mediaCopies[] = [$source->getPath(), $target->getPath()];
+        });
+
+        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite($navigation), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
     }
 
     /** A notification manager that keeps each notification sent as the values set on it. */
@@ -342,6 +355,70 @@ class SiteServiceTest extends TestCase {
 
         $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents['/IntraVox/es/inicio/inicio.json']);
         $this->assertSame([], $this->sent, 'an untouched «Inicio» was announced');
+    }
+
+    public function testAnEditSavedWhileTheReplacementWaitsForTheLockIsKept(): void {
+        $page = '/IntraVox/es/inicio/inicio.json';
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->lockedWrites = 1;
+        $this->atRefusal = function () use ($page): void {
+            $this->contents[$page] = '{"edited":true}';
+        };
+
+        $service->apply($this->writeFacts($this->renamed('SAPU Pozo Almonte')));
+
+        $this->assertSame('{"edited":true}', $this->contents[$page], 'the edit saved during the wait was overwritten');
+        $this->assertSame(self::WAITING, $this->sent);
+        $this->assertSame(hash('sha256', $this->expectedInicio()), $this->configValues['inicio_fingerprint']);
+    }
+
+    /** @dataProvider editedLooseInicioProvider */
+    public function testALooseInicioAnEditorChangedIsKeptAsInicio(string $loose): void {
+        $page = '/IntraVox/es/inicio/inicio.json';
+        $service = $this->service($loose);
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $kept = $this->contents[$page];
+        $this->assertSame(['uniqueId' => 'page-inicio'] + json_decode($loose, true), json_decode($kept, true), 'the edited page was not kept');
+        $this->assertArrayNotHasKey('inicio_fingerprint', $this->configValues, 'a page the command did not write got its fingerprint');
+        $this->assertSame(self::WAITING, $this->sent);
+        $this->assertSame([['/IntraVox/es', '/IntraVox/es/inicio']], $this->mediaCopies, 'the page lost its pictures');
+        $this->assertArrayNotHasKey(self::LOOSE_PATH, $this->nodes, 'the loose Inicio was not removed');
+        $this->assertSame($loose, $this->configValues['inicio_baseline']);
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame($kept, $this->contents[$page], 'the second run changed the page');
+        $this->assertSame(self::WAITING, $this->sent, 'the second run told them again');
+    }
+
+    /** @return array<string,array{string}> */
+    public static function editedLooseInicioProvider(): array {
+        $page = ['uniqueId' => 'page-aps-00000001-0000-4000-8000-000000000001', 'title' => 'Nuestro Inicio', 'language' => 'es'];
+        $saved = (string)json_encode($page, JSON_PRETTY_PRINT);
+        return [
+            'saved by IntraVox' => [$saved],
+            'four spaces, final newline' => [$saved . "\n"],
+            'one space, no final newline' => [str_replace("\n    ", "\n ", $saved)],
+        ];
+    }
+
+    public function testALooseInicioInGestionAiosFormIsReplaced(): void {
+        $this->service(self::LOOSE_HOME)->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame($this->expectedInicio(), $this->contents['/IntraVox/es/inicio/inicio.json']);
+        $this->assertSame(hash('sha256', $this->expectedInicio()), $this->configValues['inicio_fingerprint']);
+        $this->assertSame([], $this->sent);
+        $this->assertSame([], $this->mediaCopies);
+    }
+
+    public function testALooseFileThatIsNoPageIsNotKept(): void {
+        $this->service('not a page')->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame($this->expectedInicio(), $this->contents['/IntraVox/es/inicio/inicio.json']);
+        $this->assertSame([], $this->sent);
     }
 
     public function testTheFirstRunWritesInicioIntoItsOwnFolder(): void {

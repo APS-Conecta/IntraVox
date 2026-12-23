@@ -50,7 +50,7 @@ class SiteCommand extends Command {
             $output->writeln('<error>' . $e->getMessage() . '</error>');
             return 1;
         }
-        $output->writeln('<info>Inicio written from the establishment\'s facts.</info>');
+        $output->writeln('<info>Site applied from the establishment\'s facts.</info>');
         return 0;
     }
 }

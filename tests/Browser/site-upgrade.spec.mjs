@@ -42,6 +42,7 @@ test('a run with new facts replaces an untouched «Inicio»', async ({ page }) =
 })
 
 test('an edited «Inicio» survives a run with new facts and the administrators are told once', async ({ page, browser, request }) => {
+	occ(['intravox:site', RENAMED])
 	const written = await (await request.get(INICIO_FILE, { headers: dav })).body()
 	try {
 		const headers = await sessionHeaders(page, accounts.jefatura)
@@ -53,7 +54,7 @@ test('an edited «Inicio» survives a run with new facts and the administrators 
 		await request.delete(`${BASE}/ocs/v2.php/apps/notifications/api/v2/notifications`, { headers: ocsHeaders(ADMIN) })
 		occ(['config:app:delete', 'intravox', 'inicio_offered'])
 
-		// The renamed facts are on the page already, so the first facts are the new version.
+		// The run at the top of this test put the renamed facts on the page, so the first facts are the new version.
 		occ(['intravox:site', FACTS])
 		occ(['intravox:site', FACTS])
 

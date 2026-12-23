@@ -35,7 +35,7 @@ final class SiteService {
         $root = $this->folders->languageFolder();
         $inicio = $root->nodeExists('inicio') ? $root->get('inicio') : $root->newFolder('inicio');
         $json = json_encode($this->inicioPage($facts['establishment']), JSON_UNESCAPED_UNICODE);
-        $this->page->write($inicio, $json);
+        $this->page->write($inicio, $json, $root);
         $this->home->apply($root, InicioPage::ID);
         $this->teams->apply($root, $facts['teams']);
     }
