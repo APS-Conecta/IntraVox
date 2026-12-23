@@ -945,11 +945,21 @@ namespace OCP\Notification;
 
 class UnknownNotificationException extends \InvalidArgumentException {}
 
+interface IManager {
+    public function createNotification(): INotification;
+    public function notify(INotification $notification): void;
+}
+
 interface INotification {
     public function getApp(): string;
     public function getSubject(): string;
     public function getSubjectParameters(): array;
     public function getObjectId(): string;
+    public function setApp(string $app): INotification;
+    public function setUser(string $user): INotification;
+    public function setDateTime(\DateTime $dateTime): INotification;
+    public function setObject(string $type, string $id): INotification;
+    public function setSubject(string $subject, array $parameters = []): INotification;
     public function setParsedSubject(string $subject): INotification;
     public function setLink(string $link): INotification;
 }

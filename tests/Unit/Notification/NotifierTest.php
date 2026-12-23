@@ -38,6 +38,16 @@ class NotifierTest extends TestCase {
         $this->assertSame($n, $this->notifier()->prepare($n, 'es'));
     }
 
+    public function testAWaitingInicioIsAnnouncedInSpanishLinkingToInicio(): void {
+        $n = $this->notification('intravox', 'inicio');
+        $n->expects($this->once())->method('setParsedSubject')
+            ->with('Hay un nuevo Inicio disponible')->willReturnSelf();
+        $n->expects($this->once())->method('setLink')
+            ->with('https://cloud.test/intravox.page.showByUniqueId/page-inicio')->willReturnSelf();
+
+        $this->assertSame($n, $this->notifier()->prepare($n, 'es'));
+    }
+
     /** @dataProvider foreignProvider */
     public function testAnotherAppOrSubjectIsUnknown(string $app, string $subject): void {
         $this->expectException(UnknownNotificationException::class);

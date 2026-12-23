@@ -15,6 +15,13 @@ export const basicAuth = (account) => `Basic ${Buffer.from(`${account.uid}:${acc
 /** The headers of an OCS API request signed as $account. */
 export const ocsHeaders = (account) => ({ Authorization: basicAuth(account), 'OCS-APIRequest': 'true' })
 
+/** The notifications $account holds, read through the OCS API once the request or command that causes them has answered. */
+export async function notificationsOf(request, account) {
+	const response = await request.get(`${BASE}/ocs/v2.php/apps/notifications/api/v2/notifications?format=json`, { headers: ocsHeaders(account) })
+	expect(response.status()).toBe(200)
+	return (await response.json()).ocs.data
+}
+
 /** The public link of the Spanish language folder, made through the OCS share API as admin. */
 export async function createLanguageShare(request) {
 	const response = await request.post(`${BASE}/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json`, {

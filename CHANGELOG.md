@@ -8,6 +8,10 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Added
 
+- `occ intravox:site` replaces «Inicio» only while it still is what the command last wrote; an
+  edited «Inicio» is kept, and each administrator is notified «Hay un nuevo Inicio disponible»
+  once per new version (APS-Conecta/IntraVox#42). On the first run, a loose `home.json` an editor
+  changed is kept as «Inicio» in the same way (APS-Conecta/IntraVox#42).
 - A page created under «Avisos/Establecimiento» notifies every account that can read the
   storage root, except its author, with the aviso's title, linking to it; avisos elsewhere
   and edits notify nobody (APS-Conecta/IntraVox#84).
