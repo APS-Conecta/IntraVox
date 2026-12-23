@@ -89,6 +89,13 @@ test('the site command puts the header and the menu on every page', async ({ pag
 	await expectWcag21Aa(page)
 	await menu.locator('.mobile-nav button').first().click()
 	await expect(page.locator('.action-button[aria-current="page"]')).toHaveText('Avisos')
+	const action = (name) => page.locator('.action-button', { hasText: new RegExp(`^\\s*${name}\\s*$`) })
+	await expect(action('Equipos')).toHaveAttribute('aria-expanded', 'false')
+	await expect(action('Ayuda')).toBeVisible()
+	await expect(action('Ayuda')).not.toHaveAttribute('aria-expanded', /.*/)
+	await action('Equipos').click()
+	await expect(action('Equipos')).toHaveAttribute('aria-expanded', 'true')
+	await expect(action('Sectores')).toHaveAttribute('aria-expanded', 'false')
 	await page.keyboard.press('Escape')
 	await page.setViewportSize({ width: 1280, height: 720 })
 

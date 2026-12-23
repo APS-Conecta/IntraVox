@@ -13,7 +13,7 @@
           <!-- Top level items with children -->
           <template v-if="item.children && item.children.length > 0">
             <!-- Title navigates, chevron expands -->
-            <NcActionButton v-current="ariaCurrent(item)" @click="handleMobileItemClick(item)">
+            <NcActionButton v-current="ariaCurrent(item)" v-expanded="isMobileItemExpanded(getItemKey(item))" @click="handleMobileItemClick(item)">
               <template #icon>
                 <span class="mobile-expand-btn" @click.stop="toggleMobileItem(getItemKey(item))">
                   <ChevronRight v-if="!isMobileItemExpanded(getItemKey(item))" :size="20" />
@@ -28,7 +28,7 @@
               <template v-for="child in item.children" :key="getItemKey(child)">
                 <!-- Level 2 with children -->
                 <NcActionButton v-if="child.children && child.children.length > 0"
-                               v-current="ariaCurrent(child)" @click="handleMobileItemClick(child)"
+                               v-current="ariaCurrent(child)" v-expanded="isMobileItemExpanded(getItemKey(child))" @click="handleMobileItemClick(child)"
                                class="mobile-nav-level-2">
                   <template #icon>
                     <span class="mobile-expand-btn" @click.stop="toggleMobileItem(getItemKey(child))">
@@ -51,7 +51,7 @@
                   <!-- Level 3 with children -->
                   <template v-for="grandchild in child.children" :key="getItemKey(grandchild)">
                     <NcActionButton v-if="grandchild.children && grandchild.children.length > 0"
-                                   v-current="ariaCurrent(grandchild)" @click="handleMobileItemClick(grandchild)"
+                                   v-current="ariaCurrent(grandchild)" v-expanded="isMobileItemExpanded(getItemKey(grandchild))" @click="handleMobileItemClick(grandchild)"
                                    class="mobile-nav-level-3">
                       <template #icon>
                         <span class="mobile-expand-btn" @click.stop="toggleMobileItem(getItemKey(grandchild))">
@@ -272,16 +272,16 @@ import ChevronDown from 'vue-material-design-icons/ChevronDown.vue';
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue';
 import Menu from 'vue-material-design-icons/Menu.vue';
 
-/** Marks the button of an action menu item (NcActionButton renders it inside an <li>). */
-const current = (el, { value }) => {
+/** Sets `name` on the button of an action menu item (NcActionButton renders it inside an <li>). */
+const onButton = (name) => (el, { value }) => {
   const button = el.querySelector('button');
-  if (value) button?.setAttribute('aria-current', value);
-  else button?.removeAttribute('aria-current');
+  if (value === undefined) button?.removeAttribute(name);
+  else button?.setAttribute(name, value);
 };
 
 export default {
   name: 'Navigation',
-  directives: { current },
+  directives: { current: onButton('aria-current'), expanded: onButton('aria-expanded') },
   components: {
     NcActions,
     NcActionButton,
