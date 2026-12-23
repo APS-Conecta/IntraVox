@@ -13,6 +13,7 @@ use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\NavigationService;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Site\InicioHome;
+use OCA\IntraVox\Service\Site\InicioPage;
 use OCA\IntraVox\Service\Site\SiteService;
 use OCA\IntraVox\Service\Site\TeamSite;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsCacheFixtures;
@@ -23,7 +24,12 @@ use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
 use OCP\IConfig;
+use OCP\IGroup;
+use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\Lock\LockedException;
+use OCP\Notification\IManager;
+use OCP\Notification\INotification;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -72,6 +78,10 @@ class SiteServiceTest extends TestCase {
     private ?string $pointer = null;
     /** @var int delete() calls still to be refused as locked */
     private int $lockedDeletes = 0;
+    /** @var int putContent() calls still to be refused as locked */
+    private int $lockedWrites = 0;
+    /** @var array<int,array<string,string>> the notifications sent, each as what was set on it */
+    private array $sent = [];
     /** @var array<string,File|Folder> every node by its path */
     private array $nodes = [];
     /** @var array<string,int> putContent() calls per file path */
@@ -104,6 +114,8 @@ class SiteServiceTest extends TestCase {
         $this->pointerWrites = [];
         $this->pointer = null;
         $this->lockedDeletes = 0;
+        $this->lockedWrites = 0;
+        $this->sent = [];
     }
 
     protected function tearDown(): void {
@@ -142,6 +154,9 @@ class SiteServiceTest extends TestCase {
         $file->method('getPath')->willReturn($path);
         $file->method('getContent')->willReturnCallback(fn (): string => $this->contents[$path] ?? '');
         $file->method('putContent')->willReturnCallback(function (string $new) use ($path): void {
+            if ($this->lockedWrites-- > 0) {
+                throw new LockedException($path);
+            }
             $this->contents[$path] = $new;
             $this->writes[$path] = ($this->writes[$path] ?? 0) + 1;
         });
@@ -241,7 +256,92 @@ class SiteServiceTest extends TestCase {
             $this->events[] = 'invalidate';
         });
 
-        return new SiteService($folders, $config, new TeamSite($navigation), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        $groups = $this->createMock(IGroupManager::class);
+        $admins = $this->createMock(IGroup::class);
+        $admins->method('getUsers')->willReturn(array_map(function (string $uid): IUser {
+            $user = $this->createMock(IUser::class);
+            $user->method('getUID')->willReturn($uid);
+            return $user;
+        }, ['admin', 'jefa']));
+        $groups->method('get')->willReturnCallback(fn (string $group): ?IGroup => $group === 'admin' ? $admins : null);
+
+        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications()), new TeamSite($navigation), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+    }
+
+    /** A notification manager that keeps each notification sent as the values set on it. */
+    private function notifications(): IManager {
+        $manager = $this->createMock(IManager::class);
+        $set = new \SplObjectStorage();
+        $manager->method('createNotification')->willReturnCallback(function () use ($set): INotification {
+            $notification = $this->createMock(INotification::class);
+            $set[$notification] = new \ArrayObject();
+            foreach (['setApp' => 'app', 'setUser' => 'user', 'setSubject' => 'subject'] as $method => $key) {
+                $notification->method($method)->willReturnCallback(function (string $value) use ($set, $notification, $key): INotification {
+                    $set[$notification][$key] = $value;
+                    return $notification;
+                });
+            }
+            $notification->method('setDateTime')->willReturnSelf();
+            $notification->method('setObject')->willReturnSelf();
+            return $notification;
+        });
+        $manager->method('notify')->willReturnCallback(function (INotification $notification) use ($set): void {
+            $this->sent[] = $set[$notification]->getArrayCopy();
+        });
+        return $manager;
+    }
+
+    /** The facts with the establishment's name changed, so the command's «Inicio» is a new version. */
+    private function renamed(string $name): array {
+        $facts = self::FACTS;
+        $facts['establishment']['name'] = $name;
+        return $facts;
+    }
+
+    /** The notification each administrator gets when a new «Inicio» waits. */
+    private const WAITING = [
+        ['app' => 'intravox', 'user' => 'admin', 'subject' => 'inicio'],
+        ['app' => 'intravox', 'user' => 'jefa', 'subject' => 'inicio'],
+    ];
+
+    public function testAnEditedInicioIsKeptAndTheAdministratorsAreToldOncePerNewVersion(): void {
+        $page = '/IntraVox/es/inicio/inicio.json';
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->contents[$page] = '{"edited":true}';
+
+        $service->apply($this->writeFacts($this->renamed('SAPU Pozo Almonte')));
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame('{"edited":true}', $this->contents[$page], 'the edited «Inicio» was overwritten');
+        $this->assertSame(hash('sha256', $this->expectedInicio()), $this->configValues['inicio_fingerprint'], 'the fingerprint is not that of what the command last wrote');
+        $this->assertSame(self::WAITING, $this->sent, 'not: each administrator told once');
+
+        $service->apply($this->writeFacts($this->renamed('CESFAM Sur')));
+
+        $this->assertSame([...self::WAITING, ...self::WAITING], $this->sent, 'the next version was not announced');
+    }
+
+    public function testAnEditedInicioWithNothingNewToOfferNotifiesNobody(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->contents['/IntraVox/es/inicio/inicio.json'] = '{"edited":true}';
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame('{"edited":true}', $this->contents['/IntraVox/es/inicio/inicio.json']);
+        $this->assertSame([], $this->sent, 'a version already written was announced');
+    }
+
+    public function testALockedUntouchedInicioIsStillReplaced(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->lockedWrites = 1;
+
+        $service->apply($this->writeFacts($this->renamed('SAPU Pozo Almonte')));
+
+        $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents['/IntraVox/es/inicio/inicio.json']);
+        $this->assertSame([], $this->sent, 'an untouched «Inicio» was announced');
     }
 
     public function testTheFirstRunWritesInicioIntoItsOwnFolder(): void {

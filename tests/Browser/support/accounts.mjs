@@ -63,3 +63,9 @@ export async function login(page, account, path) {
 	await page.waitForURL(/\/apps\//)
 	if (path) await page.goto(path)
 }
+
+/** Logs $account in, then answers the headers the app's API takes from that session: the page's request token. */
+export async function sessionHeaders(page, account) {
+	await login(page, account, '/index.php/apps/intravox')
+	return { requesttoken: await page.evaluate(() => document.head.dataset.requesttoken) }
+}

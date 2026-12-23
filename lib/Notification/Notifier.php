@@ -7,12 +7,13 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Notification;
 
 use OCA\IntraVox\AppInfo\Application;
+use OCA\IntraVox\Service\Site\InicioPage;
 use OCP\IURLGenerator;
 use OCP\Notification\INotification;
 use OCP\Notification\INotifier;
 use OCP\Notification\UnknownNotificationException;
 
-/** Renders the establishment aviso notification: its title, linking to the aviso. */
+/** Renders the establishment aviso notification (its title, linking to the aviso) and the one that a new «Inicio» waits (linking to «Inicio»). */
 class Notifier implements INotifier {
     public function __construct(private IURLGenerator $urls) {}
 
@@ -25,13 +26,18 @@ class Notifier implements INotifier {
     }
 
     public function prepare(INotification $notification, string $languageCode): INotification {
-        if ($notification->getApp() !== Application::APP_ID || $notification->getSubject() !== 'aviso') {
+        if ($notification->getApp() !== Application::APP_ID) {
             throw new UnknownNotificationException();
         }
 
         // The product text is Spanish: the suite's content language (CONTEXT.md).
-        $notification->setParsedSubject('Nuevo aviso del establecimiento: ' . $notification->getSubjectParameters()['title'])
-            ->setLink($this->urls->linkToRouteAbsolute('intravox.page.showByUniqueId', ['uniqueId' => $notification->getObjectId()]));
+        [$subject, $pageId] = match ($notification->getSubject()) {
+            'aviso' => ['Nuevo aviso del establecimiento: ' . $notification->getSubjectParameters()['title'], $notification->getObjectId()],
+            'inicio' => ['Hay un nuevo Inicio disponible', InicioPage::ID],
+            default => throw new UnknownNotificationException(),
+        };
+        $notification->setParsedSubject($subject)
+            ->setLink($this->urls->linkToRouteAbsolute('intravox.page.showByUniqueId', ['uniqueId' => $pageId]));
 
         return $notification;
     }
