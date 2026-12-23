@@ -1,5 +1,5 @@
 <template>
-  <nav class="intravox-navigation">
+  <nav class="intravox-navigation" :aria-label="t('intravox', 'Main menu')">
     <!-- De structuur-toggle staat in beide weergaven op breadcrumb-niveau
          (App.vue / PublicPageView.vue), niet meer in de navigatiebalk. -->
 
@@ -13,7 +13,7 @@
           <!-- Top level items with children -->
           <template v-if="item.children && item.children.length > 0">
             <!-- Title navigates, chevron expands -->
-            <NcActionButton @click="handleMobileItemClick(item)">
+            <NcActionButton v-current="ariaCurrent(item)" v-expanded="isMobileItemExpanded(getItemKey(item))" @click="handleMobileItemClick(item)">
               <template #icon>
                 <span class="mobile-expand-btn" @click.stop="toggleMobileItem(getItemKey(item))">
                   <ChevronRight v-if="!isMobileItemExpanded(getItemKey(item))" :size="20" />
@@ -28,7 +28,7 @@
               <template v-for="child in item.children" :key="getItemKey(child)">
                 <!-- Level 2 with children -->
                 <NcActionButton v-if="child.children && child.children.length > 0"
-                               @click="handleMobileItemClick(child)"
+                               v-current="ariaCurrent(child)" v-expanded="isMobileItemExpanded(getItemKey(child))" @click="handleMobileItemClick(child)"
                                class="mobile-nav-level-2">
                   <template #icon>
                     <span class="mobile-expand-btn" @click.stop="toggleMobileItem(getItemKey(child))">
@@ -41,7 +41,7 @@
 
                 <!-- Level 2 without children -->
                 <NcActionButton v-else
-                               @click="handleItemClick(child)"
+                               v-current="ariaCurrent(child)" @click="handleItemClick(child)"
                                class="mobile-nav-level-2">
                   {{ decodeHtmlEntities(child.title) }}
                 </NcActionButton>
@@ -51,7 +51,7 @@
                   <!-- Level 3 with children -->
                   <template v-for="grandchild in child.children" :key="getItemKey(grandchild)">
                     <NcActionButton v-if="grandchild.children && grandchild.children.length > 0"
-                                   @click="handleMobileItemClick(grandchild)"
+                                   v-current="ariaCurrent(grandchild)" v-expanded="isMobileItemExpanded(getItemKey(grandchild))" @click="handleMobileItemClick(grandchild)"
                                    class="mobile-nav-level-3">
                       <template #icon>
                         <span class="mobile-expand-btn" @click.stop="toggleMobileItem(getItemKey(grandchild))">
@@ -64,7 +64,7 @@
 
                     <!-- Level 3 without children -->
                     <NcActionButton v-else
-                                   @click="handleItemClick(grandchild)"
+                                   v-current="ariaCurrent(grandchild)" @click="handleItemClick(grandchild)"
                                    class="mobile-nav-level-3">
                       {{ decodeHtmlEntities(grandchild.title) }}
                     </NcActionButton>
@@ -73,7 +73,7 @@
                     <template v-if="grandchild.children && grandchild.children.length > 0 && isMobileItemExpanded(getItemKey(grandchild))">
                       <NcActionButton v-for="greatGrandchild in grandchild.children"
                                      :key="getItemKey(greatGrandchild)"
-                                     @click="handleItemClick(greatGrandchild)"
+                                     v-current="ariaCurrent(greatGrandchild)" @click="handleItemClick(greatGrandchild)"
                                      class="mobile-nav-level-4">
                         {{ decodeHtmlEntities(greatGrandchild.title) }}
                       </NcActionButton>
@@ -85,7 +85,7 @@
           </template>
 
           <!-- Top level items without children -->
-          <NcActionButton v-else @click="handleItemClick(item)">
+          <NcActionButton v-else v-current="ariaCurrent(item)" @click="handleItemClick(item)">
             {{ decodeHtmlEntities(item.title) }}
           </NcActionButton>
         </template>
@@ -100,7 +100,7 @@
              class="dropdown-item"
              @mouseenter="showDropdown(item, $event)"
              @mouseleave="hideDropdown">
-          <a :href="getItemUrl(item)"
+          <a :href="getItemUrl(item)" :aria-current="ariaCurrent(item)"
              :target="item.target || '_self'"
              @click.prevent="handleItemClick(item)"
              class="dropdown-trigger"
@@ -123,7 +123,7 @@
                   <!-- Section header (Level 2) - clickable to expand/collapse -->
                   <div class="dropdown-section-header-wrapper">
                     <a v-if="child.uniqueId || child.url"
-                       :href="getItemUrl(child)"
+                       :href="getItemUrl(child)" :aria-current="ariaCurrent(child)"
                        :target="child.target || '_self'"
                        @click.prevent="handleItemClick(child)"
                        class="dropdown-section-header">
@@ -149,7 +149,7 @@
                   <div v-if="isDropdownSectionExpanded(getItemKey(child))" class="dropdown-section-items">
                     <a v-for="grandchild in child.children"
                        :key="getItemKey(grandchild)"
-                       :href="getItemUrl(grandchild)"
+                       :href="getItemUrl(grandchild)" :aria-current="ariaCurrent(grandchild)"
                        :target="grandchild.target || '_self'"
                        @click.prevent="handleItemClick(grandchild)"
                        class="dropdown-section-item">
@@ -160,7 +160,7 @@
 
                 <!-- Level 2 without children -->
                 <a v-else
-                   :href="getItemUrl(child)"
+                   :href="getItemUrl(child)" :aria-current="ariaCurrent(child)"
                    :target="child.target || '_self'"
                    @click.prevent="handleItemClick(child)"
                    class="dropdown-item-link">
@@ -173,7 +173,7 @@
 
         <!-- Top level without children - regular link -->
         <a v-else
-           :href="getItemUrl(item)"
+           :href="getItemUrl(item)" :aria-current="ariaCurrent(item)"
            :target="item.target || '_self'"
            @click.prevent="handleItemClick(item)"
            class="nav-link">
@@ -190,7 +190,7 @@
              class="megamenu-item"
              @mouseenter="showMegaMenu(item, $event)"
              @mouseleave="hideMegaMenu">
-          <a :href="getItemUrl(item)"
+          <a :href="getItemUrl(item)" :aria-current="ariaCurrent(item)"
              :target="item.target || '_self'"
              @click.prevent="handleItemClick(item)"
              class="megamenu-trigger"
@@ -213,7 +213,7 @@
                    class="megamenu-column">
                 <!-- Column header (Level 2) -->
                 <a v-if="child.uniqueId || child.url"
-                   :href="getItemUrl(child)"
+                   :href="getItemUrl(child)" :aria-current="ariaCurrent(child)"
                    :target="child.target || '_self'"
                    @click.prevent="handleItemClick(child)"
                    class="megamenu-column-header">
@@ -226,7 +226,7 @@
                 <!-- Level 3 items -->
                 <ul v-if="child.children && child.children.length > 0" class="megamenu-list">
                   <li v-for="grandchild in child.children" :key="getItemKey(grandchild)">
-                    <a :href="getItemUrl(grandchild)"
+                    <a :href="getItemUrl(grandchild)" :aria-current="ariaCurrent(grandchild)"
                        :target="grandchild.target || '_self'"
                        @click.prevent="handleItemClick(grandchild)"
                        class="megamenu-list-item"
@@ -237,7 +237,7 @@
                     <!-- Level 4 items (nested under level 3) -->
                     <ul v-if="grandchild.children && grandchild.children.length > 0" class="megamenu-sublist">
                       <li v-for="greatGrandchild in grandchild.children" :key="getItemKey(greatGrandchild)">
-                        <a :href="getItemUrl(greatGrandchild)"
+                        <a :href="getItemUrl(greatGrandchild)" :aria-current="ariaCurrent(greatGrandchild)"
                            :target="greatGrandchild.target || '_self'"
                            @click.prevent="handleItemClick(greatGrandchild)"
                            class="megamenu-sublist-item">
@@ -254,7 +254,7 @@
 
         <!-- Top level without children -->
         <a v-else
-           :href="getItemUrl(item)"
+           :href="getItemUrl(item)" :aria-current="ariaCurrent(item)"
            :target="item.target || '_self'"
            @click.prevent="handleItemClick(item)"
            class="nav-link">
@@ -272,8 +272,16 @@ import ChevronDown from 'vue-material-design-icons/ChevronDown.vue';
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue';
 import Menu from 'vue-material-design-icons/Menu.vue';
 
+/** Sets `name` on the button of an action menu item (NcActionButton renders it inside an <li>). */
+const onButton = (name) => (el, { value }) => {
+  const button = el.querySelector('button');
+  if (value === undefined) button?.removeAttribute(name);
+  else button?.setAttribute(name, value);
+};
+
 export default {
   name: 'Navigation',
+  directives: { current: onButton('aria-current'), expanded: onButton('aria-expanded') },
   components: {
     NcActions,
     NcActionButton,
@@ -294,6 +302,10 @@ export default {
     isPublic: {
       type: Boolean,
       default: false
+    },
+    currentPageId: {
+      type: String,
+      default: null
     }
   },
   emits: ['navigate'],
@@ -333,6 +345,9 @@ export default {
       const textarea = document.createElement('textarea');
       textarea.innerHTML = text;
       return textarea.value;
+    },
+    ariaCurrent(item) {
+      return item.uniqueId && item.uniqueId === this.currentPageId ? 'page' : undefined;
     },
     getItemUrl(item) {
       if (item.url) {
@@ -493,17 +508,7 @@ export default {
 }
 
 .mobile-nav-level-3 :deep(.action-button__longtext-wrapper) {
-  /* NcActionButton only adds .action-button__longtext to labels it considers
-     long; the wrapper around it is always there. Targeting the inner class
-     therefore matched nothing for most items and the whole level style --
-     indent, size, colour -- silently did not apply. Measured on dev: computed
-     padding-left 0px and font-size 15px instead of 13px.
-
-     white-space is set because the wrapper defaults to nowrap: a long title
-     was then clipped by the menu instead of wrapping. Wrapping is safe here --
-     padding-left on this block indents every line, not just the first (checked:
-     both lines start at the same x) -- and it beats an ellipsis, because
-     NcActionButton leaves title="" so a cut-off name would be unreadable. */
+  /* As .mobile-nav-level-2; measured font-size 15px instead of 13px. */
   padding-left: 56px !important;
   white-space: normal !important;
   font-size: 13px !important;
@@ -512,17 +517,7 @@ export default {
 }
 
 .mobile-nav-level-4 :deep(.action-button__longtext-wrapper) {
-  /* NcActionButton only adds .action-button__longtext to labels it considers
-     long; the wrapper around it is always there. Targeting the inner class
-     therefore matched nothing for most items and the whole level style --
-     indent, size, colour -- silently did not apply. Measured on dev: computed
-     padding-left 0px and font-size 15px instead of 12px.
-
-     white-space is set because the wrapper defaults to nowrap: a long title
-     was then clipped by the menu instead of wrapping. Wrapping is safe here --
-     padding-left on this block indents every line, not just the first (checked:
-     both lines start at the same x) -- and it beats an ellipsis, because
-     NcActionButton leaves title="" so a cut-off name would be unreadable. */
+  /* As .mobile-nav-level-2; measured font-size 15px instead of 12px. */
   padding-left: 80px !important;
   white-space: normal !important;
   font-size: 12px !important;

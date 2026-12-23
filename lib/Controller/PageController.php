@@ -5,6 +5,7 @@ namespace OCA\IntraVox\Controller;
 
 use OCA\IntraVox\Service\Read\PageReadService;
 use OCA\IntraVox\Service\PublicShareService;
+use OCA\IntraVox\Service\Site\SiteService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -63,6 +64,11 @@ class PageController extends Controller {
                 && $this->appManager->isInstalled('metavox')
                 && $this->appManager->isEnabledForUser('metavox', $user)
         );
+
+        // The site header the site command set; null until it has run, and for a
+        // public share visitor, whose page keeps its own header.
+        $header = $user === null ? '' : $this->config->getAppValue('intravox', SiteService::HEADER_KEY, '');
+        $this->initialState->provideInitialState('siteHeader', json_decode($header, true));
     }
 
     /**

@@ -55,6 +55,7 @@
 					:items="navigation.items"
 					:type="navigation.type"
 					:is-public="true"
+					:current-page-id="currentPageUniqueId"
 					@navigate="handleNavigation" />
 			</div>
 

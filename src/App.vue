@@ -8,8 +8,14 @@
          full-screen, self-contained state with no page to act on. -->
     <div v-if="!showLanguageFallback" class="intravox-topbar" ref="topbar">
 
+    <!-- Site header and menu, around the page title and actions -->
+    <SiteHeader :items="navigation.items"
+                :type="navigation.type"
+                :current-page-id="currentPage?.uniqueId"
+                @navigate="navigateToItem">
+
     <!-- Header with page title and actions -->
-    <header class="intravox-header">
+    <div class="intravox-header">
       <div class="header-left">
         <h1 v-if="!isEditMode">{{ currentPage?.title || 'IntraVox' }}</h1>
         <input
@@ -138,14 +144,9 @@
           </NcButton>
         </template>
       </div>
-    </header>
-
-    <!-- Navigation -->
-    <div class="intravox-nav-bar">
-      <Navigation :items="navigation.items"
-                  :type="navigation.type"
-                  @navigate="navigateToItem" />
     </div>
+
+    </SiteHeader>
 
     </div><!-- /.intravox-topbar -->
 
@@ -393,7 +394,7 @@ import Information from 'vue-material-design-icons/Information.vue';
 import FileTree from 'vue-material-design-icons/FileTree.vue';
 import { defineAsyncComponent } from 'vue';
 import PageViewer from './components/PageViewer.vue';
-import Navigation from './components/Navigation.vue';
+import SiteHeader from './components/SiteHeader.vue';
 import Footer from './components/Footer.vue';
 import PageActionsMenu from './components/PageActionsMenu.vue';
 import Breadcrumb from './components/Breadcrumb.vue';
@@ -452,7 +453,7 @@ export default {
     PageTreeModal,
     RenamePageModal,
     NewPageModal,
-    Navigation,
+    SiteHeader,
     NavigationEditor,
     Footer,
     PageActionsMenu,
@@ -2375,19 +2376,6 @@ export default {
   box-sizing: border-box;
 }
 
-/* Navigation Bar */
-.intravox-nav-bar {
-  background: var(--color-main-background);
-  border-bottom: 1px solid var(--color-border);
-  min-height: 50px;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  box-sizing: border-box;
-  position: relative;
-  overflow: visible;
-}
-
 /* App Content Wrapper - contains main content and sidebar */
 .app-content-wrapper {
   display: flex;
@@ -2704,11 +2692,6 @@ export default {
 
   .intravox-header h1 {
     font-size: 18px;
-  }
-
-  .intravox-nav-bar {
-    width: 100%;
-    box-sizing: border-box;
   }
 
   .intravox-content {

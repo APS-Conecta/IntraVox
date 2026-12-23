@@ -6,7 +6,9 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Site;
 
+use OCA\IntraVox\AppInfo\Application;
 use OCA\IntraVox\Service\Folder\FolderContext;
+use OCP\IConfig;
 
 /**
  * The site command's engine (spec IntraVox#34, «The site command»): what
@@ -20,12 +22,16 @@ use OCA\IntraVox\Service\Folder\FolderContext;
  */
 final class SiteService {
 
+    /** The app config key of the site header: the establishment's name and line, as JSON. */
+    public const HEADER_KEY = 'site_header';
+
     public function __construct(
         private FolderContext $folders,
         private InicioPage $page,
         private TeamSite $teams,
         private FixedPages $fixedPages,
         private InicioHome $home,
+        private IConfig $config,
     ) {
     }
 
@@ -42,6 +48,20 @@ final class SiteService {
         $this->teams->apply($root, $facts['teams']);
         // After the teams: the menu reads Avisos, Equipos, then the fixed pages.
         $this->fixedPages->apply($root, $facts['teams'], $facts['directory']);
+        $this->writeHeader($facts['establishment']);
+    }
+
+    /** The site header every page shows (spec IntraVox#34, «Site header»), written only when it changes. */
+    private function writeHeader(array $establishment): void {
+        $header = json_encode(['name' => $establishment['name'], 'line' => $this->line($establishment)], JSON_UNESCAPED_UNICODE);
+        if ($this->config->getAppValue(Application::APP_ID, self::HEADER_KEY, '') !== $header) {
+            $this->config->setAppValue(Application::APP_ID, self::HEADER_KEY, $header);
+        }
+    }
+
+    /** «comuna · servicio de salud». */
+    private function line(array $establishment): string {
+        return $establishment['comuna'] . ' · ' . $establishment['servicio'];
     }
 
     /**
@@ -97,7 +117,7 @@ final class SiteService {
                 'columns' => 1,
                 'widgets' => [
                     ['type' => 'heading', 'column' => 1, 'order' => 1, 'level' => 2, 'content' => $establishment['name']],
-                    ['type' => 'text', 'column' => 1, 'order' => 2, 'content' => $establishment['comuna'] . ' · ' . $establishment['servicio']],
+                    ['type' => 'text', 'column' => 1, 'order' => 2, 'content' => $this->line($establishment)],
                 ],
             ]]],
         ];

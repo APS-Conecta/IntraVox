@@ -384,7 +384,7 @@ class SiteServiceTest extends TestCase {
         });
         $this->inicio = new InicioPage($config, $appConfig, $groups, $this->notifications(), $media, $folders, $versions, $this->pageIndex(), $this->fakeCacheInvalidator($cache));
 
-        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), $config), new FixedPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), $config), new FixedPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)), $config);
     }
 
     /** A page index that holds $indexRows and records each indexPage() call. */
@@ -834,6 +834,32 @@ class SiteServiceTest extends TestCase {
         $this->assertSame('{"edited":true}', $this->contents[self::NORTE_PAGE], 'the edited page was overwritten');
         $this->assertSame(1, $this->newFiles[self::NORTE_PAGE] ?? 0, 'the page was written again');
         $this->assertSame($saves, $this->navigationSaves, 'the second run saved the navigation');
+    }
+
+    /** The site header is the establishment's name and its «comuna · servicio» line, written again only when they change. */
+    public function testTheSiteHeaderHoldsTheNameAndLineAndFollowsAChangedName(): void {
+        $service = $this->service(self::LOOSE_HOME);
+        $service->apply($this->writeFacts(self::FACTS));
+        $renamed = self::FACTS;
+        $renamed['establishment']['name'] = 'CESFAM Norte';
+        $service->apply($this->writeFacts($renamed));
+        $service->apply($this->src . '/facts.json');
+
+        $line = 'Iquique · Servicio de Salud Tarapacá';
+        $this->assertSame([
+            ['site_header', json_encode(['name' => 'SUR Chanavayita', 'line' => $line], JSON_UNESCAPED_UNICODE)],
+            ['site_header', json_encode(['name' => 'CESFAM Norte', 'line' => $line], JSON_UNESCAPED_UNICODE)],
+        ], array_values(array_filter($this->configWrites, fn (array $write): bool => $write[0] === 'site_header')));
+    }
+
+    /** The site header replaces the per-page header banner: no page the command writes carries one. */
+    public function testNoPageTheCommandWritesHasAHeaderRow(): void {
+        $this->service(self::LOOSE_HOME)->apply($this->writeFacts(self::FACTS));
+
+        $this->assertArrayHasKey(self::NORTE_PAGE, $this->contents);
+        foreach ($this->contents as $path => $content) {
+            $this->assertStringNotContainsString('"headerRow"', $content, $path);
+        }
     }
 
     public function testASecondRunWithTheSameFactsWritesNothing(): void {
