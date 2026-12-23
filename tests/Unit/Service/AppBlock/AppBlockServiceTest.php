@@ -16,6 +16,10 @@ use OCP\Dashboard\Model\WidgetItem;
 use OCP\Dashboard\Model\WidgetItems;
 use PHPUnit\Framework\TestCase;
 
+/** A widget with both item APIs, which the browser seam cannot tell apart by what it shows. */
+interface BothItemApis extends IAPIWidget, IAPIWidgetV2 {
+}
+
 /**
  * Which dashboard widgets an app block reads (spec IntraVox#34 «App block»).
  *
@@ -25,10 +29,6 @@ use PHPUnit\Framework\TestCase;
  * it has both — and anything else, an id registered nowhere or a widget with
  * neither item API, answers null, which is the block hiding.
  */
-/** A widget with both item APIs, which the browser seam cannot tell apart by what it shows. */
-interface BothItemApis extends IAPIWidget, IAPIWidgetV2 {
-}
-
 class AppBlockServiceTest extends TestCase {
 
 	private IManager $manager;
