@@ -8,6 +8,9 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Added
 
+- One site header on every page of the signed-in app: the establishment's name, its «comuna ·
+  servicio de salud» line and the menu, set by `occ intravox:site`. The menu marks the current
+  page for screen readers (APS-Conecta/IntraVox#44).
 - `occ intravox:site` writes «Protocolos y normativa», «Directorio» and «Ayuda», each with its
   menu entry, once. The facts carry `directory`: the category groups the Directorio's «Categoría»
   filter offers and the service-account group it leaves out (APS-Conecta/IntraVox#41).
@@ -53,6 +56,7 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- The News widget's «Source» line in an empty block meets the AA contrast ratio (APS-Conecta/IntraVox#44).
 - An establishment aviso made from the «Aviso» template notifies the staff when it is
   published, not while it is a draft (APS-Conecta/IntraVox#110).
 - A page picked from the menu or the address while the first load runs stays open when that load ends (APS-Conecta/IntraVox#111).
