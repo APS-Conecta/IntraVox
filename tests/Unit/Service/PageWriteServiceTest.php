@@ -677,6 +677,14 @@ class PageWriteServiceTest extends TestCase {
         $this->assertSame(1, $snapshots, 'the retry takes no second version snapshot');
     }
 
+    public function testASaveWithACurrentBaseVersionIsWrittenOnceTheReaderEnds(): void {
+        // Publishing sends a baseVersion; a lock alone is not a save that landed.
+        $written = null;
+        $this->savePageBeingRead(1, $written, sent: ['baseVersion' => 1000]);
+
+        $this->assertSame('New', $written['title'] ?? null);
+    }
+
     public function testASaveOnAPageThatStaysLockedFails(): void {
         $written = null;
         try {
@@ -689,7 +697,7 @@ class PageWriteServiceTest extends TestCase {
     }
 
     /** Saves a page whose JSON refuses its first $refusals writes as locked. */
-    private function savePageBeingRead(int $refusals, ?array &$written, ?int &$snapshots = 0): void {
+    private function savePageBeingRead(int $refusals, ?array &$written, ?int &$snapshots = 0, array $sent = []): void {
         $file = $this->createMock(File::class);
         $file->method('getName')->willReturn('about.json');
         $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
@@ -697,6 +705,8 @@ class PageWriteServiceTest extends TestCase {
         $file->method('getId')->willReturn(42);
         $file->method('isUpdateable')->willReturn(true);
         $file->method('getMTime')->willReturn(1000);
+        $file->method('getStorage')->willReturn($this->storageAtMtime(1000));
+        $file->method('getInternalPath')->willReturn('en/about/about.json');
         $file->method('getContent')->willReturn(json_encode(['uniqueId' => 'page-about', 'title' => 'Old']));
         $file->method('putContent')->willReturnCallback(function (string $json) use (&$refusals, &$written): void {
             if ($refusals-- > 0) {
@@ -721,26 +731,15 @@ class PageWriteServiceTest extends TestCase {
             'pageVersionService' => $version,
         ]);
 
-        $svc->updatePage('page-about', ['title' => 'New']);
+        $svc->updatePage('page-about', ['title' => 'New'] + $sent);
     }
 
     public function testASaveDoesNotOverwriteOneThatLandedWhileItWaited(): void {
         // getMTime() answers from the node's cached FileInfo, so only the filecache
         // shows the other writer's save.
         $writes = [];
-        $cache = new class {
-            public int $mtime = 2000;
-            public function get(string $path): array {
-                return ['mtime' => $this->mtime];
-            }
-        };
-        $storage = new class($cache) {
-            public function __construct(private object $cache) {
-            }
-            public function getCache(): object {
-                return $this->cache;
-            }
-        };
+        $storage = $this->storageAtMtime(2000);
+        $cache = $storage->getCache();
         $file = $this->createMock(File::class);
         $file->method('getName')->willReturn('doc.json');
         $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
@@ -776,6 +775,24 @@ class PageWriteServiceTest extends TestCase {
         } catch (PageConflictException $e) {
             $this->assertSame([], $writes, 'no content is written');
         }
+    }
+
+    /** A storage whose filecache reads getCache()->mtime for any path. */
+    private function storageAtMtime(int $mtime): object {
+        $cache = new class {
+            public int $mtime = 0;
+            public function get(string $path): array {
+                return ['mtime' => $this->mtime];
+            }
+        };
+        $cache->mtime = $mtime;
+        return new class($cache) {
+            public function __construct(private object $cache) {
+            }
+            public function getCache(): object {
+                return $this->cache;
+            }
+        };
     }
 
     public function testReturnCarriesTheNewBaseVersion(): void {
