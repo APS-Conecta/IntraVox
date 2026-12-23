@@ -188,7 +188,7 @@ class PageMaintenanceService {
      * Recurse one language folder, indexing every page JSON found.
      *
      * @param array{scanned:int, indexed:int, languages:array<string,int>} $stats
-     * @param ?array<string,list<array<int,mixed>>> $found when given, nothing is indexed: each
+     * @param ?array<list<array<int,mixed>>> $found when given, nothing is indexed: each
      *        page's indexPage() arguments are collected here by uniqueId
      */
     private function rebuildIndexInFolder(
