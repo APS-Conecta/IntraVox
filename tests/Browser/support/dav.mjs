@@ -1,14 +1,29 @@
 // SPDX-FileCopyrightText: 2026 APS Conecta
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The seam's CalDAV fixtures: signing as an account the way a desktop client signs its
-// requests, and the ICS timestamps and VEVENT text the specs write through DAV.
+// The seam's CalDAV and OCS fixtures: signing as an account the way a desktop client signs
+// its requests, the public share of the intranet, and the ICS timestamps and VEVENT text the
+// specs write through DAV.
+
+import { expect } from '@playwright/test'
+import { ADMIN } from './accounts.mjs'
+import { BASE } from './instance.mjs'
 
 /** Authorization for CalDAV and OCS as $account, the way a desktop client signs its requests. */
 export const basicAuth = (account) => `Basic ${Buffer.from(`${account.uid}:${account.password}`).toString('base64')}`
 
 /** The headers of an OCS API request signed as $account. */
 export const ocsHeaders = (account) => ({ Authorization: basicAuth(account), 'OCS-APIRequest': 'true' })
+
+/** The public link of the Spanish language folder, made through the OCS share API as admin. */
+export async function createLanguageShare(request) {
+	const response = await request.post(`${BASE}/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json`, {
+		headers: ocsHeaders(ADMIN),
+		form: { path: '/IntraVox/es', shareType: 3, permissions: 1 },
+	})
+	expect(response.ok()).toBe(true)
+	return (await response.json()).ocs.data.token
+}
 
 /** A UTC basic-format timestamp (YYYYMMDDTHHMMSSZ). */
 export const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')

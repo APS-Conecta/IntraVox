@@ -26,6 +26,10 @@ import { generateUrl } from '@nextcloud/router';
 import { translate as t } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
 
+// The most one block's request may take before the block gives up and stays hidden
+// (spec IntraVox#34 «App block»).
+const REQUEST_LIMIT_MS = 10000;
+
 export default {
   name: 'AppBlockWidget',
   props: {
@@ -65,7 +69,7 @@ export default {
       try {
         const response = await axios.get(
           generateUrl(`/apps/intravox/api/app-block/${encodeURIComponent(this.widget.widgetId)}`),
-          { params: { count: this.widget.count } },
+          { params: { count: this.widget.count }, timeout: REQUEST_LIMIT_MS },
         );
         const { items = [], emptyText = '', title = '', url = '' } = response.data;
         Object.assign(this, { items, emptyText, title, url });

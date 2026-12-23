@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\AppBlock;
 
+use OCP\Dashboard\IAPIWidget;
 use OCP\Dashboard\IAPIWidgetV2;
 use OCP\Dashboard\IManager;
 use OCP\Dashboard\Model\WidgetItem;
@@ -15,8 +16,8 @@ use OCP\Dashboard\Model\WidgetItem;
 /**
  * An app block's content (spec IntraVox#34 «App block»): what an installed app's
  * dashboard widget shows one viewer, read through core's widget manager — which
- * lives in core, so it answers with the Dashboard app off. V2 widgets only
- * here; V1 widgets are IntraVox#48.
+ * lives in core, so it answers with the Dashboard app off. The V2 item API
+ * when the widget has it, the V1 one otherwise.
  */
 class AppBlockService {
 
@@ -29,25 +30,34 @@ class AppBlockService {
 	 * @param string $userId the viewer the items are for
 	 * @param string $widgetId the dashboard widget's id (OCP\Dashboard\IWidget::getId())
 	 * @param int $count the most items the block shows
-	 * @return array{items: list<array<string, string>>, emptyText: string, title: string, url: string}|null the widget's items, empty text, title and URL for the viewer; null when the widget is registered nowhere, unavailable to the viewer or without the V2 item API — which is the block hiding
+	 * @return array{items: list<array<string, string>>, emptyText: string, title: string, url: string}|null the widget's items, empty text, title and URL for the viewer; null when the widget is registered nowhere, unavailable to the viewer or without an item API — which is the block hiding; a V1 widget's empty text is empty, its API has none
 	 */
 	public function getBlock(string $userId, string $widgetId, int $count): ?array {
 		foreach ($this->dashboardManager->getWidgets() as $widget) {
-			if (!$widget instanceof IAPIWidgetV2 || $widget->getId() !== $widgetId) {
+			if ($widget->getId() !== $widgetId) {
 				continue;
 			}
 			// The manager has already dropped every widget its owning app
 			// disabled for this user and every conditional one that is off
 			// (OC\Dashboard\Manager::loadLazyPanels), so whatever it returns
 			// is available to the viewer.
-			$answer = $widget->getItemsV2($userId, null, $count);
+			if ($widget instanceof IAPIWidgetV2) {
+				$answer = $widget->getItemsV2($userId, null, $count);
+				$items = $answer->getItems();
+				$emptyText = $answer->getEmptyContentMessage();
+			} elseif ($widget instanceof IAPIWidget) {
+				$items = $widget->getItems($userId, null, $count);
+				$emptyText = '';
+			} else {
+				return null;
+			}
 			return [
 				// Cut here too: a widget may answer more than it was asked for.
 				'items' => array_map(
 					static fn (WidgetItem $item): array => $item->jsonSerialize(),
-					array_slice($answer->getItems(), 0, $count),
+					array_slice($items, 0, $count),
 				),
-				'emptyText' => $answer->getEmptyContentMessage(),
+				'emptyText' => $emptyText,
 				'title' => $widget->getTitle(),
 				'url' => $widget->getUrl() ?? '',
 			];
