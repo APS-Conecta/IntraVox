@@ -24,6 +24,9 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- Creating a page no longer fails as «is locked» when somebody is loading the intranet at
+  that moment; saving, publishing or deleting one retries for up to 4.5 seconds while such a
+  load holds it (APS-Conecta/IntraVox#94).
 - A calendar block with the Primary background draws its event times and locations at full
   opacity, so they meet WCAG 2.1 AA (APS-Conecta/IntraVox#69).
 

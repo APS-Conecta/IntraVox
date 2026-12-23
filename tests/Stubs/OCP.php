@@ -175,6 +175,10 @@ interface Folder extends Node {
 
 class NotFoundException extends \Exception {}
 
+namespace OCP\Lock;
+
+class LockedException extends \Exception {}
+
 namespace OCP\App;
 
 interface IAppManager {

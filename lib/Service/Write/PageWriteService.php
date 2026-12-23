@@ -148,7 +148,7 @@ class PageWriteService {
         // CacheCleanupListener once the trashbin is emptied.
 
         // Delete the entire folder (includes .json, images/, files/)
-        $result['folder']->delete();
+        PageFiles::retry(fn() => $result['folder']->delete());
 
         // Clear caches
         $this->cacheInvalidator->invalidate();
@@ -304,9 +304,11 @@ class PageWriteService {
             // GroupFolders 20.1.7+ has reliable versioning support
             $this->pageVersionService->createBeforeUpdate($file);
 
-            // Update the file
-            $file->putContent(json_encode($validatedData, JSON_PRETTY_PRINT));
-
+            PageFiles::retry(fn() => $file->putContent(json_encode($validatedData, JSON_PRETTY_PRINT)), fn() => // a save that landed during the wait is not overwritten
+                isset($currentMtime) && ($file->getStorage()->getCache()->get($file->getInternalPath())['mtime'] ?? 0) > $currentMtime
+                    ? throw new PageConflictException('stale write: the file changed while the save waited for its lock') : null);
+        } catch (PageConflictException $e) {
+            throw $e;
         } catch (\Exception $e) {
             // TRANSLATORS: %s is the technical reason reported by the server
             throw new \InvalidArgumentException($this->l10n->t('Failed to save the page: %s', [$e->getMessage()]));
@@ -401,8 +403,7 @@ class PageWriteService {
 
         // Special handling for home page (always at root)
         if ($pageId === 'home') {
-            $file = $targetFolder->newFile('home.json');
-            $file->putContent(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            $file = PageFiles::create($targetFolder, 'home.json', $data);
 
             // Create _media folder for home if it doesn't exist
             try {
@@ -425,8 +426,7 @@ class PageWriteService {
 
             // Create {pageId}.json inside the folder
             try {
-                $file = $pageFolder->newFile($pageId . '.json');
-                $file->putContent(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                $file = PageFiles::create($pageFolder, $pageId . '.json', $data);
             } catch (\Exception $e) {
                 // TRANSLATORS: %s is the technical reason reported by the server
                 throw new \InvalidArgumentException($this->l10n->t('Failed to create the page file: %s', [$e->getMessage()]));
