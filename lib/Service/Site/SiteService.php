@@ -7,26 +7,21 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service\Site;
 
 use OCA\IntraVox\Service\Folder\FolderContext;
-use OCP\Files\File;
-use OCP\IConfig;
 
 /**
  * The site command's engine (spec IntraVox#34, «The site command»): what
  * gestion-aio's welcome step used to write by hand into the storage root,
  * written by the app that owns the pages. It reads the whole facts shape,
- * writes «Inicio» into its own page folder, hands the homepage to InicioHome
- * and the teams to TeamSite; ticket #42 reads «inicio_fingerprint» to tell an
- * untouched «Inicio» from an edited one. A run with the same facts writes
- * nothing. The command runs under an occ user whose language is the content
+ * builds «Inicio» for InicioPage to write into its own page folder, hands the
+ * homepage to InicioHome and the teams to TeamSite. A run with the same facts
+ * writes nothing. The command runs under an occ user whose language is the content
  * language (es, suite ADR-0014), so the page lands in that language folder.
  */
 final class SiteService {
 
-    private const INICIO_ID = 'page-inicio';
-
     public function __construct(
         private FolderContext $folders,
-        private IConfig $config,
+        private InicioPage $page,
         private TeamSite $teams,
         private InicioHome $home,
     ) {
@@ -40,14 +35,8 @@ final class SiteService {
         $root = $this->folders->languageFolder();
         $inicio = $root->nodeExists('inicio') ? $root->get('inicio') : $root->newFolder('inicio');
         $json = json_encode($this->inicioPage($facts['establishment']), JSON_UNESCAPED_UNICODE);
-        $existing = $inicio->nodeExists('inicio.json') ? $inicio->get('inicio.json') : null;
-        if (!$existing instanceof File) {
-            $inicio->newFile('inicio.json', $json);
-        } elseif ($existing->getContent() !== $json) {
-            $existing->putContent($json);
-        }
-        $this->record('inicio_fingerprint', $json);
-        $this->home->apply($root, self::INICIO_ID);
+        $this->page->write($inicio, $json, $root);
+        $this->home->apply($root, InicioPage::ID);
         $this->teams->apply($root, $facts['teams']);
     }
 
@@ -92,7 +81,7 @@ final class SiteService {
      */
     private function inicioPage(array $establishment): array {
         return [
-            'uniqueId' => self::INICIO_ID,
+            'uniqueId' => InicioPage::ID,
             'title' => 'Inicio',
             'layout' => ['rows' => [[
                 'columns' => 1,
@@ -102,13 +91,6 @@ final class SiteService {
                 ],
             ]]],
         ];
-    }
-
-    private function record(string $key, string $content): void {
-        $hash = hash('sha256', $content);
-        if ($this->config->getAppValue('intravox', $key) !== $hash) {
-            $this->config->setAppValue('intravox', $key, $hash);
-        }
     }
 
     private function needArray(array $data, string $key, string $name): array {

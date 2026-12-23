@@ -8,6 +8,13 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Added
 
+- The widget picker offers «Bloque de aplicación»: an editor picks a registered dashboard widget by its title and sets the block’s title and item count;
+  a widget without an item API is listed and its block renders nothing (APS-Conecta/IntraVox#49).
+- The widget picker’s cards are buttons, so a keyboard reaches them (APS-Conecta/IntraVox#49).
+- `occ intravox:site` replaces «Inicio» only while it still is what the command last wrote; an
+  edited «Inicio» is kept, and each administrator is notified «Hay un nuevo Inicio disponible»
+  once per new version (APS-Conecta/IntraVox#42). On the first run, a loose `home.json` an editor
+  changed is kept as «Inicio» in the same way (APS-Conecta/IntraVox#42).
 - A page created under «Avisos/Establecimiento» notifies every account that can read the
   storage root, except its author, with the aviso's title, linking to it; avisos elsewhere
   and edits notify nobody (APS-Conecta/IntraVox#84).

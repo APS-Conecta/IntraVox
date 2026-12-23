@@ -9,8 +9,8 @@
 // account through the notifications OCS API.
 
 import { test, expect } from '@playwright/test'
-import { ADMIN, accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
-import { ocsHeaders } from './support/dav.mjs'
+import { ADMIN, accounts, ensureSampleAccounts, sessionHeaders } from './support/accounts.mjs'
+import { notificationsOf } from './support/dav.mjs'
 import { importSeed } from './support/instance.mjs'
 
 test.beforeAll(() => {
@@ -22,16 +22,9 @@ test.beforeAll(() => {
 const ESTABLECIMIENTO = 'es/Avisos/Establecimiento'
 const SECTOR_NORTE = 'es/Avisos/Sector Norte'
 const PAGES_API = '/index.php/apps/intravox/api/pages'
-const NOTIFICATIONS_API = '/ocs/v2.php/apps/notifications/api/v2/notifications?format=json'
 
 /** A title unique to this run, so a notification found is this test's. */
 const runTitle = (label) => `${label} ${Date.now()}`
-
-/** Logs $account in, then answers the headers the app's API takes from that session: the page's request token. */
-async function sessionHeaders(page, account) {
-	await login(page, account, '/index.php/apps/intravox')
-	return { requesttoken: await page.evaluate(() => document.head.dataset.requesttoken) }
-}
 
 /** The ids of the pages a test created, deleted afterwards so the avisos other specs list stay as their seeds hold them. */
 const created = []
@@ -60,13 +53,6 @@ async function createAviso(page, headers, title, parentPath) {
 	const aviso = await response.json()
 	created.push(aviso.id)
 	return aviso
-}
-
-/** The notifications $account holds, read through the OCS API once the request that causes them has answered. */
-async function notificationsOf(request, account) {
-	const response = await request.get(NOTIFICATIONS_API, { headers: ocsHeaders(account) })
-	expect(response.status()).toBe(200)
-	return (await response.json()).ocs.data
 }
 
 const titled = (notifications, title) => notifications.filter((n) => n.subject.includes(title))
