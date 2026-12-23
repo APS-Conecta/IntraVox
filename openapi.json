@@ -502,7 +502,7 @@
         "tags": [
           "App Block"
         ],
-        "description": "Answers the items of one installed app's dashboard widget for the current user, read through core's dashboard widget manager, so it works with the Dashboard app disabled. V2 item API widgets only; an unregistered or unavailable widget id answers an empty list, which hides the block.",
+        "description": "Answers the items of one installed app's dashboard widget for the current user, read through core's dashboard widget manager, so it works with the Dashboard app disabled. V2 item API widgets only. A widget that serves the viewer answers `items`, `emptyText`, `title` and `url`, with `url` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
         "parameters": [
           {
             "name": "widgetId",
@@ -527,7 +527,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The widget's items for the viewer; empty when nothing serves this viewer.",
+            "description": "A widget that serves the viewer answers `items`, `emptyText`, `title` and `url`, with `url` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
             "content": {
               "application/json": {
                 "schema": {
@@ -536,6 +536,15 @@
                     "items"
                   ],
                   "properties": {
+                    "emptyText": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
                     "items": {
                       "type": "array",
                       "maxItems": 20,
