@@ -1,0 +1,6 @@
+{
+  "type": "dropdown",
+  "items": [
+    {"id": "nav_inicio", "title": "Inicio", "uniqueId": "page-aps-00000001-0000-4000-8000-000000000001", "url": null, "target": null, "children": []}
+  ]
+}

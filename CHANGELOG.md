@@ -15,6 +15,9 @@ IntraVox is a Nextcloud intranet page builder.
   or Unidades) for each declared team except the private unidades Dirección, Subdirección and
   Recursos Humanos; an existing Team page and every other menu entry stay as they are
   (APS-Conecta/IntraVox#38).
+- The first run of `occ intravox:site` makes «Inicio» the homepage and removes the loose
+  `home.json` at the language root, keeps its content as the first baseline and points its
+  menu entries at «Inicio»; a homepage chosen afterwards is kept (APS-Conecta/IntraVox#95).
 - A page can hold an app block («Bloque de aplicación»), a widget of type `app` whose
   config is an installed app's dashboard widget id, a title and an item count (default 3):
   the block shows that widget's items for the viewer through core's dashboard widget

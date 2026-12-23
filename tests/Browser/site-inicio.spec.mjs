@@ -6,8 +6,8 @@
 // at the language root), and the command writes «Inicio» from the sample establishment
 // facts into its own page folder — the page opens at its uniqueId, the address the app
 // lands on, with the title, the establishment's name and the «comuna · servicio de
-// salud» line. The homepage pointer and the loose file's removal are the ticket's second
-// slice. The command runs as the admin, whose language the beforeAll sets to Spanish —
+// salud» line. The home URL opens that page and the menu's «Inicio» entry, which the seed
+// points at the loose file, opens it too. The command runs as the admin, whose language the beforeAll sets to Spanish —
 // the content language the pages land in. Invalid facts are the committed
 // facts-missing-servicio seed: the command refuses them naming the field.
 
@@ -27,12 +27,24 @@ test.beforeAll(() => {
 	occ(['intravox:site', FACTS])
 })
 
-test('the command\'s «Inicio» opens from its own folder with the establishment\'s name and line', async ({ page }) => {
-	await login(page, accounts.staff, '/apps/intravox/#page-inicio')
+/** The command's page, told from the loose file's by the level of the establishment's heading. */
+async function expectNewInicio(page) {
 	await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
 	await expect(page.getByRole('heading', { level: 2, name: 'SUR Chanavayita' })).toBeVisible()
 	await expect(page.getByText('Iquique · Servicio de Salud Tarapacá')).toBeVisible()
+}
+
+test('the home URL opens the command\'s «Inicio» with the establishment\'s name and line', async ({ page }) => {
+	await login(page, accounts.staff, '/apps/intravox/')
+	await expectNewInicio(page)
 	await expectWcag21Aa(page)
+})
+
+test('the menu\'s «Inicio» entry opens the command\'s page', async ({ page }) => {
+	await login(page, accounts.staff, '/apps/intravox/#page-equipo-12')
+	await expect(page.getByRole('heading', { level: 1, name: 'Sector Norte' })).toBeVisible()
+	await page.locator('a.nav-link', { hasText: 'Inicio' }).click()
+	await expectNewInicio(page)
 })
 
 test('invalid facts exit non-zero naming the field', async () => {
