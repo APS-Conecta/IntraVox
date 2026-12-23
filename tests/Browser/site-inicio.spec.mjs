@@ -41,9 +41,10 @@ test('the home URL opens the command\'s «Inicio» with the establishment\'s nam
 })
 
 test('the menu\'s «Inicio» entry opens the command\'s page', async ({ page }) => {
-	await login(page, accounts.staff, '/apps/intravox/#page-inicio')
+	await login(page, accounts.staff, '/apps/intravox/#page-equipo-12')
+	await expect(page.getByRole('heading', { level: 1, name: 'Sector Norte' })).toBeVisible()
+	await page.locator('a.nav-link', { hasText: 'Inicio' }).click()
 	await expectNewInicio(page)
-	await expect(page.locator('a.nav-link', { hasText: 'Inicio' })).toHaveAttribute('href', '#page-inicio')
 })
 
 test('invalid facts exit non-zero naming the field', async () => {

@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Site;
 
+use OCA\IntraVox\Service\Cache\PageCacheInvalidator;
 use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\HomepageService;
@@ -29,6 +30,7 @@ final class InicioHome {
         private NavigationService $navigation,
         private FolderContext $folders,
         private IConfig $config,
+        private PageCacheInvalidator $cacheInvalidator,
     ) {
     }
 
@@ -47,12 +49,13 @@ final class InicioHome {
             return;
         }
         $content = $loose->getContent();
-        $this->config->setAppValue('intravox', 'inicio_baseline', hash('sha256', $content));
+        $this->config->setAppValue('intravox', 'inicio_baseline', $content);
         $looseId = json_decode($content, true)['uniqueId'] ?? null;
         if (is_string($looseId)) {
             $this->repointMenu($looseId, $inicioId);
         }
         PageFiles::retry(fn () => $loose->delete());
+        $this->cacheInvalidator->invalidate();
     }
 
     /** Points every menu entry of the page $from at the page $to. */

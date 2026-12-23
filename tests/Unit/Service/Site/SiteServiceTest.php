@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service\Site;
 
+use OCA\IntraVox\Service\Cache\PageCacheService;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\HomepageService;
 use OCA\IntraVox\Service\Locator\PageLocator;
@@ -64,7 +65,7 @@ class SiteServiceTest extends TestCase {
     private const LOOSE_PATH = '/IntraVox/es/home.json';
 
     private string $src;
-    /** @var array<int,string> page writes and deletes in order, as «verb path» */
+    /** @var array<int,string> page writes and deletes, the baseline write and cache invalidations, in order */
     private array $events = [];
     /** @var array<int,array{string,?string}> setHomepageUniqueId() calls, as [uniqueId, language] */
     private array $pointerWrites = [];
@@ -207,6 +208,9 @@ class SiteServiceTest extends TestCase {
         $config->method('setAppValue')->willReturnCallback(function (string $app, string $key, string $value): void {
             $this->configWrites[] = [$key, $value];
             $this->configValues[$key] = $value;
+            if ($key === 'inicio_baseline') {
+                $this->events[] = 'baseline';
+            }
         });
 
         $folders = $this->fakeFolderContext(intraVox: $base, userLanguage: 'es', primaryLanguage: 'es', languageFolder: $es);
@@ -232,8 +236,12 @@ class SiteServiceTest extends TestCase {
             $this->fakeCacheInvalidator(),
             $this->englishL10n()
         );
+        $cache = $this->createMock(PageCacheService::class);
+        $cache->method('clearRequest')->willReturnCallback(function (): void {
+            $this->events[] = 'invalidate';
+        });
 
-        return new SiteService($folders, $config, new TeamSite($navigation), new InicioHome($resolver, $pointer, $navigation, $folders, $config));
+        return new SiteService($folders, $config, new TeamSite($navigation), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
     }
 
     public function testTheFirstRunWritesInicioIntoItsOwnFolder(): void {
@@ -266,11 +274,11 @@ class SiteServiceTest extends TestCase {
         $this->assertArrayNotHasKey(self::LOOSE_PATH, $this->nodes, 'the loose Inicio was not removed');
         $this->assertArrayHasKey('/IntraVox/es/footer.json', $this->nodes, 'another file at the language root was removed');
         $this->assertSame(
-            ['create /IntraVox/es/inicio/inicio.json', 'delete ' . self::LOOSE_PATH],
+            ['create /IntraVox/es/inicio/inicio.json', 'baseline', 'delete ' . self::LOOSE_PATH, 'invalidate'],
             array_values(array_filter($this->events, fn (string $event): bool => !str_contains($event, 'page-equipo'))),
-            'the loose Inicio was not removed after the new page was written'
+            'not: new page, then baseline, then removal of the loose Inicio'
         );
-        $this->assertContains(['inicio_baseline', hash('sha256', self::LOOSE_HOME)], $this->configWrites, 'the loose content is not the first baseline');
+        $this->assertContains(['inicio_baseline', self::LOOSE_HOME], $this->configWrites, 'the loose content is not the first baseline');
         $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the homepage is not «Inicio»');
         $this->assertSame(1, $this->navigationSaves, 'a menu with no entry of the loose file was saved for it');
     }
@@ -304,6 +312,16 @@ class SiteServiceTest extends TestCase {
         $service->apply($this->writeFacts(self::FACTS));
 
         $this->assertArrayNotHasKey(self::LOOSE_PATH, $this->nodes);
+    }
+
+    public function testRemovingTheLooseInicioInvalidatesThePageCaches(): void {
+        $service = $this->service(self::LOOSE_HOME);
+        $this->pointer = 'page-inicio';
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $delete = array_search('delete ' . self::LOOSE_PATH, $this->events, true);
+        $this->assertContains('invalidate', array_slice($this->events, $delete + 1), 'the page caches were not invalidated after the removal');
     }
 
     public function testAHomepageChosenAfterTheFirstRunIsKept(): void {
