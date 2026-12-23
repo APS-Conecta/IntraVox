@@ -162,6 +162,7 @@ OC.L10N.register(
     "The list of widgets could not be loaded." : "No se pudo cargar la lista de widgets.",
     "A newer «Inicio» is available. The current one stays in the page's versions." : "Hay un nuevo «Inicio» disponible. El actual queda en las versiones de la página.",
     "Adopt the new «Inicio»" : "Adoptar el nuevo Inicio",
+    "Main menu" : "Menú principal",
     "«Inicio» was replaced" : "Se reemplazó «Inicio»",
     "The new «Inicio» could not be adopted" : "No se pudo adoptar el nuevo «Inicio»"
 },

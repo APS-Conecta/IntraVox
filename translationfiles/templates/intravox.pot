@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IntraVox 3.3.0\n"
 "Report-Msgid-Bugs-To: translations@nextcloud.com\n"
-"POT-Creation-Date: 2026-12-23 10:20+0000\n"
+"POT-Creation-Date: 2026-12-23 16:27+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2628,6 +2628,9 @@ msgstr ""
 #. Name of a photo-gallery layout style (not to be translated literally as
 #. the magazine publication); an editorial, glossy look.
 msgid "Magazine"
+msgstr ""
+
+msgid "Main menu"
 msgstr ""
 
 #. Noun: settings tab

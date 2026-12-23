@@ -31,7 +31,8 @@ test.beforeAll(() => {
 async function expectNewInicio(page) {
 	await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
 	await expect(page.getByRole('heading', { level: 2, name: 'SUR Chanavayita' })).toBeVisible()
-	await expect(page.getByText('Iquique · Servicio de Salud Tarapacá')).toBeVisible()
+	// In the content: the site header shows the same line.
+	await expect(page.locator('#intravox-main-content').getByText('Iquique · Servicio de Salud Tarapacá')).toBeVisible()
 }
 
 test('the home URL opens the command\'s «Inicio» with the establishment\'s name and line', async ({ page }) => {

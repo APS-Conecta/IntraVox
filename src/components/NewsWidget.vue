@@ -289,7 +289,6 @@ export default {
 .news-empty small {
   margin-top: 8px;
   font-size: 12px;
-  opacity: 0.7;
 }
 
 .news-debug {
