@@ -105,6 +105,10 @@ class SiteServiceTest extends TestCase {
     private array $navigationValue = ['items' => []];
     /** @var int saveNavigation() calls */
     private int $navigationSaves = 0;
+    /** @var array<string,array<string,array>> the page index rows, by language and uniqueId */
+    private array $indexRows = [];
+    /** @var array<int,array{string,string,string,string,?int,?int}> indexPage() calls, as [uniqueId, title, language, path, file id, folder id] */
+    private array $indexed = [];
 
     protected function setUp(): void {
         $this->src = sys_get_temp_dir() . '/site-' . bin2hex(random_bytes(4));
@@ -117,6 +121,8 @@ class SiteServiceTest extends TestCase {
         $this->configValues = [];
         $this->navigationValue = ['items' => []];
         $this->navigationSaves = 0;
+        $this->indexRows = [];
+        $this->indexed = [];
         $this->events = [];
         $this->pointerWrites = [];
         $this->pointer = null;
@@ -161,6 +167,7 @@ class SiteServiceTest extends TestCase {
         $file->method('getName')->willReturn(basename($path));
         $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
         $file->method('getPath')->willReturn($path);
+        $file->method('getId')->willReturn(crc32($path));
         $file->method('getContent')->willReturnCallback(fn (): string => $this->contents[$path] ?? '');
         $file->method('putContent')->willReturnCallback(function (string $new) use ($path): void {
             if ($this->lockedWrites-- > 0) {
@@ -190,6 +197,7 @@ class SiteServiceTest extends TestCase {
         $folder->method('getName')->willReturn(basename($path));
         $folder->method('getType')->willReturn(FileInfo::TYPE_FOLDER);
         $folder->method('getPath')->willReturn($path);
+        $folder->method('getId')->willReturn(crc32($path));
         $folder->method('isCreatable')->willReturn(true);
         $folder->method('nodeExists')->willReturnCallback(fn ($n): bool => isset($this->nodes[$path . '/' . $n]));
         $folder->method('get')->willReturnCallback(function ($n) use ($path) {
@@ -280,7 +288,17 @@ class SiteServiceTest extends TestCase {
             $this->mediaCopies[] = [$source->getPath(), $target->getPath()];
         });
 
-        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache)), new TeamMenu($navigation), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+    }
+
+    /** A page index that holds $indexRows and records each indexPage() call. */
+    private function pageIndex(): PageIndexService {
+        $index = $this->createMock(PageIndexService::class);
+        $index->method('getPage')->willReturnCallback(fn (string $uniqueId, string $language): ?array => $this->indexRows[$language][$uniqueId] ?? null);
+        $index->method('indexPage')->willReturnCallback(function (array $page, string $language, string $path, ?int $fileId = null, ?int $folderId = null): void {
+            $this->indexed[] = [$page['uniqueId'], $page['title'], $language, $path, $fileId, $folderId];
+        });
+        return $index;
     }
 
     /** A notification manager that keeps each notification sent as the values set on it. */
@@ -652,6 +670,42 @@ class SiteServiceTest extends TestCase {
         $this->assertNotContains('Sector Norte', $this->titles(), 'the old entry is still listed');
     }
 
+    public function testARenamedTeamIsRenamedInThePageIndex(): void {
+        $this->indexRows['es']['page-equipo-12'] = ['unique_id' => 'page-equipo-12', 'title' => 'Sector Norte'];
+
+        $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
+
+        $this->assertSame([[
+            'page-equipo-12', 'Sector Oriente', 'es', '/IntraVox/es/page-equipo-12',
+            crc32(self::NORTE_PAGE), crc32('/IntraVox/es/page-equipo-12'),
+        ]], $this->indexed);
+    }
+
+    public function testARenameAddsNoPageIndexRow(): void {
+        $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
+
+        $this->assertSame([], $this->indexed);
+    }
+
+    public function testAPageWithEveryValueEditedIsNotWritten(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $page = json_decode($this->contents[self::NORTE_PAGE]);
+        $page->title = 'Nuestro sector';
+        $widgets = &$page->layout->rows[0]->widgets;
+        $widgets[0]->config->folderPath = 'Actas';
+        $widgets[1]->sourcePath = 'Avisos/Actas';
+        $widgets[2]->filters[0]->value = 'Encargado/a';
+        $this->contents[self::NORTE_PAGE] = $edited = json_encode($page);
+        $this->events = [];
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame($edited, $this->contents[self::NORTE_PAGE]);
+        $this->assertArrayNotHasKey(self::NORTE_PAGE, $this->writes);
+        $this->assertNotContains('invalidate', $this->events);
+    }
+
     public function testARenameKeepsWhatAnEditorChangedOnThePage(): void {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
@@ -761,6 +815,32 @@ class SiteServiceTest extends TestCase {
 
         $this->assertSame(
             ['Equipos', 'Sectores', 'Sector Norte', 'Programas', 'Programa Cardiovascular', 'Unidades', 'Antes', 'Bajo el equipo', 'Después', 'En Equipos'],
+            $this->titles()
+        );
+    }
+
+    public function testAnEditorEntryLeftWithoutTeamsStays(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->navigationValue['items'][] = $this->editorEntry('Atajos', [$this->navigationValue['items'][0]['children'][0]['children'][0]]);
+
+        $service->apply($this->writeFacts($this->without(0)));
+
+        $this->assertSame($this->editorEntry('Atajos'), $this->navigationValue['items'][1] ?? null);
+    }
+
+    public function testATeamThatChangesKindLeavesTheEditorsEntriesUnderIt(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        // «Sectores» promoted to the top level, so the menu holds an entry under its team.
+        $sectores = array_shift($this->navigationValue['items'][0]['children']);
+        $sectores['children'][0]['children'] = [$this->editorEntry('Bajo el equipo')];
+        $this->navigationValue['items'][] = $sectores;
+
+        $service->apply($this->writeFacts($this->norteBecomes(['kind' => 'programa'])));
+
+        $this->assertSame(
+            ['Equipos', 'Programas', 'Programa Cardiovascular', 'Sector Norte', 'Unidades', 'Farmacia', 'Sectores', 'Bajo el equipo'],
             $this->titles()
         );
     }

@@ -59,8 +59,8 @@ final class TeamMenu {
 
     /**
      * The entries with each team entry, wherever it is, renamed after its team. A team entry
-     * with no team is dropped, and what was under it takes its place; one under another kind's
-     * group is taken out into $moved; a kind group this leaves empty is dropped.
+     * with no team is dropped; one under another kind's group is taken out into $moved, without
+     * its children. What was under either takes its place; a kind group this leaves empty is dropped.
      *
      * @param array<string,array> $teams the teams by their entry id
      * @param ?string $kind the kind whose group holds $entries
@@ -85,7 +85,9 @@ final class TeamMenu {
                 }
                 $entry['title'] = $teams[$id]['name'];
                 if ($kind !== null && $kind !== $teams[$id]['kind']) {
-                    $moved[$id] = $entry;
+                    // Without its children: the menu drops a fourth level on save.
+                    $moved[$id] = ['children' => []] + $entry;
+                    array_push($kept, ...($entry['children'] ?? []));
                     continue;
                 }
             }

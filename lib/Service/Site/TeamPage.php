@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service\Site;
 
 use OCA\IntraVox\Service\Cache\PageCacheInvalidator;
+use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Write\PageFiles;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -20,6 +21,7 @@ final class TeamPage {
 
     public function __construct(
         private PageCacheInvalidator $cacheInvalidator,
+        private PageIndexService $pageIndex,
     ) {
     }
 
@@ -45,19 +47,22 @@ final class TeamPage {
         }
         $file = $folder->get($id . '.json');
         if ($file instanceof File && $was !== null && ($was['name'] !== $team['name'] || $was['jefatura'] !== $team['jefatura'])) {
-            $this->follow($file, $was, $team);
+            $this->follow($root->getName(), $folder, $file, $was, $team);
         }
     }
 
-    /** Rewrites the title and the block values that still hold what the command wrote for the team. */
-    private function follow(File $file, array $was, array $team): void {
+    /**
+     * Rewrites the title and the block values that still hold what the command wrote for the team,
+     * in the file and in the page's index row when it has one.
+     */
+    private function follow(string $language, Folder $folder, File $file, array $was, array $team): void {
         $moves = [
             'folderPath' => [$was['name'], $team['name']],
             'sourcePath' => ['Avisos/' . $was['name'], 'Avisos/' . $team['name']],
             'value' => [$was['jefatura'], $team['jefatura']],
         ];
         // Read on each try: an editor can save while a lock makes the write wait.
-        PageFiles::retry(function () use ($file, $was, $team, $moves): void {
+        PageFiles::retry(function () use ($language, $folder, $file, $was, $team, $moves): void {
             // Objects, not arrays: an editor's empty object must not come back as a list.
             $page = json_decode($file->getContent());
             if (!$page instanceof \stdClass) {
@@ -70,6 +75,10 @@ final class TeamPage {
             $this->move($page, $moves);
             if (json_encode($page) !== $before) {
                 $file->putContent(json_encode($page, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+                // indexPage() would also add a row, so only a page that has one is indexed.
+                if ($this->pageIndex->getPage(self::id($team), $language) !== null) {
+                    $this->pageIndex->indexPage((array)$page, $language, $folder->getPath(), $file->getId(), $folder->getId());
+                }
                 $this->cacheInvalidator->invalidate();
             }
         });
