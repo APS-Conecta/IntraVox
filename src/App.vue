@@ -472,6 +472,7 @@ export default {
       // it is never served from a client-side cache.
       metaVoxInstalled: loadState('intravox', 'metaVoxAvailable', false),
       pages: [],
+      pageSelection: 0, // Counts page picks: only the latest one's answer is shown
       currentPage: null,
       originalPage: null, // For rollback
       editableTitle: '',
@@ -850,6 +851,9 @@ export default {
     // waves a page load used to spend.
     this.contentStatusReady = this.loadContentStatus();
 
+    // Setup hash-based navigation, before the loads: a page can be picked while they run
+    window.addEventListener('hashchange', this.handleHashChange);
+
     // Load pages, navigation, footer, and settings in parallel
     try {
       await Promise.all([
@@ -862,9 +866,6 @@ export default {
     } catch (err) {
       // Errors are handled in individual loaders
     }
-
-    // Setup hash-based navigation
-    window.addEventListener('hashchange', this.handleHashChange);
 
     // Release page lock on tab/window close
     window.addEventListener('beforeunload', this.handleBeforeUnload);
@@ -947,6 +948,7 @@ export default {
       }
     },
     async loadPages() {
+      const selection = this.pageSelection;
       try {
         // Check cache first
         const cacheKey = 'pages-list';
@@ -1075,8 +1077,8 @@ export default {
           // If the user's language has no content, the fallback notice takes
           // over the screen — don't try to select a page (the pages list here
           // belongs to a fallback language and selecting it would be confusing,
-          // and a stale cache could even 404).
-          if (this.showLanguageFallback) {
+          // and a stale cache could even 404). A page picked while this load ran stays open.
+          if (this.showLanguageFallback || selection !== this.pageSelection) {
             this.loading = false;
             return;
           }
@@ -1247,6 +1249,7 @@ export default {
           return;
         }
 
+        const selection = ++this.pageSelection;
         // Release any active lock when navigating away from a page being edited
         if (this.isEditMode && this.currentPage?.uniqueId !== pageId) {
           await this.releaseLock();
@@ -1277,13 +1280,7 @@ export default {
           this.loading = false;
 
           // Update URL and metadata immediately from cache
-          if (updateUrl && this.currentPage) {
-            const pageIdentifier = this.currentPage.uniqueId;
-            const newHash = `#${pageIdentifier}`;
-            if (window.location.hash !== newHash) {
-              window.location.hash = newHash;
-            }
-          }
+          if (updateUrl && this.currentPage) window.location.hash = `#${this.currentPage.uniqueId}`;
           this.updatePageMetadata();
 
           // Check if this page is locked by another user
@@ -1304,6 +1301,7 @@ export default {
           axios.get(generateUrl(`/apps/intravox/api/pages/${pageId}`)),
           this.checkPageLock(pageId),
         ]);
+        if (selection !== this.pageSelection) return;
         this.currentPage = response.data;
 
         // Breadcrumb is now included in page response
@@ -1317,13 +1315,7 @@ export default {
         CacheService.set(cacheKey, response.data);
 
         // Update URL hash if requested - use uniqueId for permanent links
-        if (updateUrl && this.currentPage) {
-          const pageIdentifier = this.currentPage.uniqueId;
-          const newHash = `#${pageIdentifier}`;
-          if (window.location.hash !== newHash) {
-            window.location.hash = newHash;
-          }
-        }
+        if (updateUrl && this.currentPage) window.location.hash = `#${this.currentPage.uniqueId}`;
 
         // Update page title and meta tags for better link previews
         this.updatePageMetadata();
@@ -2209,12 +2201,10 @@ export default {
 
       const pageIdentifier = hash.substring(1); // Remove '#'
 
-      // Find page by uniqueId
-      const targetPage = this.pages.find(p => p.uniqueId === pageIdentifier);
-
-      if (targetPage) {
+      // With no list yet (first load), selectPage() itself finds out whether the page exists.
+      if (!this.pages.length || this.pages.some(p => p.uniqueId === pageIdentifier)) {
         // Don't update URL since we're already responding to a hash change
-        this.selectPage(targetPage.uniqueId, false);
+        this.selectPage(pageIdentifier, false);
         return;
       }
 
