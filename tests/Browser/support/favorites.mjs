@@ -6,6 +6,12 @@
 
 import { expect } from '@playwright/test'
 
+/**
+ * The staff account's own files. Every spec that lists that account's favorites favorites
+ * these names: the widget shows the oldest favorites first, whichever spec made them.
+ */
+export const STAFF_FILES = ['plan-staff-a.txt', 'plan-staff-b.txt', 'plan-staff-c.txt', 'plan-staff-d.txt']
+
 /** The app block whose title reads $title. */
 export const blockTitled = (page, title) => page.locator('.app-block-widget')
 	.filter({ has: page.locator('.app-block-title', { hasText: title }) })

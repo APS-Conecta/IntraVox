@@ -4,13 +4,14 @@
 // The app block's editor (ticket IntraVox#49, spec IntraVox#34 «App block»): an editor adds a
 // «Bloque de aplicación» from the widget picker with the keyboard alone, picks a registered
 // dashboard widget by its title, sets a title and an item count, saves, and the viewer sees
-// the block's items. The picker and the editor dialog pass the axe gate.
+// the block's items. The picker, the editor dialog and the page editor with the block on it
+// pass the axe gate.
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { BASE, importSeed, occ } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { blockTitled, favorite, requestToken } from './support/favorites.mjs'
+import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -22,7 +23,6 @@ test.beforeAll(() => {
 
 const PAGE = '/index.php/apps/intravox/p/page-app-block-editor'
 const BLOCK_TITLE = 'Mis favoritos del equipo'
-const OWN_FILES = ['guia-a.txt', 'guia-b.txt', 'guia-c.txt', 'guia-d.txt']
 
 /** Tabs until $locator holds the focus: the element is reachable with the keyboard alone. */
 async function tabTo(page, locator) {
@@ -91,6 +91,8 @@ test('an editor adds an app block with the keyboard and the viewer sees its item
 	await expectWcag21Aa(page, '[role="dialog"]')
 	await press(page, dialog.getByRole('button', { name: 'Guardar', exact: true }))
 	await expect(dialog).toHaveCount(0)
+	// «Insertar fila» is excluded: the editor's faded button fails color-contrast, outside this ticket.
+	await expectWcag21Aa(page, '.page-editor-wrapper', '.insert-row-btn')
 
 	await savePage(page)
 
@@ -98,9 +100,11 @@ test('an editor adds an app block with the keyboard and the viewer sees its item
 	await login(viewer, accounts.staff, PAGE)
 	const shown = blockTitled(viewer, BLOCK_TITLE).locator('ul.app-block-list > li')
 	const requesttoken = await requestToken(viewer)
-	for (const name of OWN_FILES) await favorite(viewer, requesttoken, name)
+	for (const name of STAFF_FILES) await favorite(viewer, requesttoken, name)
 	await viewer.reload()
 	await expect(shown).toHaveCount(2, { timeout: 20_000 })
+	const titles = await shown.locator('.app-block-item-title').allTextContents()
+	expect(STAFF_FILES).toEqual(expect.arrayContaining(titles))
 
 	// The saved block's editor opens with its settings; an emptied count reads as three.
 	await press(page, page.getByRole('button', { name: 'Editar esta página' }))

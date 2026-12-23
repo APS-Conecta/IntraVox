@@ -13,7 +13,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { blockTitled, favorite, requestToken } from './support/favorites.mjs'
+import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -38,7 +38,7 @@ const GHOST_TITLE = 'Bloque fantasma'
 /** Each account's own favorite files: four, so the block's default count of three is what caps the list. */
 const OWN_FILES = {
 	[accounts.jefatura.uid]: ['acta-jefatura-a.txt', 'acta-jefatura-b.txt', 'acta-jefatura-c.txt', 'acta-jefatura-d.txt'],
-	[accounts.staff.uid]: ['plan-staff-a.txt', 'plan-staff-b.txt', 'plan-staff-c.txt', 'plan-staff-d.txt'],
+	[accounts.staff.uid]: STAFF_FILES,
 }
 
 for (const account of [accounts.jefatura, accounts.staff]) {
