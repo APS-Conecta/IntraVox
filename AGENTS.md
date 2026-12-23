@@ -40,7 +40,8 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
   steps are the commands.
 - **Browser seam (`tests/Browser`):** Playwright specs against a throwaway Nextcloud 34 with
   Team folders and this tree's IntraVox, driven by [`scripts/browser`](scripts/browser) and the
-  job of [`.github/workflows/browser.yml`](.github/workflows/browser.yml); the shared fixtures
+  job of [`.github/workflows/browser.yml`](.github/workflows/browser.yml), which splits the specs
+  into parallel shards, each on its own instance; the shared fixtures
   (instance, sample accounts, the axe gate at WCAG 2.1 AA) live in `tests/Browser/support`, and
   each spec seeds its own sample data under `support/seeds/`. `npm run test:browser` (the
   `test:browser` script of [`package.json`](package.json)) runs the same check locally —
