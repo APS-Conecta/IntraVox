@@ -2212,7 +2212,9 @@ export default {
       // same as on first load. Without this, pasting a link to a page in
       // another language back into the address bar bounced to the homepage
       // and rewrote the URL, so the link could not be opened by any means.
+      const selection = ++this.pageSelection;
       const resolved = await this.resolvePageById(pageIdentifier);
+      if (selection !== this.pageSelection) return; // a newer pick was made meanwhile
       if (resolved) {
         this.selectPage(resolved.uniqueId, false);
         return;
