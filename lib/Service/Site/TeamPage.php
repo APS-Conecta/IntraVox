@@ -25,9 +25,14 @@ final class TeamPage {
     ) {
     }
 
+    /** A team's stable id as a file name and a uniqueId hold it. */
+    public static function safeId(string $id): string {
+        return preg_replace('/[^A-Za-z0-9_-]/', '-', $id);
+    }
+
     /** The Team page's uniqueId, from the team's stable id. */
     public static function id(array $team): string {
-        return 'page-equipo-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $team['id']);
+        return 'page-equipo-' . self::safeId($team['id']);
     }
 
     /**
@@ -58,30 +63,47 @@ final class TeamPage {
     private function follow(string $language, Folder $folder, File $file, array $was, array $team): void {
         $moves = [
             'folderPath' => [$was['name'], $team['name']],
-            'sourcePath' => ['Avisos/' . AvisoPages::folderName($was['name']), 'Avisos/' . AvisoPages::folderName($team['name'])],
+            'sourcePath' => [AvisoPages::path($was['name']), AvisoPages::path($team['name'])],
             'value' => [$was['jefatura'], $team['jefatura']],
         ];
+        $page = self::rewrite($file, [$was['name'], $team['name']], $moves);
+        if ($page === null) {
+            return;
+        }
+        // indexPage() would also add a row, so only a page that has one is indexed.
+        if ($this->pageIndex->getPage(self::id($team), $language) !== null) {
+            $this->pageIndex->indexPage((array)$page, $language, $folder->getPath(), $file->getId(), $folder->getId());
+        }
+        $this->cacheInvalidator->invalidate();
+    }
+
+    /**
+     * Rewrites the title and the block values of a page file that still hold the old ones.
+     * Returns the page it wrote, or null when it wrote nothing.
+     *
+     * @param array{string,string} $title [old, new]
+     * @param array<string,array{string,string}> $moves [old, new] by key
+     */
+    public static function rewrite(File $file, array $title, array $moves): ?\stdClass {
+        $written = null;
         // Read on each try: an editor can save while a lock makes the write wait.
-        PageFiles::retry(function () use ($language, $folder, $file, $was, $team, $moves): void {
+        PageFiles::retry(function () use ($file, $title, $moves, &$written): void {
             // Objects, not arrays: an editor's empty object must not come back as a list.
             $page = json_decode($file->getContent());
             if (!$page instanceof \stdClass) {
                 return;
             }
             $before = json_encode($page);
-            if (($page->title ?? null) === $was['name']) {
-                $page->title = $team['name'];
+            if (($page->title ?? null) === $title[0]) {
+                $page->title = $title[1];
             }
             self::move($page, $moves);
             if (json_encode($page) !== $before) {
                 $file->putContent(json_encode($page, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-                // indexPage() would also add a row, so only a page that has one is indexed.
-                if ($this->pageIndex->getPage(self::id($team), $language) !== null) {
-                    $this->pageIndex->indexPage((array)$page, $language, $folder->getPath(), $file->getId(), $folder->getId());
-                }
-                $this->cacheInvalidator->invalidate();
+                $written = $page;
             }
         });
+        return $written;
     }
 
     /**
@@ -90,7 +112,7 @@ final class TeamPage {
      * @param array<string,array{string,string}> $moves [old, new] by key
      * @param-out object|array<mixed> $node
      */
-    public static function move(object|array &$node, array $moves): void {
+    private static function move(object|array &$node, array $moves): void {
         foreach ($node as $key => &$value) {
             if (is_object($value) || is_array($value)) {
                 self::move($value, $moves);
@@ -109,7 +131,7 @@ final class TeamPage {
                 'columns' => 1,
                 'widgets' => [
                     ['type' => 'file-story', 'column' => 1, 'order' => 1, 'config' => ['folderPath' => $team['name'], 'mode' => 'list']],
-                    ['type' => 'news', 'column' => 1, 'order' => 2, 'title' => 'Avisos del equipo', 'sourcePath' => 'Avisos/' . AvisoPages::folderName($team['name'])],
+                    ['type' => 'news', 'column' => 1, 'order' => 2, 'title' => 'Avisos del equipo', 'sourcePath' => AvisoPages::path($team['name'])],
                     ['type' => 'people', 'column' => 1, 'order' => 3, 'title' => 'Jefatura', 'selectionMode' => 'filter', 'filters' => [
                         ['fieldName' => 'role', 'operator' => 'equals', 'value' => $team['jefatura']],
                     ]],

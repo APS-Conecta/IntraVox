@@ -86,6 +86,8 @@ class SiteServiceTest extends TestCase {
     private int $lockedWrites = 0;
     /** What another request does to the file as a putContent() is refused */
     private ?\Closure $atRefusal = null;
+    /** The step the run stops before, as «move <path>», «create <path>» or «config <key>» */
+    private ?string $stopBefore = null;
     /** @var array<int,array{string,string}> copyPageMedia() calls, as [source path, target path] */
     private array $mediaCopies = [];
     /** @var array<int,array<string,string>> the notifications sent, each as what was set on it */
@@ -130,6 +132,7 @@ class SiteServiceTest extends TestCase {
         $this->lockedDeletes = 0;
         $this->lockedWrites = 0;
         $this->atRefusal = null;
+        $this->stopBefore = null;
         $this->mediaCopies = [];
         $this->sent = [];
     }
@@ -214,6 +217,7 @@ class SiteServiceTest extends TestCase {
             return $child;
         });
         $folder->method('newFile')->willReturnCallback(function ($n, $content) use ($path): File {
+            $this->step('create ' . $path . '/' . $n);
             $child = $this->file($path . '/' . $n, (string)$content);
             $this->newFiles[$path . '/' . $n] = ($this->newFiles[$path . '/' . $n] ?? 0) + 1;
             $this->events[] = 'create ' . $path . '/' . $n;
@@ -231,6 +235,7 @@ class SiteServiceTest extends TestCase {
 
     /** Moves the node at $from, and everything under it, to $to; a move onto a node would overwrite it. */
     private function relocate(string $from, string $to): File|Folder {
+        $this->step('move ' . $from);
         $this->assertArrayNotHasKey($to, $this->nodes, 'a move overwrote ' . $to);
         $moving = array_filter($this->nodes, fn (string $p): bool => $p === $from || str_starts_with($p, $from . '/'), ARRAY_FILTER_USE_KEY);
         foreach ($moving as $path => $node) {
@@ -246,6 +251,28 @@ class SiteServiceTest extends TestCase {
         return $this->nodes[$to];
     }
 
+    private function step(string $step): void {
+        if ($step === $this->stopBefore) {
+            $this->stopBefore = null;
+            $this->stop();
+        }
+    }
+
+    private function stop(): never {
+        throw new \RuntimeException('stopped');
+    }
+
+    /** A run that must be stopped half way. */
+    private function stoppedRun(SiteService $service, array $facts): void {
+        try {
+            $service->apply($this->writeFacts($facts));
+            $this->fail('the run was not stopped');
+        } catch (\RuntimeException $e) {
+            // A failed assertion is a RuntimeException too.
+            $this->assertSame('stopped', $e->getMessage());
+        }
+    }
+
     /** The service over the Spanish language folder, with $looseHome at its root when given. */
     private function service(?string $looseHome = null): SiteService {
         $es = $this->dir('/IntraVox/es');
@@ -259,6 +286,7 @@ class SiteServiceTest extends TestCase {
         $config = $this->createMock(IConfig::class);
         $config->method('getAppValue')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $this->configValues[$key] ?? $default);
         $config->method('setAppValue')->willReturnCallback(function (string $app, string $key, string $value): void {
+            $this->step('config ' . $key);
             $this->configWrites[] = [$key, $value];
             $this->configValues[$key] = $value;
             if ($key === 'inicio_baseline') {
@@ -993,7 +1021,10 @@ class SiteServiceTest extends TestCase {
         $this->assertSame('Sector Norte', $this->written('Avisos/Sector Norte/Sector Norte.json')['title'] ?? null, 'the old folder page is gone');
     }
 
-    public function testTeamsThatSwapNamesSwapTheirAvisos(): void {
+    /**
+     * @dataProvider interruptedSwapProvider
+     */
+    public function testTeamsThatSwapNamesSwapTheirAvisos(?string $stopBefore, bool $pageRemoved = false): void {
         $facts = $this->norteBecomes([]);
         $facts['teams'][1]['name'] = 'Sector Sur';
         $swapped = $this->norteBecomes(['name' => 'Sector Sur']);
@@ -1002,12 +1033,52 @@ class SiteServiceTest extends TestCase {
         $service->apply($this->writeFacts($facts));
         $this->aviso('Sector Norte', 'del-norte');
         $this->aviso('Sector Sur', 'del-sur');
+        if ($pageRemoved) {
+            unset($this->nodes[self::AVISOS . '/Sector Norte/Sector Norte.json']);
+        }
+        if ($stopBefore !== null) {
+            $this->stopBefore = $stopBefore;
+            $this->stoppedRun($service, $swapped);
+        }
 
         $service->apply($this->writeFacts($swapped));
 
         $this->assertArrayHasKey(self::AVISOS . '/Sector Sur/del-norte/del-norte.json', $this->nodes);
         $this->assertArrayHasKey(self::AVISOS . '/Sector Norte/del-sur/del-sur.json', $this->nodes);
         $this->assertArrayNotHasKey(self::AVISOS . '/Sector Norte/del-norte/del-norte.json', $this->nodes);
+    }
+
+    public static function interruptedSwapProvider(): array {
+        return [
+            'in one run' => [null],
+            'stopped with one folder placed' => ['move ' . self::AVISOS . '/_moving-30'],
+            'stopped before the record is saved' => ['config team_pages'],
+            'stopped with one folder placed, its page removed by staff' => ['move ' . self::AVISOS . '/_moving-30', true],
+        ];
+    }
+
+    public function testARenameStoppedAtTheFolderPageTitleIsTakenUp(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->lockedWrites = 1;
+        $this->atRefusal = fn () => $this->stop();
+        $this->stoppedRun($service, $this->norteBecomes(self::ORIENTE));
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $page = $this->written('Avisos/Sector Oriente/Sector Oriente.json');
+        $this->assertSame('Sector Oriente', $page['title'] ?? null);
+        $this->assertSame('Avisos/Sector Oriente', $page['layout']['rows'][0]['widgets'][0]['sourcePath']);
+    }
+
+    public function testARunStoppedAfterTheAvisosPageStillGetsItsMenuEntryOnce(): void {
+        $service = $this->service();
+        $this->stopBefore = 'create ' . self::AVISOS . '/Establecimiento/Establecimiento.json';
+        $this->stoppedRun($service, self::FACTS);
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame(1, count(array_keys($this->titles(), 'Avisos', true)));
     }
 
     public function testALeftoverFolderPageNeverMovesOntoTheFolderOfAnotherRenamedTeam(): void {
@@ -1025,6 +1096,11 @@ class SiteServiceTest extends TestCase {
 
         $this->assertArrayHasKey(self::AVISOS . '/Sector Oriente/del-norte/del-norte.json', $this->nodes);
         $this->assertArrayHasKey(self::AVISOS . '/Sector Norte/del-programa/del-programa.json', $this->nodes);
+
+        $facts['teams'][1]['name'] = 'Sector Poniente';
+        $service->apply($this->writeFacts($facts));
+
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Poniente/del-norte/del-norte.json', $this->nodes);
     }
 
     public function testARenamedTeamWhoseFolderOrPageStaffRemovedStillGetsItsAvisos(): void {

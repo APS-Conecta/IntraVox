@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Service;
 
 use OCA\IntraVox\Service\LanguageService;
+use OCA\IntraVox\Service\Locator\PageLocator;
+use OCA\IntraVox\Service\News\NewsContentExtractor;
+use OCA\IntraVox\Service\News\NewsPageService;
+use OCA\IntraVox\Service\PermissionService;
 use OCA\IntraVox\Service\SetupService;
 use OCA\IntraVox\Service\SystemFileService;
 use OCP\Files\File;
@@ -39,6 +43,8 @@ class ShareTreeOwnerViewTest extends TestCase {
     /** A page folder <name>/ containing <name>.json with the given uniqueId/title. */
     private function pageFolder(string $name, string $path, string $uniqueId, string $title, array $children = []): Folder {
         $json = $this->createMock(File::class);
+        $json->method('getType')->willReturn(FileInfo::TYPE_FILE);
+        $json->method('isReadable')->willReturn(true);
         $json->method('getContent')->willReturn(json_encode([
             'uniqueId' => $uniqueId,
             'title' => $title,
@@ -196,11 +202,22 @@ class ShareTreeOwnerViewTest extends TestCase {
 
         // News walk over the same view: the same rule. Without an ownerId it
         // resolves the groupfolder through getSharedFolder().
+        $newsSvc = $this->newsService($base, [$hr, $galerij, $emojiFolder]);
+
+        $result = $newsSvc->getNewsPagesForShare('nl', null, null, 'nl', 'tok', 10, 'modified', 'desc');
+        $titles = array_column($result['items'], 'title');
+        $this->assertContains('HR', $titles, 'a normal news source is listed');
+        $this->assertContains('Galerij', $titles, 'a normal folder\'s pages are still collected');
+        $this->assertNotContains('Foto galerij', $titles, 'the news walk must skip emoji image folders too — it had lost this rule');
+    }
+
+    /** The news walk's service over a language folder /nl holding $children. */
+    private function newsService(string $base, array $children): SystemFileService {
         $langFolder = $this->createMock(Folder::class);
         $langFolder->method('getType')->willReturn(FileInfo::TYPE_FOLDER);
         $langFolder->method('getName')->willReturn('nl');
         $langFolder->method('getPath')->willReturn($base . '/nl');
-        $langFolder->method('getDirectoryListing')->willReturn([$hr, $galerij, $emojiFolder]);
+        $langFolder->method('getDirectoryListing')->willReturn($children);
 
         $root = $this->createMock(Folder::class);
         $root->method('getPath')->willReturn($base);
@@ -220,19 +237,46 @@ class ShareTreeOwnerViewTest extends TestCase {
         $cacheFactory = $this->createMock(ICacheFactory::class);
         $cacheFactory->method('isAvailable')->willReturn(false);
 
-        $newsSvc = new SystemFileService(
+        return new SystemFileService(
             $this->createMock(IRootFolder::class),
             $setup,
             $this->createMock(LoggerInterface::class),
             $language,
             $cacheFactory,
         );
+    }
 
-        $result = $newsSvc->getNewsPagesForShare('nl', null, null, 'nl', 'tok', 10, 'modified', 'desc');
-        $titles = array_column($result['items'], 'title');
-        $this->assertContains('HR', $titles, 'a normal news source is listed');
-        $this->assertContains('Galerij', $titles, 'a normal folder\'s pages are still collected');
-        $this->assertNotContains('Foto galerij', $titles, 'the news walk must skip emoji image folders too — it had lost this rule');
+    /** «Avisos/Sector Norte» with one aviso in it, under the site command's folder pages. */
+    private function avisosFolders(string $base): array {
+        $aviso = $this->pageFolder('corte', $base . '/nl/Avisos/Sector Norte/corte', 'page-corte', 'Corte de agua');
+        $team = $this->pageFolder('Sector Norte', $base . '/nl/Avisos/Sector Norte', 'page-avisos-equipo-12', 'Sector Norte', [$aviso]);
+        $all = $this->pageFolder('Establecimiento', $base . '/nl/Avisos/Establecimiento', 'page-avisos-establecimiento', 'Establecimiento');
+        return [$all, $team];
+    }
+
+    public function testTheShareNewsWalkListsAvisosAndNotTheirFolderPages(): void {
+        $base = '/admin/files/IntraVox';
+
+        $result = $this->newsService($base, $this->avisosFolders($base))
+            ->getNewsPagesForShare('nl', null, null, 'nl', 'tok', 10, 'modified', 'desc');
+
+        $this->assertSame(['Corte de agua'], array_column($result['items'], 'title'));
+    }
+
+    public function testTheNewsWalkListsAvisosAndNotTheirFolderPages(): void {
+        $base = '/admin/files/IntraVox';
+        $locator = $this->createMock(PageLocator::class);
+        $locator->method('cachedDirectoryListing')->willReturnCallback(fn (Folder $folder): array => $folder->getDirectoryListing());
+        $locator->method('cachedFileContent')->willReturnCallback(fn (File $file): string => $file->getContent());
+        $permissions = $this->createMock(PermissionService::class);
+        $permissions->method('getNodePermissions')->willReturn(31);
+        $news = new NewsPageService($locator, $permissions, new NewsContentExtractor(), $this->createMock(LoggerInterface::class));
+        $source = $this->pageFolder('Avisos', $base . '/nl/Avisos', 'page-avisos', 'Avisos', $this->avisosFolders($base));
+
+        $pages = [];
+        $news->findNewsPagesInFolder($source, $source, $pages, 'nl', 1);
+
+        $this->assertSame(['Corte de agua'], array_column($pages, 'title'));
     }
 
     public function testNestedChildrenAreWalked(): void {

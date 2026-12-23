@@ -24,6 +24,10 @@ final class AvisoPages {
     /** Reactions on, comments off: upstream's page-level settings. */
     private const SETTINGS = ['allowReactions' => true, 'allowComments' => false, 'allowCommentReactions' => false];
 
+    private const ESTABLISHMENT_PAGE = 'page-avisos-establecimiento';
+
+    private const TEAM_PAGE_PREFIX = 'page-avisos-equipo-';
+
     /** Whether this run wrote or moved anything, so the page caches are stale. */
     private bool $changed = false;
 
@@ -33,9 +37,22 @@ final class AvisoPages {
     ) {
     }
 
-    /** The name of a team's folder under «Avisos»: a folder name holds no slash. */
-    public static function folderName(string $team): string {
+    /** A team's avisos folder under the language folder: a folder name holds no slash. */
+    public static function path(string $team): string {
+        return 'Avisos/' . self::folderName($team);
+    }
+
+    /** Whether a page is one of the command's folder pages, which the news walks do not list. */
+    public static function isFolderPage(string $uniqueId): bool {
+        return $uniqueId === self::ESTABLISHMENT_PAGE || str_starts_with($uniqueId, self::TEAM_PAGE_PREFIX);
+    }
+
+    private static function folderName(string $team): string {
         return str_replace(['/', '\\'], '-', $team);
+    }
+
+    private static function pageId(array $team): string {
+        return self::TEAM_PAGE_PREFIX . TeamPage::safeId($team['id']);
     }
 
     /**
@@ -47,20 +64,19 @@ final class AvisoPages {
         $fresh = !$root->nodeExists('Avisos/Avisos.json');
         $avisos = $this->write($root, 'Avisos', $this->page('page-avisos', 'Avisos', 'Avisos'));
         if ($avisos !== null) {
-            $this->write($avisos, 'Establecimiento', $this->page('page-avisos-establecimiento', 'Establecimiento', 'Avisos/Establecimiento'));
+            // Right after the page: a run that stops later does not find it missing again.
+            if ($fresh) {
+                $this->addMenuEntry();
+            }
+            $this->write($avisos, 'Establecimiento', $this->page(self::ESTABLISHMENT_PAGE, 'Establecimiento', 'Avisos/Establecimiento'));
             $this->follow($avisos, $teams, $written);
             foreach ($teams as $team) {
-                $folder = self::folderName($team['name']);
-                $id = 'page-avisos-equipo-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $team['id']);
-                $this->write($avisos, $folder, $this->page($id, $team['name'], 'Avisos/' . $folder));
+                $this->write($avisos, self::folderName($team['name']), $this->page(self::pageId($team), $team['name'], self::path($team['name'])));
             }
         }
         $templates = $this->folder($root, '_templates');
         if ($templates !== null) {
             $this->write($templates, 'aviso', $this->template());
-        }
-        if ($fresh) {
-            $this->addMenuEntry();
         }
         if ($this->changed) {
             $this->cacheInvalidator->invalidate();
@@ -82,9 +98,12 @@ final class AvisoPages {
                 continue;
             }
             $old = self::folderName($was);
-            $staging = '_moving-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $team['id']);
+            $staging = '_moving-' . TeamPage::safeId($team['id']);
             $folder = $avisos->nodeExists($old) ? $avisos->get($old) : null;
-            if ($folder instanceof Folder) {
+            // A staging left by a stopped run is taken up as it is, and after such a run
+            // the old name may already hold another team's folder.
+            $others = array_diff(array_map(self::pageId(...), $teams), [self::pageId($team)]);
+            if ($folder instanceof Folder && !$avisos->nodeExists($staging) && !in_array($this->uniqueId($folder, $old), $others, true)) {
                 $this->move($folder, $avisos->getPath() . '/' . $staging);
             }
             $renamed[$staging] = [$old, self::folderName($team['name']), $was, $team['name']];
@@ -99,19 +118,36 @@ final class AvisoPages {
                 if ($target instanceof Folder) {
                     $this->merge($folder, $target, $old);
                 }
-                // Another renamed team may hold the old name: the leftover page then stays hidden.
-                if (!$avisos->nodeExists($old)) {
-                    $this->move($folder, $avisos->getPath() . '/' . $old);
-                }
+                // Another renamed team may hold the old name: the leftover page then stays
+                // hidden, under a name no later staging takes.
+                $home = $avisos->nodeExists($old) ? $this->freeName($avisos, '_left-' . $old) : $old;
+                $this->move($folder, $avisos->getPath() . '/' . $home);
                 continue;
             }
             if ($folder->nodeExists($old . '.json')) {
-                $file = $folder->get($old . '.json');
-                $this->move($file, $folder->getPath() . '/' . $new . '.json');
-                $this->retitle($folder->get($new . '.json'), [$was, $name], ['Avisos/' . $old, 'Avisos/' . $new]);
+                $this->move($folder->get($old . '.json'), $folder->getPath() . '/' . $new . '.json');
+            }
+            // Also a page a stopped run renamed and did not rewrite.
+            if ($folder->nodeExists($new . '.json')) {
+                $this->retitle($folder->get($new . '.json'), [$was, $name], [self::path($was), self::path($name)]);
             }
             $this->move($folder, $avisos->getPath() . '/' . $new);
         }
+    }
+
+    /** The uniqueId of the folder's own page, or null. */
+    private function uniqueId(Folder $folder, string $name): mixed {
+        $file = $folder->nodeExists($name . '.json') ? $folder->get($name . '.json') : null;
+        return $file instanceof File ? json_decode($file->getContent())->uniqueId ?? null : null;
+    }
+
+    /** $name, or $name with the first number that makes it free in $folder. */
+    private function freeName(Folder $folder, string $name): string {
+        $free = $name;
+        for ($i = 2; $folder->nodeExists($free); $i++) {
+            $free = $name . '-' . $i;
+        }
+        return $free;
     }
 
     /** Moves everything but the folder's own page and media into $target, overwriting nothing. */
@@ -121,10 +157,7 @@ final class AvisoPages {
             if (in_array($name, [$own . '.json', 'images', '_media'], true)) {
                 continue;
             }
-            $free = $name;
-            for ($i = 2; $target->nodeExists($free); $i++) {
-                $free = $name . '-' . $i;
-            }
+            $free = $this->freeName($target, $name);
             // A page folder's JSON carries the folder's name.
             if ($free !== $name && $node instanceof Folder && $node->nodeExists($name . '.json')) {
                 $this->move($node->get($name . '.json'), $node->getPath() . '/' . $free . '.json');
@@ -145,24 +178,9 @@ final class AvisoPages {
      * @param array{string,string} $source [old, new]
      */
     private function retitle(mixed $file, array $title, array $source): void {
-        if (!$file instanceof File) {
-            return;
+        if ($file instanceof File && TeamPage::rewrite($file, $title, ['sourcePath' => $source]) !== null) {
+            $this->changed = true;
         }
-        PageFiles::retry(function () use ($file, $title, $source): void {
-            // Objects, not arrays: an editor's empty object must not come back as a list.
-            $page = json_decode($file->getContent());
-            if (!$page instanceof \stdClass) {
-                return;
-            }
-            $before = json_encode($page);
-            if (($page->title ?? null) === $title[0]) {
-                $page->title = $title[1];
-            }
-            TeamPage::move($page, ['sourcePath' => $source]);
-            if (json_encode($page) !== $before) {
-                $file->putContent(json_encode($page, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-            }
-        });
     }
 
     /** The folder $name under $parent, made when missing; null when a file holds the name. */

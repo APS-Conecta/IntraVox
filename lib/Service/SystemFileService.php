@@ -783,7 +783,7 @@ class SystemFileService {
                 $content = $jsonFile->getContent();
                 $data = $this->safeJsonDecode($content);
 
-                if ($data && isset($data['uniqueId'], $data['title'])) {
+                if ($data && isset($data['uniqueId'], $data['title']) && !\OCA\IntraVox\Service\Site\AvisoPages::isFolderPage((string)$data['uniqueId'])) {
                     // Check if this page is within the share scope
                     // Apply NFC normalization to prevent unicode bypass
                     $relativePath = $this->nfcRelativePath($item->getPath(), $basePath);

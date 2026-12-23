@@ -93,6 +93,9 @@ test('Avisos lists the avisos of the establishment and of a team, newest first',
 	await login(staff, accounts.staff, `${APP}#page-avisos`)
 	await expectAvisoTeam(staff, TEAM_AVISO, 'Sector Litoral')
 	await expectAvisoTeam(staff, ESTABLISHMENT_AVISO, 'Establecimiento')
+	for (const folderPage of ['Establecimiento', 'Sector Litoral']) {
+		await expect(staff.locator('.news-item').getByRole('heading', { name: folderPage, exact: true })).toHaveCount(0)
+	}
 	const titles = await staff.locator('.news-item').getByRole('heading').allInnerTexts()
 	expect(titles.filter((title) => title.endsWith(String(run)))).toEqual([ESTABLISHMENT_AVISO, TEAM_AVISO])
 	await expectWcag21Aa(staff)
