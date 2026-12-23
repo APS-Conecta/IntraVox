@@ -1,0 +1,37 @@
+{
+  "uniqueId": "page-app-block-v1",
+  "title": "Bloques de aplicaciones V1",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "v1-activity",
+            "type": "app",
+            "column": 1,
+            "order": 1,
+            "widgetId": "recommendations",
+            "title": "Tus archivos recomendados"
+          },
+          {
+            "id": "v1-favorites",
+            "type": "app",
+            "column": 1,
+            "order": 2,
+            "widgetId": "files-favorites",
+            "title": "Tus archivos favoritos"
+          },
+          {
+            "id": "v1-text",
+            "type": "text",
+            "column": 1,
+            "order": 3,
+            "content": "Texto propio de la página V1"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Service\AppBlock;
 
 use OCA\IntraVox\Service\AppBlock\AppBlockService;
+use OCP\Dashboard\IAPIWidget;
 use OCP\Dashboard\IAPIWidgetV2;
 use OCP\Dashboard\IManager;
 use OCP\Dashboard\IWidget;
@@ -15,14 +16,18 @@ use OCP\Dashboard\Model\WidgetItem;
 use OCP\Dashboard\Model\WidgetItems;
 use PHPUnit\Framework\TestCase;
 
+/** A widget with both item APIs, which the browser seam cannot tell apart by what it shows. */
+interface BothItemApis extends IAPIWidget, IAPIWidgetV2 {
+}
+
 /**
  * Which dashboard widgets an app block reads (spec IntraVox#34 «App block»).
  *
  * Core's widget manager is the only collaborator, so these tests pin the
- * selection the service makes among its widgets: a registered V2 widget serves
- * its items, empty text, title and URL for the viewer, and anything else — an id registered nowhere, or a
- * widget without the V2 item API, which is V1 widgets (IntraVox#48) — answers
- * null, which is the block hiding.
+ * selection the service makes among its widgets: a registered widget with an item
+ * API serves its items, empty text, title and URL for the viewer — the V2 API when
+ * it has both — and anything else, an id registered nowhere or a widget with
+ * neither item API, answers null, which is the block hiding.
  */
 class AppBlockServiceTest extends TestCase {
 
@@ -128,8 +133,37 @@ class AppBlockServiceTest extends TestCase {
 		$this->assertNull($this->service->getBlock('sample-staff', 'no-such-widget', 3));
 	}
 
-	/** A registered widget without the V2 item API (a V1 widget) answers nothing: V1 is IntraVox#48. */
-	public function testAV1WidgetServesNothing(): void {
+	/** The V1 item API has no empty text, and the block still cuts to its count. */
+	public function testAV1WidgetServesItsItemsCutToTheCountWithNoEmptyText(): void {
+		$widget = $this->createMock(IAPIWidget::class);
+		$widget->method('getId')->willReturn('recommendations');
+		$widget->expects($this->once())
+			->method('getItems')
+			->with('sample-staff', null, 1)
+			->willReturn([new WidgetItem('a.txt'), new WidgetItem('b.txt')]);
+		$this->manager->method('getWidgets')->willReturn([$widget]);
+
+		$block = $this->service->getBlock('sample-staff', 'recommendations', 1);
+
+		$this->assertSame(['a.txt'], array_column($block['items'], 'title'));
+		$this->assertSame('', $block['emptyText']);
+	}
+
+	public function testTheV2ItemApiWinsWhenAWidgetHasBoth(): void {
+		$widget = $this->createMock(BothItemApis::class);
+		$widget->method('getId')->willReturn('user_status');
+		$widget->expects($this->never())->method('getItems');
+		$widget->method('getItemsV2')->willReturn(new WidgetItems([new WidgetItem('v2')], 'vacío'));
+		$this->manager->method('getWidgets')->willReturn([$widget]);
+
+		$block = $this->service->getBlock('sample-staff', 'user_status', 3);
+
+		$this->assertSame(['v2'], array_column($block['items'], 'title'));
+		$this->assertSame('vacío', $block['emptyText']);
+	}
+
+	/** A registered widget with neither item API has nothing to show: the block hides. */
+	public function testAWidgetWithoutAnItemApiServesNothing(): void {
 		$widget = $this->createMock(IWidget::class);
 		$widget->method('getId')->willReturn('files-favorites');
 		$this->manager->method('getWidgets')->willReturn([$widget]);

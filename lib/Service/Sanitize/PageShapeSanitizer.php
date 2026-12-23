@@ -1007,8 +1007,7 @@ final class PageShapeSanitizer {
             case 'app':
                 // App block — an installed app's dashboard widget items for the
                 // viewer (spec IntraVox#34 «App block»): which widget, its
-                // title, how many items. V2 widgets only; V1 widgets, public
-                // shares and the load time limit are IntraVox#48.
+                // title, how many items.
                 $sanitized['widgetId'] = $this->sanitizeText((string) ($widget['widgetId'] ?? ''));
                 $sanitized['title'] = $this->sanitizeText((string) ($widget['title'] ?? ''));
                 // The item count, 1-20 like the feed widget's limit; 3 is the

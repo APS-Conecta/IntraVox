@@ -138,11 +138,14 @@
     />
 
     <!-- App Block Widget -->
-    <AppBlockWidget
-      v-else-if="widget.type === 'app'"
-      :key="`${widget.widgetId}:${widget.count}`"
-      :widget="widget"
-    />
+    <!-- A public share shows no app block: its items are one signed-in viewer's own. -->
+    <template v-else-if="widget.type === 'app'">
+      <AppBlockWidget
+        v-if="!shareToken"
+        :key="`${widget.widgetId}:${widget.count}`"
+        :widget="widget"
+      />
+    </template>
 
     <!-- Video Widget -->
     <div v-else-if="widget.type === 'video'" class="widget-video">

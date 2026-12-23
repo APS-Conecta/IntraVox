@@ -6,6 +6,10 @@
 
 import { expect } from '@playwright/test'
 
+/** The app block whose title reads $title. */
+export const blockTitled = (page, title) => page.locator('.app-block-widget')
+	.filter({ has: page.locator('.app-block-title', { hasText: title }) })
+
 /**
  * The session's request token, waited for: the token is set once the landed page's
  * scripts ran, so a page still settling cannot send a write without it.

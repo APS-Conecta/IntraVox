@@ -6,14 +6,14 @@
 // OCP\Dashboard\IManager — with the Dashboard app disabled, which is this ticket's
 // criterion — loads on its own request after the page renders, and hides when the widget
 // id is registered nowhere or serves nothing. V1 widgets, public shares and the time
-// limit are IntraVox#48; the empty text, «Abrir …» and the count display IntraVox#47;
-// the editor picker IntraVox#49.
+// limit are app-block-v1.spec.mjs; the empty text, «Abrir …» and the count display
+// app-block-details.spec.mjs; the editor picker IntraVox#49.
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { favorite, requestToken } from './support/favorites.mjs'
+import { blockTitled, favorite, requestToken } from './support/favorites.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -56,8 +56,7 @@ for (const account of [accounts.jefatura, accounts.staff]) {
 		await expect(page.getByRole('heading', { name: FAVORITES_TITLE })).toBeVisible({ timeout: 20_000 })
 		// The seed carries a second, untitled block for the same widget, so the list
 		// under test is the one inside the titled block.
-		const items = page.locator('.app-block-widget')
-			.filter({ has: page.locator('.app-block-title', { hasText: FAVORITES_TITLE }) })
+		const items = blockTitled(page, FAVORITES_TITLE)
 			.locator('ul.app-block-list > li')
 		await expect(items).toHaveCount(3)
 		// Every item is one of this account's own files, and each opens its link.
@@ -116,8 +115,7 @@ test('an item renders with or without its link, icon and subtitle', async ({ pag
 		})
 	})
 	await page.reload()
-	const block = page.locator('.app-block-widget')
-		.filter({ has: page.locator('.app-block-title', { hasText: FAVORITES_TITLE }) })
+	const block = blockTitled(page, FAVORITES_TITLE)
 	await expect(block.locator('li')).toHaveCount(3)
 	// An icon without a link is shown all the same.
 	const iconOnly = block.locator('li').filter({ hasText: 'Elemento con icono' })

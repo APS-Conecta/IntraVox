@@ -502,7 +502,7 @@
         "tags": [
           "App Block"
         ],
-        "description": "Answers the items of one installed app's dashboard widget for the current user, read through core's dashboard widget manager, so it works with the Dashboard app disabled. V2 item API widgets only. A widget that serves the viewer answers `items`, `emptyText`, `title` and `url`, with `url` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
+        "description": "Answers the items of one installed app's dashboard widget for the current user, read through core's dashboard widget manager, so it works with the Dashboard app disabled. The V2 item API when the widget has it, the V1 one otherwise; a V1 widget's `emptyText` is empty. A widget that serves the viewer answers `items`, `emptyText`, `title` and `url`, with `url` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
         "parameters": [
           {
             "name": "widgetId",

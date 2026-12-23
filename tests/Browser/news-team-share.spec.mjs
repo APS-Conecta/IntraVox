@@ -8,9 +8,9 @@
 // created through the OCS API as the instance's admin (the setup an editor does in Files).
 
 import { test, expect } from '@playwright/test'
-import { ADMIN, ensureSampleAccounts } from './support/accounts.mjs'
-import { BASE, importSeed } from './support/instance.mjs'
-import { ocsHeaders } from './support/dav.mjs'
+import { ensureSampleAccounts } from './support/accounts.mjs'
+import { importSeed } from './support/instance.mjs'
+import { createLanguageShare } from './support/dav.mjs'
 import { expectAvisoTeam, expectDirectItemWithoutTeam } from './support/news.mjs'
 
 test.beforeAll(() => {
@@ -18,16 +18,6 @@ test.beforeAll(() => {
 	importSeed('sample-page')
 	importSeed('news-team')
 })
-
-/** The public link of the Spanish language folder, made through the OCS share API as admin. */
-async function createLanguageShare(request) {
-	const response = await request.post(`${BASE}/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json`, {
-		headers: ocsHeaders(ADMIN),
-		form: { path: '/IntraVox/es', shareType: 3, permissions: 1 },
-	})
-	expect(response.ok()).toBe(true)
-	return (await response.json()).ocs.data.token
-}
 
 test('the news widget on a public share shows each aviso with its team label', async ({ page, request }) => {
 	const token = await createLanguageShare(request)

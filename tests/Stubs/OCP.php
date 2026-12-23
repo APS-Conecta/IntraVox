@@ -833,6 +833,10 @@ interface IWidget {
     public function load(): void;
 }
 
+interface IAPIWidget extends IWidget {
+    public function getItems(string $userId, ?string $since = null, int $limit = 7): array;
+}
+
 interface IAPIWidgetV2 extends IWidget {
     public function getItemsV2(string $userId, ?string $since = null, int $limit = 7): WidgetItems;
 }
