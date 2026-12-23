@@ -5,7 +5,7 @@
 # instance up, the Playwright suite in tests/Browser with its axe gate, the instance down —
 # a red run tears the instance down too, a failed start included. CI
 # (.github/workflows/browser.yml) runs this same script; `npm run test:browser` is the local
-# entry.
+# entry. Arguments go to Playwright (CI passes --shard); with none the whole suite runs.
 #
 # Prerequisites (AGENTS.md, browser seam): Node >= 22.12, composer install --no-dev,
 # npm ci, npm run build, npx playwright install chromium.
@@ -22,5 +22,5 @@ if ! "$here/instance.sh" up; then
 	exit 1
 fi
 rc=0
-npx playwright test -c tests/Browser || rc=$?
+npx playwright test -c tests/Browser "$@" || rc=$?
 exit "$rc"
