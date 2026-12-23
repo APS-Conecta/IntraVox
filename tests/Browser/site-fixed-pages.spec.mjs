@@ -71,6 +71,12 @@ test.afterAll(async ({ browser, playwright }) => {
 	for (const [account] of PROFILES) occ(['user:profile', account.uid, 'role', ''])
 })
 
+/** Whether $url asks /api/people for a search from $offset. */
+const isSearch = (url, offset) => {
+	const { pathname, searchParams } = new URL(url)
+	return pathname.endsWith('/api/people') && searchParams.has('q') && searchParams.get('offset') === String(offset)
+}
+
 /** The person's row in the people widget. */
 const person = (page, account) => page.locator('.person-item', { hasText: account.displayName })
 
@@ -142,14 +148,42 @@ test('the widget editor does not call the «Categoría» filter a conflict with 
 test('«Show more» keeps what the viewer filtered', async ({ page }) => {
 	await login(page, accounts.staff, `${APP}#page-directorio-corto`)
 	await expect(page.locator('.person-item')).toHaveCount(1)
-	const answered = page.waitForResponse((response) => response.url().includes('/api/people?') && response.url().includes('offset=1'))
-	await page.getByRole('searchbox').fill(accounts.staff.displayName.split(' ')[1].slice(0, 1))
 	await expect(page.locator('.people-count')).toBeVisible()
+	const searched = page.waitForResponse((response) => isSearch(response.url(), 0))
+	await page.getByRole('searchbox').fill(accounts.staff.displayName.split(' ')[1].slice(0, 1))
+	const { total } = await (await searched).json()
+	await expect(page.locator('.people-count')).toContainText(`1 de ${total} `)
+	const answered = page.waitForResponse((response) => response.url().includes('/api/people?') && response.url().includes('offset=1'))
 	await page.locator('.people-footer button').click()
 	const answer = await (await answered).json()
 	expect(answer.users.map((user) => user.uid)).not.toContain(accounts.service.uid)
 	expect((await answered).url()).toContain('q=')
 	await expect(page.locator('.person-item')).toHaveCount(2)
+})
+
+test('«Show more» during a pending refetch sends nothing', async ({ page }) => {
+	await login(page, accounts.staff, `${APP}#page-directorio-corto`)
+	await expect(page.locator('.people-footer button')).toBeVisible()
+	const sent = []
+	page.on('request', (request) => sent.push(request.url()))
+	const held = []
+	let holding = true
+	await page.route('**/api/people?**', (route) => holding ? held.push(route) : route.continue())
+
+	const search = page.getByRole('searchbox')
+	await search.fill(accounts.staff.displayName.split(' ')[0])
+	await expect.poll(() => held.length).toBe(1)
+	await search.fill(accounts.jefatura.displayName.split(' ')[0])
+	await expect.poll(() => held.length).toBe(2)
+	await page.locator('.people-footer button').dispatchEvent('click')
+
+	const answered = page.waitForResponse((response) => isSearch(response.url(), 0) || isSearch(response.url(), 1))
+	holding = false
+	// The first request is already aborted by the second, so it cannot be continued.
+	await Promise.all(held.map((route) => route.continue().catch(() => {})))
+	await answered
+	await expect(page.locator('.person-item')).toHaveText([new RegExp(accounts.jefatura.displayName)])
+	expect(sent.filter((url) => isSearch(url, 1))).toEqual([])
 })
 
 test('the way «Ayuda» gives to post and publish an aviso works', async ({ page, browser }) => {

@@ -270,8 +270,8 @@ class UserService {
         // A facet on a field the editor already filters would only ever show
         // options that yield nothing, so drop those. Same reasoning as the
         // permission check: silently, because the client need not care.
-        // A negative filter («not in») leaves the field's other values to choose from.
-        $editorFields = array_column(array_filter($editorFilters, static fn(array $f): bool => !in_array($f['op'], self::NEGATIVE_OPERATORS, true)), 'field');
+        // A negative filter («not in») leaves the field's other values to choose from; «is empty» leaves none.
+        $editorFields = array_column(array_filter($editorFilters, static fn(array $f): bool => !in_array($f['op'], ['not_equals', 'not_in', 'not_contains'], true)), 'field');
         $facetFields = array_values(array_filter(
             array_map(static fn($f): string => FilterSpec::aliasField((string)$f), $facetFields),
             static fn(string $f): bool => $f !== '' && !in_array($f, $editorFields, true)

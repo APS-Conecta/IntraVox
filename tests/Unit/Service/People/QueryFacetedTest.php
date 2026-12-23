@@ -200,6 +200,14 @@ class QueryFacetedTest extends TestCase {
 		$this->assertContains('role', $fields);
 	}
 
+	/** An «is empty» filter leaves no value of its field to choose from. */
+	public function testFacetOnAFieldFilteredAsEmptyIsDropped(): void {
+		$result = $this->makeService()->queryFaceted([['fieldName' => 'role', 'operator' => 'empty']], 'AND', [], ['role', 'gebouw']);
+
+		$this->assertNotContains('role', array_column($result['facets'], 'field'));
+		$this->assertContains('gebouw', array_column($result['facets'], 'field'));
+	}
+
 	/** A «not in» filter leaves the field's other values, so its facet stays (the Directorio, IntraVox#41). */
 	public function testAGroupFacetUnderANotInFilterOffersOnlyTheNamedGroups(): void {
 		$service = $this->makeService(['u1' => ['cat-a', 'sector'], 'u2' => ['cat-a'], 'u3' => ['cat-b'], 'u6' => ['cat-a', 'service']]);

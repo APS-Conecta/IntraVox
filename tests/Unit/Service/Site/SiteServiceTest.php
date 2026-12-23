@@ -1131,7 +1131,6 @@ class SiteServiceTest extends TestCase {
 
     private const AVISOS = '/IntraVox/es/Avisos';
 
-    /** The page JSON at $path under the language folder, or null. */
     /** The menu entries of the fixed pages, in the spec's order after «Equipos». */
     private const FIXED = ['Protocolos y normativa', 'Directorio', 'Ayuda'];
 
@@ -1160,6 +1159,15 @@ class SiteServiceTest extends TestCase {
         $text = implode("\n", array_column($this->widgets('Ayuda'), 'content'));
         $this->assertStringContainsString('las unidades eran Farmacia y SOME &lt;b&gt;.', $text);
         $this->assertStringNotContainsString('@', $text, 'the page holds an address');
+    }
+
+    public function testAyudaSaysWhoPostsAndWhoChangesWhat(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $text = implode("\n", array_column($this->widgets('Ayuda'), 'content'));
+        $this->assertStringContainsString('Las jefaturas y la Dirección también pueden elegir «Establecimiento»: ese aviso se notifica a todo el personal.', $text);
+        $this->assertStringContainsString('La carpeta Recursos Humanos, si existe, también es restringida.', $text);
+        $this->assertStringContainsString('En «Intranet», solo las jefaturas y la Dirección cambian «Inicio», los avisos del establecimiento y el menú.', $text);
     }
 
     public function testEditedFixedPagesAreKeptAndRemovedMenuEntriesStayRemoved(): void {
@@ -1213,6 +1221,7 @@ class SiteServiceTest extends TestCase {
         return $this->written("{$name}/{$name}.json")['layout']['rows'][0]['widgets'] ?? [[]];
     }
 
+    /** The page JSON at $path under the language folder, or null. */
     private function written(string $path): ?array {
         return json_decode($this->contents['/IntraVox/es/' . $path] ?? 'null', true);
     }

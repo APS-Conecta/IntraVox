@@ -90,16 +90,19 @@ final class FixedPages {
             default => ' Al instalar la intranet, las unidades eran ' . implode(', ', $units) . " y {$last}.",
         };
         $sections = [
-            'Publicar un aviso' => 'Abre «Estructura de páginas», despliega «Avisos» y elige «Establecimiento» o la página de tu equipo. '
-                . 'En «Acciones», elige «Página nueva», luego «A partir de una plantilla» y «Aviso». '
+            'Publicar un aviso' => 'Abre «Estructura de páginas», despliega «Avisos» y elige la página de tu equipo. '
+                . 'Las jefaturas y la Dirección también pueden elegir «Establecimiento»: ese aviso se notifica a todo el personal. '
+                . 'En «Acciones», elige «Página nueva», luego «A partir de una plantilla» y «Aviso», escribe el título y pulsa «Crear». '
                 . 'El aviso se abre en edición, como borrador: escríbelo y, para publicarlo, pulsa «Borrador» (queda en «Publicada») y «Guardar». '
                 . 'Si lo guardaste como borrador, pulsa antes «Editar página».',
             'Editar una página' => 'Abre la página, pulsa «Editar página», haz tus cambios y pulsa «Guardar». '
                 . 'Mientras la editas, nadie más puede hacerlo.',
-            'Carpetas compartidas' => 'En «Archivos», todo lo compartido es de todo el personal: lees, escribes, borras y compartes '
+            'Carpetas compartidas' => 'En «Archivos», lees, escribes, borras y compartes '
                 . 'en la carpeta de cada sector, de cada programa y de cada unidad, en «' . self::PROTOCOLS . '» y en «Intranet», '
                 . 'donde están las páginas de esta intranet.' . $installed . ' Las carpetas Dirección y Subdirección son del equipo directivo: '
-                . 'solo las ven el Director/a del establecimiento, el Subdirector/a Médico o Jefe Técnico y el Secretario/a de Dirección.',
+                . 'solo las ven el Director/a del establecimiento, el Subdirector/a Médico o Jefe Técnico y el Secretario/a de Dirección.'
+                . ' La carpeta Recursos Humanos, si existe, también es restringida.'
+                . ' En «Intranet», solo las jefaturas y la Dirección cambian «Inicio», los avisos del establecimiento y el menú.',
             'Manual' => '<a href="' . self::MANUAL . 'index.html">Manual de usuario</a> · '
                 . '<a href="' . self::MANUAL . 'inicio.html">La intranet</a> · '
                 . '<a href="' . self::MANUAL . 'archivos/index.html">Archivos</a>',

@@ -324,7 +324,7 @@ export default {
       // Cancel any request still in flight, so a fast clicker cannot have an
       // earlier response overwrite a later one.
       this._facetAbort?.abort();
-      this._facetAbort = new AbortController();
+      const abort = this._facetAbort = new AbortController();
 
       try {
         const baseParams = {
@@ -349,7 +349,7 @@ export default {
           refinements,
           q,
           facets,
-          signal: this._facetAbort.signal,
+          signal: abort.signal,
         });
 
         this.users = offset === 0 ? result.items : [...this.users, ...result.items];
@@ -363,8 +363,11 @@ export default {
         console.error('IntraVox: faceted people query failed', e);
         this.error = this.t('intravox', 'Could not load people');
       } finally {
-        this.loading = false;
-        this.loadingMore = false;
+        // An aborted call leaves both flags to the call that replaced it.
+        if (abort === this._facetAbort) {
+          this.loading = false;
+          this.loadingMore = false;
+        }
       }
     },
 
@@ -425,7 +428,8 @@ export default {
       }
     },
     async loadMore() {
-      if (this.loadingMore || !this.hasMore) return;
+      // While a refetch runs, the rows on screen belong to the previous query.
+      if (this.loading || this.loadingMore || !this.hasMore) return;
       this.loadingMore = true;
       // The next page of what the viewer narrowed to, not of the whole cohort.
       if (this.viewerFiltersEnabled) {

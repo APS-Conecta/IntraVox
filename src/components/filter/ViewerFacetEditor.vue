@@ -219,8 +219,8 @@ export default {
 		},
 
 		conflictingFieldNames() {
-			// A negative filter leaves the field's other values to choose from.
-			const negative = ['not_equals', 'not_in', 'not_contains', 'empty']
+			// A negative filter leaves the field's other values to choose from; 'empty' leaves none.
+			const negative = ['not_equals', 'not_in', 'not_contains']
 			return this.editorFilters.filter(f => !negative.includes(f?.operator || f?.op)).map(f => f?.fieldName || f?.field).filter(Boolean)
 		},
 
