@@ -53,6 +53,8 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- `occ intravox:site` leaves a team’s menu entry where an editor moved it and adds no second one,
+  and leaves no kind group empty in the menu (#107).
 - An establishment aviso made from the «Aviso» template notifies the staff when it is
   published, not while it is a draft (APS-Conecta/IntraVox#110).
 - A page picked from the menu or the address while the first load runs stays open when that load ends (APS-Conecta/IntraVox#111).

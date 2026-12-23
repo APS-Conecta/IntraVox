@@ -72,7 +72,8 @@ template. Local to this fork.
 **Team page** — the page the site command writes for a team declared in «Equipos» (sector,
 programa or unidad): its recent files, its avisos and its jefatura. A new team adds the page and
 a navigation entry, a renamed team (same id) renames both, a removed team's entry is dropped and
-its page is kept. The private unidades get none. Local to this fork.
+its page is kept. An entry an editor moved stays where it is. The private unidades get none. Local
+to this fork.
 
 **Fixed pages** — «Protocolos y normativa» (the files of the shared folder of that name),
 «Directorio» (every account but the service ones, with a «Categoría» filter on the category

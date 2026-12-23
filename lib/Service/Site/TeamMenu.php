@@ -32,10 +32,11 @@ final class TeamMenu {
     public function sync(array $teams): void {
         $navigation = $this->navigation->getNavigation();
         $moved = [];
-        $current = $this->followTeams($navigation['items'] ?? [], array_combine(array_map($this->entryId(...), $teams), $teams), null, $moved);
-        $items = $this->withEntry($current, 'site-equipos', 'Equipos', function (array $kinds) use ($teams, $moved): array {
+        $missing = array_combine(array_map($this->entryId(...), $teams), $teams);
+        $current = $this->followTeams($navigation['items'] ?? [], $missing, null, $moved, $missing);
+        $items = $this->withEntry($current, 'site-equipos', 'Equipos', function (array $kinds) use ($missing, $moved): array {
             foreach (self::KIND_TITLES as $kind => $title) {
-                $kindTeams = array_filter($teams, fn (array $team): bool => $team['kind'] === $kind);
+                $kindTeams = array_filter($missing, fn (array $team): bool => $team['kind'] === $kind);
                 if ($kindTeams === []) {
                     continue;
                 }
@@ -60,23 +61,24 @@ final class TeamMenu {
     /**
      * The entries with each team entry, wherever it is, renamed after its team. A team entry
      * with no team is dropped; one under another kind's group is taken out into $moved, without
-     * its children. What was under either takes its place; a kind group this leaves empty is dropped.
+     * its children. What was under either takes its place; an empty kind group is dropped.
      *
      * @param array<string,array> $teams the teams by their entry id
      * @param ?string $kind the kind whose group holds $entries
      * @param array<string,mixed> $moved entries by id
+     * @param array<string,array> $missing the teams by entry id, less those whose entry stays where it is
      */
-    private function followTeams(array $entries, array $teams, ?string $kind, array &$moved): array {
+    private function followTeams(array $entries, array $teams, ?string $kind, array &$moved, array &$missing): array {
         $kept = [];
         foreach ($entries as $entry) {
             $id = (string)($entry['id'] ?? '');
             $group = str_starts_with($id, 'site-equipos-') ? substr($id, strlen('site-equipos-')) : null;
             $children = $entry['children'] ?? [];
             if ($children !== []) {
-                $entry['children'] = $this->followTeams($children, $teams, $group, $moved);
-                if ($group !== null && $entry['children'] === []) {
-                    continue;
-                }
+                $entry['children'] = $this->followTeams($children, $teams, $group, $moved, $missing);
+            }
+            if ($group !== null && ($entry['children'] ?? []) === []) {
+                continue;
             }
             if (str_starts_with($id, 'site-equipo-')) {
                 if (!isset($teams[$id])) {
@@ -90,6 +92,7 @@ final class TeamMenu {
                     array_push($kept, ...($entry['children'] ?? []));
                     continue;
                 }
+                unset($missing[$id]);
             }
             $kept[] = $entry;
         }
