@@ -669,6 +669,115 @@ class PageWriteServiceTest extends TestCase {
         );
     }
 
+    public function testASaveThatMeetsALockIsWrittenOnceTheReaderEnds(): void {
+        $written = null;
+        $this->savePageBeingRead(1, $written, $snapshots);
+
+        $this->assertSame('New', $written['title'] ?? null);
+        $this->assertSame(1, $snapshots, 'the retry takes no second version snapshot');
+    }
+
+    public function testASaveOnAPageThatStaysLockedFails(): void {
+        $written = null;
+        try {
+            $this->savePageBeingRead(PHP_INT_MAX, $written);
+            $this->fail('a lock that outlives the retries must reach the caller');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringStartsWith('Failed to save the page: ', $e->getMessage());
+        }
+        $this->assertNull($written, 'nothing was written');
+    }
+
+    /** Saves a page whose JSON refuses its first $refusals writes as locked. */
+    private function savePageBeingRead(int $refusals, ?array &$written, ?int &$snapshots = 0): void {
+        $file = $this->createMock(File::class);
+        $file->method('getName')->willReturn('about.json');
+        $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
+        $file->method('getPath')->willReturn('/IntraVox/en/about/about.json');
+        $file->method('getId')->willReturn(42);
+        $file->method('isUpdateable')->willReturn(true);
+        $file->method('getMTime')->willReturn(1000);
+        $file->method('getContent')->willReturn(json_encode(['uniqueId' => 'page-about', 'title' => 'Old']));
+        $file->method('putContent')->willReturnCallback(function (string $json) use (&$refusals, &$written): void {
+            if ($refusals-- > 0) {
+                throw new LockedException('about');
+            }
+            $written = json_decode($json, true);
+        });
+
+        $snapshots = 0;
+        $version = $this->createMock(PageVersionService::class);
+        $version->method('createBeforeUpdate')->willReturnCallback(function () use (&$snapshots): void {
+            $snapshots++;
+        });
+
+        [$lang, $base] = $this->pageFixture('about', 'page-about', $file);
+
+        $svc = $this->makeWriteService([
+            'userSession' => $this->userSessionWith($this->createMock(IUser::class)),
+            'folders' => $this->fakeFolderContext(intraVox: $base, languageFolder: $lang),
+            'locator' => $this->fixtureLocator(),
+            'shape' => $this->doubleOrBuild(PageShapeSanitizer::class),
+            'pageVersionService' => $version,
+        ]);
+
+        $svc->updatePage('page-about', ['title' => 'New']);
+    }
+
+    public function testASaveDoesNotOverwriteOneThatLandedWhileItWaited(): void {
+        // getMTime() answers from the node's cached FileInfo, so only the filecache
+        // shows the other writer's save.
+        $writes = [];
+        $cache = new class {
+            public int $mtime = 2000;
+            public function get(string $path): array {
+                return ['mtime' => $this->mtime];
+            }
+        };
+        $storage = new class($cache) {
+            public function __construct(private object $cache) {
+            }
+            public function getCache(): object {
+                return $this->cache;
+            }
+        };
+        $file = $this->createMock(File::class);
+        $file->method('getName')->willReturn('doc.json');
+        $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
+        $file->method('getPath')->willReturn('/IntraVox/en/doc/doc.json');
+        $file->method('getId')->willReturn(42);
+        $file->method('isUpdateable')->willReturn(true);
+        $file->method('getMTime')->willReturn(2000);
+        $file->method('getStorage')->willReturn($storage);
+        $file->method('getInternalPath')->willReturn('en/doc/doc.json');
+        $file->method('getContent')->willReturn(
+            json_encode(['uniqueId' => 'page-doc', 'title' => 'Doc', 'widgets' => []])
+        );
+        $file->method('putContent')->willReturnCallback(function (string $json) use (&$writes, $cache): void {
+            if ($cache->mtime === 2000) {
+                $cache->mtime = 3000;
+                throw new LockedException('doc');
+            }
+            $writes[] = $json;
+        });
+
+        [$lang, $base] = $this->pageFixture('doc', 'page-doc', $file);
+
+        $svc = $this->makeWriteService([
+            'userSession' => $this->userSessionWith($this->createMock(IUser::class)),
+            'folders' => $this->fakeFolderContext(intraVox: $base, languageFolder: $lang),
+            'locator' => $this->fixtureLocator(),
+            'shape' => $this->doubleOrBuild(PageShapeSanitizer::class),
+        ]);
+
+        try {
+            $svc->updatePage('page-doc', ['title' => 'Stale', 'widgets' => [], 'baseVersion' => 2000]);
+            $this->fail('a save that would erase the one that landed must be refused');
+        } catch (PageConflictException $e) {
+            $this->assertSame([], $writes, 'no content is written');
+        }
+    }
+
     public function testReturnCarriesTheNewBaseVersion(): void {
         // The return contract: id is the folder basename and baseVersion is the
         // post-write mtime, while the transport-only token is never persisted.
