@@ -160,7 +160,7 @@
     "lib/Service/SetupService.php": 1024,
     "lib/Service/Site/AvisoPages.php": 250,
     "lib/Service/Site/InicioHome.php": 74,
-    "lib/Service/Site/InicioPage.php": 190,
+    "lib/Service/Site/InicioPage.php": 219,
     "lib/Service/Site/SiteService.php": 108,
     "lib/Service/Site/TeamMenu.php": 110,
     "lib/Service/Site/TeamPage.php": 147,

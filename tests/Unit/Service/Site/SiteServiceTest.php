@@ -121,6 +121,8 @@ class SiteServiceTest extends TestCase {
     /** @var array<int,string> the content of «Inicio» each time a version of it was made */
     private array $versions = [];
     private bool $versionFails = false;
+    /** The node the last version was made of */
+    private ?File $versioned = null;
     /** @var int notifications marked processed */
     private int $processed = 0;
 
@@ -128,6 +130,7 @@ class SiteServiceTest extends TestCase {
         $this->lazyValues = [];
         $this->versions = [];
         $this->versionFails = false;
+        $this->versioned = null;
         $this->processed = 0;
         $this->src = sys_get_temp_dir() . '/site-' . bin2hex(random_bytes(4));
         mkdir($this->src);
@@ -361,12 +364,16 @@ class SiteServiceTest extends TestCase {
         $appConfig->method('deleteKey')->willReturnCallback(function (string $app, string $key): void {
             unset($this->lazyValues[$key]);
         });
+        $config->method('deleteAppValue')->willReturnCallback(function (string $app, string $key): void {
+            unset($this->configValues[$key]);
+        });
         $versions = $this->createMock(PageVersionService::class);
         $versions->method('keepVersion')->willReturnCallback(function (File $file): bool {
             if ($this->versionFails) {
                 return false;
             }
             $this->versions[] = $file->getContent();
+            $this->versioned = $file;
             return true;
         });
         $this->inicio = new InicioPage($config, $appConfig, $groups, $this->notifications(), $media, $folders, $versions, $this->pageIndex(), $this->fakeCacheInvalidator($cache));
@@ -548,6 +555,65 @@ class SiteServiceTest extends TestCase {
 
         $this->assertTrue($this->inicio->waits());
         $this->assertSame(self::WAITING, $this->sent);
+    }
+
+    public function testAVersionThatWaitsASecondTimeIsAnnouncedAgain(): void {
+        $service = $this->waitingInicio();
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $service->apply($this->writeFacts($this->renamed('SAPU Pozo Almonte')));
+
+        $this->assertTrue($this->inicio->waits());
+        $this->assertSame([...self::WAITING, ...self::WAITING], $this->sent);
+    }
+
+    /** An install whose protected «Inicio» an administrator adopted. */
+    private function adoptedProtectedInicio(): SiteService {
+        $service = $this->waitingInicio();
+        $this->contents[self::PAGE] = '{"edited":true,"protected":true}';
+        $this->inicio->adopt();
+        return $service;
+    }
+
+    private function assertProtectedInicio(string $name): void {
+        $this->assertStringContainsString($name, $this->contents[self::PAGE]);
+        $this->assertTrue(json_decode($this->contents[self::PAGE], true)['protected'] ?? false, 'the wall was lowered');
+    }
+
+    public function testAProtectedInicioStaysProtectedThroughAnAdoptionAndTheRunsAfterIt(): void {
+        $service = $this->adoptedProtectedInicio();
+        $this->assertProtectedInicio('SAPU Pozo Almonte');
+
+        $writes = $this->writes[self::PAGE];
+        $service->apply($this->src . '/facts.json');
+        $this->assertSame($writes, $this->writes[self::PAGE], 'the same facts wrote the adopted page');
+        $this->assertFalse($this->inicio->waits());
+
+        $service->apply($this->writeFacts($this->renamed('CESFAM Sur')));
+        $this->assertProtectedInicio('CESFAM Sur');
+    }
+
+    public function testAnEditedProtectedInicioHasNothingWaitingOnARunWithTheSameFacts(): void {
+        $service = $this->adoptedProtectedInicio();
+        $this->contents[self::PAGE] = '{"edited":"later","protected":true}';
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame('{"edited":"later","protected":true}', $this->contents[self::PAGE]);
+        $this->assertFalse($this->inicio->waits());
+        $this->assertSame(self::WAITING, $this->sent);
+    }
+
+    public function testAnEditSavedWhileTheAdoptionWaitsForTheLockIsTheVersionKept(): void {
+        $this->waitingInicio();
+        $this->lockedWrites = 1;
+        $this->atRefusal = fn () => $this->file(self::PAGE, '{"edited":"again"}');
+
+        $this->inicio->adopt();
+
+        $this->assertSame($this->nodes[self::PAGE], $this->versioned, 'the version was named by a node from before the save');
+        $this->assertSame('{"edited":"again"}', $this->versions[array_key_last($this->versions)]);
+        $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents[self::PAGE]);
     }
 
     public function testAnInicioThatCannotBeKeptAsAVersionIsNotReplaced(): void {

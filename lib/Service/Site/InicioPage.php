@@ -13,6 +13,7 @@ use OCA\IntraVox\Service\Media\PageMediaService;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Version\PageVersionService;
 use OCA\IntraVox\Service\Write\PageFiles;
+use OCA\IntraVox\Service\Write\PageProtectionService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\IAppConfig;
@@ -69,19 +70,26 @@ class InicioPage {
         }
         $root = $this->folders->languageFolderByCode(self::LANGUAGE);
         $folder = $root?->nodeExists('inicio') ? $root->get('inicio') : null;
-        $file = $folder instanceof Folder && $folder->nodeExists('inicio.json') ? $folder->get('inicio.json') : null;
-        if (!$file instanceof File) {
-            throw new \RuntimeException('«Inicio» has no page file to replace.');
+        $noPage = '«Inicio» has no page file to replace.';
+        if (!$folder instanceof Folder) {
+            throw new \RuntimeException($noPage);
         }
-        // Versioned on each try: an editor can save while a lock makes the write wait.
-        PageFiles::retry(function () use ($file, $json): void {
+        $file = null;
+        // A new node and version on each try: an editor can save while a lock makes the write
+        // wait, and the version is named by the node's mtime.
+        PageFiles::retry(function () use ($folder, $json, $noPage, &$file): void {
+            $file = $folder->nodeExists('inicio.json') ? $folder->get('inicio.json') : null;
+            if (!$file instanceof File) {
+                throw new \RuntimeException($noPage);
+            }
             if (!$this->versions->keepVersion($file)) {
                 throw new \RuntimeException('The old «Inicio» could not be kept as a version, so it was not replaced.');
             }
-            $file->putContent($json);
+            $file->putContent(self::carryWall($json, $file->getContent()));
         });
         $this->record('inicio_fingerprint', $json);
         $this->forgetWaiting();
+        /** @var File $file the node of the try that wrote */
         TeamPage::reindex($this->pageIndex, $this->cacheInvalidator, json_decode($json, true), self::LANGUAGE, $folder, $file);
         return true;
     }
@@ -110,12 +118,13 @@ class InicioPage {
             // Read on each try: an editor can save while a lock makes the write wait.
             PageFiles::retry(function () use ($existing, $json, &$kept): void {
                 $content = $existing->getContent();
-                if ($content === $json) {
+                $next = self::carryWall($json, $content);
+                if ($content === $next) {
                     return;
                 }
-                $kept = hash('sha256', $content) !== $this->config->getAppValue(Application::APP_ID, 'inicio_fingerprint');
+                $kept = hash('sha256', self::withoutWall($content)) !== $this->config->getAppValue(Application::APP_ID, 'inicio_fingerprint');
                 if (!$kept) {
-                    $existing->putContent($json);
+                    $existing->putContent($next);
                 }
             });
             if ($kept) {
@@ -125,6 +134,24 @@ class InicioPage {
         }
         $this->record('inicio_fingerprint', $json);
         $this->forgetWaiting();
+    }
+
+    /** $json as it replaces $current: the wall mark belongs to the page, not to its content. */
+    private static function carryWall(string $json, string $current): string {
+        if (!PageProtectionService::isProtected((array)json_decode($current, true))) {
+            return $json;
+        }
+        return (string)json_encode(['protected' => true] + json_decode($json, true), JSON_UNESCAPED_UNICODE);
+    }
+
+    /** $content without the wall mark, in the command's form, to compare with its fingerprint. */
+    private static function withoutWall(string $content): string {
+        $page = (array)json_decode($content, true);
+        if (!PageProtectionService::isProtected($page)) {
+            return $content;
+        }
+        unset($page['protected']);
+        return (string)json_encode($page, JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -176,6 +203,8 @@ class InicioPage {
             return;
         }
         $this->appConfig->deleteKey(Application::APP_ID, self::WAITING);
+        // A version that waits a second time is announced again.
+        $this->config->deleteAppValue(Application::APP_ID, 'inicio_offered');
         $notification = $this->notifications->createNotification();
         $notification->setApp(Application::APP_ID)->setSubject('inicio');
         $this->notifications->markProcessed($notification);

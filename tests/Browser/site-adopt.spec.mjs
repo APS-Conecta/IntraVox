@@ -4,18 +4,14 @@
 // Adopting a newer «Inicio» (ticket APS-Conecta/IntraVox#43, spec APS-Conecta/IntraVox#34
 // «The site command»): while a run has kept an edited «Inicio», the admin settings show
 // «Adoptar el nuevo Inicio», which replaces it; the old page stays in the page's versions.
-// The jefatura edits through the app's API from her own session. Afterwards a run with the
-// first facts replaces the adopted page, so it is untouched again for the specs that follow.
+// The jefatura edits through the app's API from her own session. Afterwards the command's own
+// file is put back, so the page is untouched for the specs that follow.
 
 import { test, expect } from '@playwright/test'
-import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
-import { importSeed, occ, SEAM } from './support/instance.mjs'
+import { ADMIN, accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { editInicio, FACTS, INICIO_API, readInicio, RENAMED, restoreInicio } from './support/inicio.mjs'
+import { importSeed, occ } from './support/instance.mjs'
 
-/** The establishment as the site-inicio seed names it, and the same one renamed: a new «Inicio». */
-const FACTS = `${SEAM}/support/seeds/site-inicio/facts.json`
-const RENAMED = `${SEAM}/support/seeds/site-upgrade/facts-renamed.json`
-
-const INICIO_API = '/index.php/apps/intravox/api/pages/page-inicio'
 const ADOPT_API = '/index.php/apps/intravox/api/settings/inicio'
 const SETTINGS = '/index.php/settings/admin/intravox'
 
@@ -44,46 +40,45 @@ async function inicioVersions(page) {
 	return Promise.all(versions.map(async (v) => (await page.request.get(`${INICIO_API}/versions/${v.timestamp}/content`)).text()))
 }
 
-test('an administrator adopts the waiting «Inicio» and the old one stays in its versions', async ({ page, browser }) => {
+test('an administrator adopts the waiting «Inicio» and the old one stays in its versions', async ({ page, browser, request }) => {
 	await login(page, ADMIN)
 	await openSettings(page)
 	await expect(adoptButton(page)).toHaveCount(0)
 
 	const editor = await browser.newPage()
-	const headers = await sessionHeaders(editor, accounts.jefatura)
-	const inicio = await (await editor.request.get(INICIO_API, { headers })).json()
-	inicio.layout.rows[0].widgets[0].content = 'Nuestro Inicio'
-	const saved = await editor.request.put(INICIO_API, { headers, data: inicio })
-	expect(saved.status(), await saved.text()).toBe(200)
-	occ(['intravox:site', RENAMED])
+	const written = await readInicio(request)
+	try {
+		const headers = await editInicio(editor)
+		occ(['intravox:site', RENAMED])
 
-	const refused = await editor.request.post(ADOPT_API, { headers })
-	expect(refused.status(), await refused.text()).toBe(403)
+		const refused = await editor.request.post(ADOPT_API, { headers })
+		expect(refused.status(), await refused.text()).toBe(403)
 
-	// Nextcloud keeps app config cached for some seconds, so the web server learns of an occ write late.
-	await expect(async () => {
+		// Nextcloud keeps app config cached for some seconds, so the web server learns of an occ write late.
+		await expect(async () => {
+			await openSettings(page)
+			await expect(adoptButton(page)).toBeVisible({ timeout: 1000 })
+		}).toPass({ timeout: 30_000 })
+		// A refused adoption says so and keeps the button.
+		await page.route('**/api/settings/inicio', (route) => route.fulfill({ status: 500, json: {} }))
+		await adoptButton(page).click()
+		await expect(page.getByText('No se pudo adoptar el nuevo «Inicio»')).toBeVisible()
+		await page.unroute('**/api/settings/inicio')
+		await adoptButton(page).click()
+		await expect(page.getByText('Se reemplazó «Inicio»')).toBeVisible()
+		await expect(adoptButton(page)).toHaveCount(0)
+
+		expect((await inicioVersions(page)).join('\n')).toContain('Nuestro Inicio')
+
+		const staff = await browser.newPage()
+		await login(staff, accounts.staff, '/apps/intravox/#page-inicio')
+		await expect(heading(staff, 'CESFAM Pozo Almonte')).toBeVisible()
+		await staff.close()
+		await editor.close()
+
 		await openSettings(page)
-		await expect(adoptButton(page)).toBeVisible({ timeout: 1000 })
-	}).toPass({ timeout: 30_000 })
-	// A refused adoption says so and keeps the button.
-	await page.route('**/api/settings/inicio', (route) => route.fulfill({ status: 500, json: {} }))
-	await adoptButton(page).click()
-	await expect(page.getByText('No se pudo adoptar el nuevo «Inicio»')).toBeVisible()
-	await page.unroute('**/api/settings/inicio')
-	await adoptButton(page).click()
-	await expect(page.getByText('Se reemplazó «Inicio»')).toBeVisible()
-	await expect(adoptButton(page)).toHaveCount(0)
-
-	expect((await inicioVersions(page)).join('\n')).toContain('Nuestro Inicio')
-
-	const staff = await browser.newPage()
-	await login(staff, accounts.staff, '/apps/intravox/#page-inicio')
-	await expect(heading(staff, 'CESFAM Pozo Almonte')).toBeVisible()
-	await staff.close()
-	await editor.close()
-
-	await openSettings(page)
-	await expect(adoptButton(page)).toHaveCount(0)
-
-	occ(['intravox:site', FACTS])
+		await expect(adoptButton(page)).toHaveCount(0)
+	} finally {
+		await restoreInicio(request, written)
+	}
 })

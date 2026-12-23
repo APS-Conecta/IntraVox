@@ -178,6 +178,22 @@ class PageVersionServiceTest extends TestCase {
         $this->assertSame(['pre-release'], $backend->calls);
     }
 
+    public function testKeepVersionSaysWhetherAVersionWasMade(): void {
+        $this->assertFalse($this->makeService(null)->keepVersion($this->makeFile()), 'no versions app');
+
+        $anonymous = $this->createMock(IVersionManager::class);
+        $anonymous->expects($this->never())->method('createVersion');
+        $this->assertFalse($this->makeService($anonymous, false)->keepVersion($this->makeFile()), 'no session user');
+
+        $broken = $this->createMock(IVersionManager::class);
+        $broken->method('createVersion')->willThrowException(new \RuntimeException('quota'));
+        $this->assertFalse($this->makeService($broken)->keepVersion($this->makeFile()), 'the backend failed');
+
+        $working = $this->createMock(IVersionManager::class);
+        $working->expects($this->once())->method('createVersion');
+        $this->assertTrue($this->makeService($working)->keepVersion($this->makeFile()));
+    }
+
     /** Versioning failure must never fail the save it precedes. */
     public function testCreateBeforeUpdateNeverThrows(): void {
         $svcWithout = $this->makeService(null);
