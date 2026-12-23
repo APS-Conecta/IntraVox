@@ -8,6 +8,7 @@ namespace OCA\IntraVox\Service\Site;
 
 use OCA\IntraVox\AppInfo\Application;
 use OCA\IntraVox\Service\Folder\FolderContext;
+use OCA\IntraVox\Service\Maintenance\PageMaintenanceService;
 use OCP\IConfig;
 
 /**
@@ -16,7 +17,8 @@ use OCP\IConfig;
  * written by the app that owns the pages. It reads the whole facts shape,
  * builds «Inicio» for InicioPage to write into its own page folder, hands the
  * homepage to InicioHome, the teams to TeamSite and the
- * fixed pages to FixedPages. A run with the same facts
+ * fixed pages to FixedPages; every page of the language then has its row in the
+ * page index. A run with the same facts
  * writes nothing. The command runs under an occ user whose language is the content
  * language (es, suite ADR-0014), so the page lands in that language folder.
  */
@@ -32,6 +34,7 @@ final class SiteService {
         private FixedPages $fixedPages,
         private InicioHome $home,
         private IConfig $config,
+        private PageMaintenanceService $maintenance,
     ) {
     }
 
@@ -48,6 +51,8 @@ final class SiteService {
         $this->teams->apply($root, $facts['teams']);
         // After the teams: the menu reads Avisos, Equipos, then the fixed pages.
         $this->fixedPages->apply($root, $facts['teams'], $facts['directory']);
+        // The page list reads the index once the language has a row: every page needs one.
+        $this->maintenance->indexStale($root);
         $this->writeHeader($facts['establishment']);
     }
 
