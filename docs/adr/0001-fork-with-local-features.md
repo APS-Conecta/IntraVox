@@ -82,7 +82,10 @@ their owner, never restated.
     variables.
   - **Site command:** the occ command that writes the managed seed, the navigation and the site
     header from the establishment's facts. A newer «Inicio» that a run could not write is kept, and the
-    admin settings adopt it (IntraVox#43).
+    admin settings adopt it (IntraVox#43). A run ends by indexing the language's pages whose index
+    row is missing or stale, and the index walk, the reindex command's included, dates a row by the
+    page's own modification time; a pull that rewrites PageMaintenanceService or PageIndexService
+    keeps both (IntraVox#108).
   - **Named facet values:** a People widget facet may name the only values it offers, a group
     facet is labelled with group display names, and a «not in» group filter keeps that facet (the
     Directorio, IntraVox#41).

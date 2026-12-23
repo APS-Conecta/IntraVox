@@ -90,7 +90,11 @@ class InicioPage {
         $this->record('inicio_fingerprint', $json);
         $this->forgetWaiting();
         /** @var File $file the node of the try that wrote */
-        TeamPage::reindex($this->pageIndex, $this->cacheInvalidator, json_decode($json, true), self::LANGUAGE, $folder, $file);
+        // indexPage() would also add a row, and one row hides the pages without one.
+        if ($this->pageIndex->getPage(self::ID, self::LANGUAGE) !== null) {
+            $this->pageIndex->indexPage(json_decode($json, true), self::LANGUAGE, $folder->getPath(), $file->getId(), $folder->getId());
+        }
+        $this->cacheInvalidator->invalidate();
         return true;
     }
 

@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service\Site;
 
 use OCA\IntraVox\Service\Cache\PageCacheInvalidator;
-use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Write\PageFiles;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -21,7 +20,6 @@ final class TeamPage {
 
     public function __construct(
         private PageCacheInvalidator $cacheInvalidator,
-        private PageIndexService $pageIndex,
     ) {
     }
 
@@ -52,34 +50,20 @@ final class TeamPage {
         }
         $file = $folder->get($id . '.json');
         if ($file instanceof File && $was !== null && ($was['name'] !== $team['name'] || $was['jefatura'] !== $team['jefatura'])) {
-            $this->follow($root->getName(), $folder, $file, $was, $team);
+            $this->follow($file, $was, $team);
         }
     }
 
-    /**
-     * Rewrites the title and the block values that still hold what the command wrote for the team,
-     * in the file and in the page's index row when it has one.
-     */
-    private function follow(string $language, Folder $folder, File $file, array $was, array $team): void {
+    /** Rewrites the title and the block values that still hold what the command wrote for the team. */
+    private function follow(File $file, array $was, array $team): void {
         $moves = [
             'folderPath' => [$was['name'], $team['name']],
             'sourcePath' => [AvisoPages::path($was['name']), AvisoPages::path($team['name'])],
             'value' => [$was['jefatura'], $team['jefatura']],
         ];
-        $page = self::rewrite($file, [$was['name'], $team['name']], $moves);
-        if ($page === null) {
-            return;
+        if (self::rewrite($file, [$was['name'], $team['name']], $moves) !== null) {
+            $this->cacheInvalidator->invalidate();
         }
-        self::reindex($this->pageIndex, $this->cacheInvalidator, (array)$page, $language, $folder, $file);
-    }
-
-    /** After a rewrite of a page file: the page's index row, when it has one, and the caches. */
-    public static function reindex(PageIndexService $pageIndex, PageCacheInvalidator $cacheInvalidator, array $page, string $language, Folder $folder, File $file): void {
-        // indexPage() would also add a row, so only a page that has one is indexed.
-        if ($pageIndex->getPage($page['uniqueId'], $language) !== null) {
-            $pageIndex->indexPage($page, $language, $folder->getPath(), $file->getId(), $folder->getId());
-        }
-        $cacheInvalidator->invalidate();
     }
 
     /**

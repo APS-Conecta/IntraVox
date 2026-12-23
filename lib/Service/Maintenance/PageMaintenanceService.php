@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Maintenance;
 
+use OCA\IntraVox\Service\Folder\MountName;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Path\PagePathHelper;
@@ -31,6 +32,7 @@ class PageMaintenanceService {
         private HtmlSanitizer $htmlSanitizer,
         private PageIdUtils $idUtils,
         private LoggerInterface $logger,
+        private MountName $mountName,
     ) {
     }
 
@@ -158,15 +160,43 @@ class PageMaintenanceService {
     }
 
     /**
+     * Index the pages of one language folder that have no row or a stale one. A row is
+     * current when its title, path and modification time are those the walk would write.
+     * Decided once per uniqueId: when any of its files matches the row nothing is
+     * written, else the first file found is indexed.
+     */
+    public function indexStale(Folder $langFolder): void {
+        // The caller has just written files: an earlier listing is stale.
+        $this->locator->clearRequestCaches();
+        $language = $langFolder->getName();
+        $rows = array_column($this->pageIndexService->getPagesByLanguage($language), null, 'unique_id');
+        $stats = ['scanned' => 0, 'indexed' => 0, 'languages' => [$language => 0]];
+        $found = [];
+        $this->rebuildIndexInFolder($langFolder, $language, false, $stats, $found);
+        foreach ($found as $uniqueId => $files) {
+            $row = $rows[$uniqueId] ?? null;
+            foreach ($files as [$data, , $path, , , $modified]) {
+                if ($row !== null && $row['title'] === ($data['title'] ?? '') && $row['path'] === $this->mountName->stripPrefix($path) && (int)$row['modified_at'] === $modified) {
+                    continue 2;
+                }
+            }
+            $this->pageIndexService->indexPage(...$files[0]);
+        }
+    }
+
+    /**
      * Recurse one language folder, indexing every page JSON found.
      *
      * @param array{scanned:int, indexed:int, languages:array<string,int>} $stats
+     * @param ?array<list<array<int,mixed>>> $found when given, nothing is indexed: each
+     *        page's indexPage() arguments are collected here by uniqueId
      */
     private function rebuildIndexInFolder(
         Folder $folder,
         string $language,
         bool $dryRun,
-        array &$stats
+        array &$stats,
+        ?array &$found = null
     ): void {
         // Two passes over one listing: subfolder names first, because whether a
         // JSON file IS a page depends on them (see below).
@@ -183,7 +213,7 @@ class PageMaintenanceService {
             if (PagePathHelper::isInfrastructureFolder($name)) {
                 continue;
             }
-            $this->rebuildIndexInFolder($node, $language, $dryRun, $stats);
+            $this->rebuildIndexInFolder($node, $language, $dryRun, $stats, $found);
         }
 
         foreach ($listing as $node) {
@@ -218,16 +248,23 @@ class PageMaintenanceService {
                     // A JSON file without a uniqueId is not an indexable page.
                     continue;
                 }
+                $page = [
+                    $data,
+                    $language,
+                    // The page's OWN folder, matching createPage/updatePage —
+                    // locateViaIndex derives its candidates from this path.
+                    $pageFolder->getPath(),
+                    $node->getId(),
+                    $pageFolder->getId(),
+                    // The page list shows this time: the page's integer `modified`, else its file's modification time.
+                    is_int($data['modified'] ?? null) ? $data['modified'] : $node->getMTime(),
+                ];
+                if ($found !== null) {
+                    $found[$data['uniqueId']][] = $page;
+                    continue;
+                }
                 if (!$dryRun) {
-                    $this->pageIndexService->indexPage(
-                        $data,
-                        $language,
-                        // The page's OWN folder, matching createPage/updatePage —
-                        // locateViaIndex derives its candidates from this path.
-                        $pageFolder->getPath(),
-                        $node->getId(),
-                        $pageFolder->getId()
-                    );
+                    $this->pageIndexService->indexPage(...$page);
                 }
                 $stats['indexed']++;
                 $stats['languages'][$language]++;
