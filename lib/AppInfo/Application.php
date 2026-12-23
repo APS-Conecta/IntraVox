@@ -9,6 +9,7 @@ use OCA\IntraVox\Command\SetupCommand;
 use OCA\IntraVox\Command\AddDemoFieldsCommand;
 use OCA\IntraVox\Command\DebugShareCommand;
 use OCA\IntraVox\Event\PageCreatedEvent;
+use OCA\IntraVox\Event\PageSavedEvent;
 use OCA\IntraVox\Listener\AvisoNotificationListener;
 use OCA\IntraVox\Listener\CacheCleanupListener;
 use OCA\IntraVox\Notification\Notifier;
@@ -79,9 +80,13 @@ class Application extends App implements IBootstrap {
             GroupMembershipChangedListener::class
         );
 
-        // An establishment aviso notifies all staff
+        // An establishment aviso notifies all staff, when readers can first open it
         $context->registerEventListener(
             PageCreatedEvent::class,
+            AvisoNotificationListener::class
+        );
+        $context->registerEventListener(
+            PageSavedEvent::class,
             AvisoNotificationListener::class
         );
         $context->registerNotifierService(Notifier::class);

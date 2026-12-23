@@ -107,11 +107,12 @@ test('Avisos lists the avisos of the establishment and of a team, newest first',
 	await context.close()
 })
 
-test('«Nueva página» offers «Aviso», and the aviso takes reactions and no comments', async ({ page }) => {
+test('«Nueva página» offers «Aviso», a draft that notifies nobody, with reactions and no comments', async ({ page, playwright }) => {
 	const headers = await sessionHeaders(page, accounts.jefatura)
 	const title = `Aviso desde la plantilla ${run}`
-	await page.goto(`${APP}#page-avisos-equipo-960`)
-	await expect(page.getByRole('heading', { level: 1, name: 'Sector Litoral' })).toBeVisible()
+	await page.goto(`${APP}#page-avisos-establecimiento`)
+	await expect(page.getByRole('heading', { level: 1, name: 'Establecimiento' })).toBeVisible()
+	const before = await avisoNotifications(playwright)
 	const uniqueId = await avisoFromTemplate(page, title)
 	posted.push(`${PAGES_API}/${uniqueId}`)
 
@@ -122,6 +123,8 @@ test('«Nueva página» offers «Aviso», and the aviso takes reactions and no c
 	await expect(page.locator('.comment-section')).toHaveCount(0)
 	const refused = await page.request.post(`${PAGES_API}/${uniqueId}/comments`, { headers, data: { message: 'Enterado' } })
 	expect(refused.status(), await refused.text()).toBe(403)
+	// The template's aviso is a draft: nothing reaches the staff's bell.
+	expect(await avisoNotifications(playwright), 'a draft aviso notified the staff').toBe(before)
 
 	// Another page keeps the site-wide behaviour.
 	await page.goto(`${APP}#page-inicio`)
