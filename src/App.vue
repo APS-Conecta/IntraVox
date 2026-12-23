@@ -855,6 +855,17 @@ export default {
     // Setup hash-based navigation, before the loads: a page can be picked while they run
     window.addEventListener('hashchange', this.handleHashChange);
 
+    // Before the loads: a first-load section link scrolls while they are still running.
+    // Topbar-hoogte bijhouden voor het sticky structuur-paneel en voor de
+    // scroll-offset van koppen; de hoogte varieert (editmodus-knoppen, smalle
+    // schermen, titel over twee regels)
+    this.topbarObserver = new ResizeObserver(() => {
+      this.setTopbarHeight(this.$refs.topbar?.offsetHeight || 0);
+    });
+    if (this.$refs.topbar) {
+      this.setTopbarHeight(this.$refs.topbar.offsetHeight);
+      this.topbarObserver.observe(this.$refs.topbar);
+    }
     // Load pages, navigation, footer, and settings in parallel
     try {
       await Promise.all([
@@ -885,17 +896,6 @@ export default {
       attributes: true,
       attributeFilter: ['lang']
     });
-
-    // Topbar-hoogte bijhouden voor het sticky structuur-paneel en voor de
-    // scroll-offset van koppen; de hoogte varieert (editmodus-knoppen, smalle
-    // schermen, titel over twee regels)
-    this.topbarObserver = new ResizeObserver(() => {
-      this.setTopbarHeight(this.$refs.topbar?.offsetHeight || 0);
-    });
-    if (this.$refs.topbar) {
-      this.setTopbarHeight(this.$refs.topbar.offsetHeight);
-      this.topbarObserver.observe(this.$refs.topbar);
-    }
   },
   beforeUnmount() {
     window.removeEventListener('hashchange', this.handleHashChange);

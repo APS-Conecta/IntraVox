@@ -95,12 +95,33 @@ test('the header stays at the top and tabbing stays clear of it', async ({ page 
 	await page.locator('#intravox-main-content a').first().focus()
 	expect(await walk(page, 'Tab', 30)).toBeGreaterThan(20)
 
-	// A section link lands its heading just under the bar, not a second bar's height below it.
-	await open(page, `${LONG}#h-anexos`)
+	// A section link lands its heading just under the bar, not a second bar's height below it:
+	// on the open page, and on a first load whose footer has not answered yet.
 	const heading = page.getByRole('heading', { level: 2, name: 'Anexos' })
 	const gap = async () => (await heading.boundingBox()).y - await topbar(page).evaluate((el) => el.getBoundingClientRect().bottom)
-	await expect.poll(gap).toBeLessThan(60)
-	expect(await gap()).toBeGreaterThanOrEqual(0)
+	/** Waits for the smooth scroll to come to rest with the heading just under the bar. */
+	const landed = () => {
+		let last
+		return expect.poll(async () => {
+			const now = await gap()
+			const rest = now === last
+			last = now
+			return rest && now >= 0 && now < 60 ? 'just under the bar' : now
+		}).toBe('just under the bar')
+	}
+	await open(page, `${LONG}#h-anexos`)
+	await landed()
+
+	let release
+	const held = new Promise((resolve) => { release = resolve })
+	await page.route('**/apps/intravox/api/footer**', async (route) => {
+		await held
+		await route.continue()
+	})
+	await page.goto('about:blank')
+	await open(page, `${LONG}#h-anexos`)
+	await landed()
+	release()
 })
 
 test('the skip link comes first and lands on the page title', async ({ page, browser, request }) => {

@@ -57,9 +57,9 @@ export default {
   mounted() {
     // The page renders first; the app block loads its items on its own
     // request afterwards, so a slow app never holds up the page (spec
-    // IntraVox#34 «App block»), like the news widget.
+    // IntraVox#34 «App block»). The deadline: a busy page may never go idle.
     if (typeof requestIdleCallback === 'function') {
-      requestIdleCallback(() => this.fetchItems());
+      requestIdleCallback(() => this.fetchItems(), { timeout: 2000 });
     } else {
       this.fetchItems();
     }
