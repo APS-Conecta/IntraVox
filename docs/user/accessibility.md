@@ -85,7 +85,7 @@ The 3 criteria with partial compliance (1.2.1, 1.2.2, 1.2.5) concern captions an
 | `src/App.vue` | Landmarks, skip link, aria-labels, live regions |
 | `src/components/PublicPageView.vue` | Landmarks, skip link, form labels, live regions, validation |
 | `src/components/WidgetEditor.vue` | 10+ label/input associations |
-| `src/components/Navigation.vue` | `aria-haspopup`, `aria-expanded` on dropdowns |
+| `src/components/Navigation.vue` | Disclosure menus: keyboard opening and closing, `aria-expanded` |
 | `src/components/PageTreeSelect.vue` | Combobox ARIA pattern |
 | `src/components/NewPageModal.vue` | Tab ARIA pattern |
 | `src/components/MediaPicker.vue` | Tab ARIA pattern, translated strings |
