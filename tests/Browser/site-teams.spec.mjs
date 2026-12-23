@@ -6,14 +6,18 @@
 // each entry opens its Team page; the private unidad Dirección, declared in the same facts,
 // has no entry. The command runs as the admin, whose language the beforeAll sets to Spanish.
 // A Team page edited by staff being kept and the other menu entries being untouched are the
-// unit suite's (SiteServiceTest), which counts the writes.
+// unit suite's (SiteServiceTest), which counts the writes. The pages the command creates are in
+// the page list of a language that already has index rows (ticket APS-Conecta/IntraVox#108).
 
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
+import { PAGES_API } from './support/avisos.mjs'
 import { importSeed, occ, SEAM } from './support/instance.mjs'
 import { openGroup, teamLink } from './support/menu.mjs'
 
 const FACTS = `${SEAM}/support/seeds/site-teams/facts.json`
+const SEED = new URL('./support/seeds/site-teams/', import.meta.url)
 
 /** The teams the facts declare, under the kind the menu groups them by. The three shared teams (Sector Norte, Programa Cardiovascular, Farmacia) reuse the site-inicio seed's ids, so its page and menu entry are the ones the command finds; the others use unused 9xx ids. */
 const MENU = {
@@ -46,4 +50,36 @@ test('a private unidad has no menu entry', async ({ page }) => {
 	await openGroup(page, 'Unidades')
 	await expect(teamLink(page, 'Farmacia')).toBeVisible()
 	await expect(teamLink(page, 'Dirección')).toHaveCount(0)
+})
+
+test('a team the command just added is in the page list, and «Inicio» is there once', async ({ page }) => {
+	const headers = await sessionHeaders(page, accounts.staff)
+	const list = async () => {
+		const response = await page.request.get(PAGES_API, { headers })
+		expect(response.status(), await response.text()).toBe(200)
+		return response.json()
+	}
+	const id = `${Date.now()}`
+	const name = `Unidad ${id}`
+	const facts = JSON.parse(readFileSync(new URL('facts.json', SEED), 'utf8'))
+	facts.teams.push({ id, kind: 'unidad', name, jefatura: `Jefe/a de ${name}` })
+	writeFileSync(new URL('facts-added.json', SEED), JSON.stringify(facts))
+	try {
+		// The loose «Inicio» back and indexed, as on an install that ran reindex before the command.
+		importSeed('site-inicio')
+		occ(['intravox:reindex'])
+		const before = (await list()).find((entry) => entry.uniqueId === 'page-equipo-12')
+
+		occ(['intravox:site', `${SEAM}/support/seeds/site-teams/facts-added.json`])
+
+		const after = await list()
+		expect(after.map((entry) => entry.title)).toContain(name)
+		expect(after.filter((entry) => entry.title === 'Inicio')).toHaveLength(1)
+		// A page the run did not touch does not look just edited.
+		expect(after.find((entry) => entry.uniqueId === 'page-equipo-12').modified).toBe(before.modified)
+	} finally {
+		// The menu as the other tests expect it.
+		occ(['intravox:site', FACTS])
+		rmSync(new URL('facts-added.json', SEED))
+	}
 })

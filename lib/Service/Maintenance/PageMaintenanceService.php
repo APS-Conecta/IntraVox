@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Maintenance;
 
+use OCA\IntraVox\Service\Folder\MountName;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Path\PagePathHelper;
@@ -31,6 +32,7 @@ class PageMaintenanceService {
         private HtmlSanitizer $htmlSanitizer,
         private PageIdUtils $idUtils,
         private LoggerInterface $logger,
+        private MountName $mountName,
     ) {
     }
 
@@ -158,15 +160,30 @@ class PageMaintenanceService {
     }
 
     /**
+     * Index the pages of one language folder that have no row, or a row with an
+     * old title or path; a page whose row is current is not written.
+     */
+    public function indexStale(Folder $langFolder): void {
+        // The caller has just written files: an earlier listing is stale.
+        $this->locator->clearRequestCaches();
+        $language = $langFolder->getName();
+        $rows = array_column($this->pageIndexService->getPagesByLanguage($language), null, 'unique_id');
+        $stats = ['scanned' => 0, 'indexed' => 0, 'languages' => [$language => 0]];
+        $this->rebuildIndexInFolder($langFolder, $language, false, $stats, $rows);
+    }
+
+    /**
      * Recurse one language folder, indexing every page JSON found.
      *
      * @param array{scanned:int, indexed:int, languages:array<string,int>} $stats
+     * @param array<string,array<string,mixed>> $current rows by uniqueId; a page whose row still holds its title and path is skipped
      */
     private function rebuildIndexInFolder(
         Folder $folder,
         string $language,
         bool $dryRun,
-        array &$stats
+        array &$stats,
+        array $current = []
     ): void {
         // Two passes over one listing: subfolder names first, because whether a
         // JSON file IS a page depends on them (see below).
@@ -183,7 +200,7 @@ class PageMaintenanceService {
             if (PagePathHelper::isInfrastructureFolder($name)) {
                 continue;
             }
-            $this->rebuildIndexInFolder($node, $language, $dryRun, $stats);
+            $this->rebuildIndexInFolder($node, $language, $dryRun, $stats, $current);
         }
 
         foreach ($listing as $node) {
@@ -218,6 +235,10 @@ class PageMaintenanceService {
                     // A JSON file without a uniqueId is not an indexable page.
                     continue;
                 }
+                $row = $current[$data['uniqueId']] ?? null;
+                if ($row !== null && $row['title'] === ($data['title'] ?? '') && $row['path'] === $this->mountName->stripPrefix($pageFolder->getPath())) {
+                    continue;
+                }
                 if (!$dryRun) {
                     $this->pageIndexService->indexPage(
                         $data,
@@ -226,7 +247,9 @@ class PageMaintenanceService {
                         // locateViaIndex derives its candidates from this path.
                         $pageFolder->getPath(),
                         $node->getId(),
-                        $pageFolder->getId()
+                        $pageFolder->getId(),
+                        // The page list shows this time: the page's own, as the walk reads it.
+                        is_int($data['modified'] ?? null) ? $data['modified'] : $node->getMTime()
                     );
                 }
                 $stats['indexed']++;

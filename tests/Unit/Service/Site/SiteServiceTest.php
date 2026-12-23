@@ -9,10 +9,13 @@ namespace OCA\IntraVox\Tests\Unit\Service\Site;
 use OCA\IntraVox\Service\Cache\PageCacheService;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\HomepageService;
+use OCA\IntraVox\Service\Folder\MountName;
 use OCA\IntraVox\Service\Locator\PageLocator;
+use OCA\IntraVox\Service\Maintenance\PageMaintenanceService;
 use OCA\IntraVox\Service\Media\PageMediaService;
 use OCA\IntraVox\Service\NavigationService;
 use OCA\IntraVox\Service\PageIndexService;
+use OCA\IntraVox\Service\Sanitize\HtmlSanitizer;
 use OCA\IntraVox\Service\Site\AvisoPages;
 use OCA\IntraVox\Service\Site\FixedPages;
 use OCA\IntraVox\Service\Site\InicioHome;
@@ -22,6 +25,7 @@ use OCA\IntraVox\Service\Site\SiteService;
 use OCA\IntraVox\Service\Site\TeamMenu;
 use OCA\IntraVox\Service\Site\TeamPage;
 use OCA\IntraVox\Service\Site\TeamSite;
+use OCA\IntraVox\Service\Util\PageIdUtils;
 use OCA\IntraVox\Service\Version\PageVersionService;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsCacheFixtures;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsFolderFixtures;
@@ -80,6 +84,9 @@ class SiteServiceTest extends TestCase {
     /** The loose «Inicio» file gestion-aio's welcome step writes at the language root. */
     private const LOOSE_HOME = "{\n \"uniqueId\": \"page-aps-00000001-0000-4000-8000-000000000001\",\n \"title\": \"Inicio\",\n \"language\": \"es\"\n}\n";
 
+    /** The modification time of every file in the language folder. */
+    private const MTIME = 1700000000;
+
     private const LOOSE_PATH = '/IntraVox/es/home.json';
 
     private string $src;
@@ -118,7 +125,7 @@ class SiteServiceTest extends TestCase {
     private int $navigationSaves = 0;
     /** @var array<string,array<string,array>> the page index rows, by language and uniqueId */
     private array $indexRows = [];
-    /** @var array<int,array{string,string,string,string,?int,?int}> indexPage() calls, as [uniqueId, title, language, path, file id, folder id] */
+    /** @var array<int,array{string,string,string,string,?int,?int,?int}> indexPage() calls, as [uniqueId, title, language, path, file id, folder id, modified] */
     private array $indexed = [];
 
     private InicioPage $inicio;
@@ -196,6 +203,7 @@ class SiteServiceTest extends TestCase {
         $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
         $file->method('getPath')->willReturn($path);
         $file->method('getId')->willReturn(crc32($path));
+        $file->method('getMTime')->willReturn(self::MTIME);
         $file->method('getContent')->willReturnCallback(fn (): string => $this->contents[$path] ?? '');
         $file->method('putContent')->willReturnCallback(function (string $new) use ($path): void {
             if ($this->lockedWrites-- > 0) {
@@ -334,10 +342,12 @@ class SiteServiceTest extends TestCase {
             $this->pointerWrites[] = [$uniqueId, $language];
             $this->pointer = $uniqueId;
         });
+        // One locator for the run, as the server has: its listings are cached per request.
+        $locator = new PageLocator($this->createMock(PageIndexService::class), $this->createMock(LoggerInterface::class));
         $resolver = new HomepageResolverService(
             $pointer,
             $folders,
-            new PageLocator($this->createMock(PageIndexService::class), $this->createMock(LoggerInterface::class)),
+            $locator,
             $this->fakeCacheInvalidator(),
             $this->englishL10n()
         );
@@ -384,15 +394,23 @@ class SiteServiceTest extends TestCase {
         });
         $this->inicio = new InicioPage($config, $appConfig, $groups, $this->notifications(), $media, $folders, $versions, $this->pageIndex(), $this->fakeCacheInvalidator($cache));
 
-        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), $config), new FixedPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)), $config);
+        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache)), new TeamMenu($navigation), new AvisoPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), $config), new FixedPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)), $config, $this->maintenance($locator));
+    }
+
+    private function maintenance(PageLocator $locator): PageMaintenanceService {
+        // The sanitizer is the repair walk's, which the site command never runs.
+        $sanitizer = (new \ReflectionClass(HtmlSanitizer::class))->newInstanceWithoutConstructor();
+        return new PageMaintenanceService($this->pageIndex(), $locator, $sanitizer, new PageIdUtils(), $this->createMock(LoggerInterface::class), new MountName('IntraVox'));
     }
 
     /** A page index that holds $indexRows and records each indexPage() call. */
     private function pageIndex(): PageIndexService {
         $index = $this->createMock(PageIndexService::class);
         $index->method('getPage')->willReturnCallback(fn (string $uniqueId, string $language): ?array => $this->indexRows[$language][$uniqueId] ?? null);
-        $index->method('indexPage')->willReturnCallback(function (array $page, string $language, string $path, ?int $fileId = null, ?int $folderId = null): void {
-            $this->indexed[] = [$page['uniqueId'], $page['title'], $language, $path, $fileId, $folderId];
+        $index->method('getPagesByLanguage')->willReturnCallback(fn (string $language): array => array_values($this->indexRows[$language] ?? []));
+        $index->method('indexPage')->willReturnCallback(function (array $page, string $language, string $path, ?int $fileId = null, ?int $folderId = null, ?int $modifiedAt = null): void {
+            $this->indexed[] = [$page['uniqueId'], $page['title'], $language, $path, $fileId, $folderId, $modifiedAt];
+            $this->indexRows[$language][$page['uniqueId']] = ['unique_id' => $page['uniqueId'], 'title' => $page['title'], 'path' => (new MountName('IntraVox'))->stripPrefix($path)];
         });
         return $index;
     }
@@ -506,7 +524,7 @@ class SiteServiceTest extends TestCase {
     public function testAdoptingReplacesAnEditedInicioAndKeepsTheOldOneAsAVersion(): void {
         $service = $this->waitingInicio();
         $this->assertTrue($this->inicio->waits());
-        $this->indexRows['es']['page-inicio'] = ['unique_id' => 'page-inicio'];
+        $this->indexed = [];
 
         $this->assertTrue($this->inicio->adopt());
 
@@ -514,13 +532,24 @@ class SiteServiceTest extends TestCase {
         $this->assertSame(['{"edited":true}'], $this->versions, 'the old page is not in the versions');
         $this->assertFalse($this->inicio->waits());
         $this->assertSame(1, $this->processed, 'the notification still says a new one waits');
-        $this->assertSame([['page-inicio', 'Inicio', 'es', '/IntraVox/es/inicio', crc32(self::PAGE), crc32('/IntraVox/es/inicio')]], $this->indexed);
+        $this->assertSame([['page-inicio', 'Inicio', 'es', '/IntraVox/es/inicio', crc32(self::PAGE), crc32('/IntraVox/es/inicio'), null]], $this->indexed);
 
         $writes = $this->writes[self::PAGE];
         $service->apply($this->src . '/facts.json');
         $this->assertSame($writes, $this->writes[self::PAGE], 'the same facts wrote the adopted page');
         $service->apply($this->writeFacts($this->renamed('CESFAM Sur')));
         $this->assertStringContainsString('CESFAM Sur', $this->contents[self::PAGE], 'the adopted page does not count as untouched');
+    }
+
+    /** One row would hide every page without one, so adopting adds none. */
+    public function testAdoptingInALanguageWithNoIndexRowsAddsNone(): void {
+        $this->waitingInicio();
+        $this->indexRows = [];
+        $this->indexed = [];
+
+        $this->assertTrue($this->inicio->adopt());
+
+        $this->assertSame([], $this->indexed);
     }
 
     public function testTheLatestOfferedInicioIsAdopted(): void {
@@ -865,10 +894,10 @@ class SiteServiceTest extends TestCase {
     public function testASecondRunWithTheSameFactsWritesNothing(): void {
         $service = $this->service(self::LOOSE_HOME);
         $service->apply($this->writeFacts(self::FACTS));
-        $first = [$this->events, $this->configWrites, $this->pointerWrites, $this->navigationSaves];
+        $first = [$this->events, $this->configWrites, $this->pointerWrites, $this->navigationSaves, $this->indexed];
         $service->apply($this->src . '/facts.json');
 
-        $this->assertSame($first, [$this->events, $this->configWrites, $this->pointerWrites, $this->navigationSaves], 'the second run wrote something');
+        $this->assertSame($first, [$this->events, $this->configWrites, $this->pointerWrites, $this->navigationSaves, $this->indexed], 'the second run wrote something');
         $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the second run wrote the page again');
         $this->assertSame([], array_filter($this->writes), 'the second run overwrote content');
         $this->assertSame([1], array_values(array_unique($this->newFolders)), 'the second run created a folder');
@@ -949,21 +978,72 @@ class SiteServiceTest extends TestCase {
         $this->assertNotContains('Sector Norte', $this->titles(), 'the old entry is still listed');
     }
 
-    public function testARenamedTeamIsRenamedInThePageIndex(): void {
-        $this->indexRows['es']['page-equipo-12'] = ['unique_id' => 'page-equipo-12', 'title' => 'Sector Norte'];
-
-        $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
-
-        $this->assertSame([[
-            'page-equipo-12', 'Sector Oriente', 'es', '/IntraVox/es/page-equipo-12',
-            crc32(self::NORTE_PAGE), crc32('/IntraVox/es/page-equipo-12'),
-        ]], $this->indexed);
+    /** @return array<string,string> the index rows' paths by uniqueId */
+    private function indexedPaths(): array {
+        $paths = array_column($this->indexRows['es'] ?? [], 'path', 'unique_id');
+        ksort($paths);
+        return $paths;
     }
 
-    public function testARenameAddsNoPageIndexRow(): void {
+    /** A language with no rows yet: after the run it holds every page, the editors' too, and no template. */
+    public function testEveryPageOfTheLanguageHasItsIndexRowAfterTheRun(): void {
+        $service = $this->service(self::LOOSE_HOME);
+        $news = $this->dir('/IntraVox/es/noticias');
+        $this->file('/IntraVox/es/noticias/noticias.json', '{"uniqueId":"page-noticias","title":"Noticias"}');
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame([
+            'page-avisos' => 'es/Avisos',
+            'page-avisos-equipo-12' => 'es/Avisos/Sector Norte',
+            'page-avisos-equipo-30' => 'es/Avisos/Programa Cardiovascular',
+            'page-avisos-equipo-41' => 'es/Avisos/Farmacia',
+            'page-avisos-establecimiento' => 'es/Avisos/Establecimiento',
+            'page-ayuda' => 'es/Ayuda',
+            'page-directorio' => 'es/Directorio',
+            'page-equipo-12' => 'es/page-equipo-12',
+            'page-equipo-30' => 'es/page-equipo-30',
+            'page-equipo-41' => 'es/page-equipo-41',
+            'page-inicio' => 'es/inicio',
+            'page-noticias' => 'es/noticias',
+            'page-protocolos' => 'es/Protocolos y normativa',
+        ], $this->indexedPaths());
+    }
+
+    /** The page list shows the index's time: a page indexed late must not look just edited. */
+    public function testAnIndexRowKeepsThePagesOwnModificationTime(): void {
+        $service = $this->service();
+        $this->dir('/IntraVox/es/noticias');
+        $this->file('/IntraVox/es/noticias/noticias.json', '{"uniqueId":"page-noticias","title":"Noticias"}');
+        $this->dir('/IntraVox/es/turnos');
+        $this->file('/IntraVox/es/turnos/turnos.json', '{"uniqueId":"page-turnos","title":"Turnos","modified":1600000000}');
+        $this->dir('/IntraVox/es/wiki');
+        $this->file('/IntraVox/es/wiki/wiki.json', '{"uniqueId":"page-wiki","title":"Wiki","modified":"2020-09-13"}');
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $modified = array_column($this->indexed, 6, 0);
+        $this->assertSame(self::MTIME, $modified['page-noticias']);
+        $this->assertSame(1600000000, $modified['page-turnos']);
+        $this->assertSame(self::MTIME, $modified['page-wiki'], 'a date as text is not a time');
+    }
+
+    public function testARenamedTeamsAvisosHaveTheirNewPathInThePageIndex(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->aviso('Sector Norte', 'corte', '{"uniqueId":"page-corte","title":"Corte de agua"}');
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->assertSame('es/Avisos/Sector Norte/corte', $this->indexedPaths()['page-corte']);
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame('es/Avisos/Sector Oriente/corte', $this->indexedPaths()['page-corte']);
+    }
+
+    public function testARenamedTeamIsRenamedInThePageIndex(): void {
         $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
 
-        $this->assertSame([], $this->indexed);
+        $this->assertSame('Sector Oriente', $this->indexRows['es']['page-equipo-12']['title']);
     }
 
     public function testAPageWithEveryValueEditedIsNotWritten(): void {

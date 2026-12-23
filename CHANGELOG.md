@@ -56,6 +56,9 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- Every page of the language `occ intravox:site` writes is in the page index after a run, so the
+  page list holds the pages the command creates and the avisos it moved; `occ intravox:reindex`
+  dates each page by its own modification time (APS-Conecta/IntraVox#108).
 - `occ intravox:site` leaves a team’s menu entry where an editor moved it and adds no second one,
   and leaves no kind group empty in the menu (APS-Conecta/IntraVox#107).
 - The News widget's «Source» line in an empty block meets the AA contrast ratio (APS-Conecta/IntraVox#44).

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service\Maintenance;
 
+use OCA\IntraVox\Service\Folder\MountName;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\Maintenance\PageMaintenanceService;
 use OCA\IntraVox\Service\PageIndexService;
@@ -46,6 +47,7 @@ class PageMaintenanceServiceTest extends TestCase {
             $this->realHtmlSanitizer(),
             new PageIdUtils(),
             $this->createMock(LoggerInterface::class),
+            new MountName('IntraVox'),
         );
     }
 
