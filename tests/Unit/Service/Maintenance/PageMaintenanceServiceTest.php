@@ -278,7 +278,7 @@ class PageMaintenanceServiceTest extends TestCase {
             'home.json' => $this->file('/IntraVox/en/home.json', ['uniqueId' => 'page-en-home', 'title' => 'Home']),
             // Canonical page shape: {slug}/{slug}.json.
             'about' => $this->folder('/IntraVox/en/about', [
-                'about.json' => $this->file('/IntraVox/en/about/about.json', ['uniqueId' => 'page-en-about', 'title' => 'About']),
+                'about.json' => $this->file('/IntraVox/en/about/about.json', ['uniqueId' => 'page-en-about', 'title' => 'About', 'modified' => 1600000000]),
             ]),
             // A LOOSE json beside real pages is not a page: the tree cannot
             // show it and getPage cannot resolve it, so indexing it created
@@ -302,11 +302,12 @@ class PageMaintenanceServiceTest extends TestCase {
         $indexed = [];
         $index = $this->createMock(PageIndexService::class);
         $index->method('indexPage')->willReturnCallback(
-            function (array $pageData, string $language, string $path) use (&$indexed): void {
+            function (array $pageData, string $language, string $path, ?int $fileId = null, ?int $folderId = null, ?int $modifiedAt = null) use (&$indexed): void {
                 $indexed[] = [
                     'uniqueId' => $pageData['uniqueId'] ?? null,
                     'language' => $language,
                     'path' => $path,
+                    'modifiedAt' => $modifiedAt,
                 ];
             }
         );
@@ -322,6 +323,7 @@ class PageMaintenanceServiceTest extends TestCase {
         }
         $this->assertSame('en', $byId['page-en-about'] ?? null);
         $this->assertSame('de', $byId['page-de-home'] ?? null);
+        $this->assertSame(1600000000, array_column($indexed, 'modifiedAt', 'uniqueId')['page-en-about'], 'the page\'s own time, not now');
         $this->assertArrayNotHasKey(
             'page-should-not-index',
             $byId,

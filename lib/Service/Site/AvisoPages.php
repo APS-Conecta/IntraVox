@@ -85,7 +85,8 @@ final class AvisoPages {
     /**
      * Moves the folder of each renamed team to its new name, by way of a hidden one so
      * that two teams can swap names. A folder already under the new name takes the
-     * avisos in, each under a free name; the old folder then stays with its own page.
+     * avisos in, each under a free name, and the team's page and media too when it has
+     * no page of its own; the old folder stays with what was not moved.
      * A run that stops half way is taken up by the next: the record still has the old name.
      */
     private function follow(Folder $avisos, array $teams, array $written): void {
@@ -114,6 +115,17 @@ final class AvisoPages {
             if ($avisos->nodeExists($new)) {
                 $target = $avisos->get($new);
                 if ($target instanceof Folder) {
+                    if (!$target->nodeExists($new . '.json') && $folder->nodeExists($old . '.json')) {
+                        $page = $folder->get($old . '.json');
+                        $this->retitle($page, $was, $name);
+                        foreach (['images', '_media'] as $media) {
+                            if ($folder->nodeExists($media) && !$target->nodeExists($media)) {
+                                $this->move($folder->get($media), $target->getPath() . '/' . $media);
+                            }
+                        }
+                        // Last, so that a run that stops here is taken up by the next.
+                        $this->move($page, $target->getPath() . '/' . $new . '.json');
+                    }
                     $this->merge($folder, $target, $old);
                 }
                 // Another renamed team may hold the old name: the leftover page then stays
@@ -127,7 +139,7 @@ final class AvisoPages {
             }
             // Also a page a stopped run renamed and did not rewrite.
             if ($folder->nodeExists($new . '.json')) {
-                $this->retitle($folder->get($new . '.json'), [$was, $name], [self::path($was), self::path($name)]);
+                $this->retitle($folder->get($new . '.json'), $was, $name);
             }
             $this->move($folder, $avisos->getPath() . '/' . $new);
         }
@@ -148,7 +160,10 @@ final class AvisoPages {
         return $free;
     }
 
-    /** Moves everything but the folder's own page and media into $target, overwriting nothing. */
+    /**
+     * Moves everything but the folder's own page and media into $target, overwriting nothing;
+     * follow() moves those first when $target has no page of its own.
+     */
     private function merge(Folder $folder, Folder $target, string $own): void {
         foreach ($folder->getDirectoryListing() as $node) {
             $name = $node->getName();
@@ -171,12 +186,9 @@ final class AvisoPages {
 
     /**
      * Rewrites the title and the news source that still hold the team's old name.
-     *
-     * @param array{string,string} $title [old, new]
-     * @param array{string,string} $source [old, new]
      */
-    private function retitle(mixed $file, array $title, array $source): void {
-        if ($file instanceof File && TeamPage::rewrite($file, $title, ['sourcePath' => $source]) !== null) {
+    private function retitle(mixed $file, string $was, string $name): void {
+        if ($file instanceof File && TeamPage::rewrite($file, [$was, $name], ['sourcePath' => [self::path($was), self::path($name)]]) !== null) {
             $this->changed = true;
         }
     }

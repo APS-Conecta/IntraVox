@@ -84,7 +84,7 @@ class SiteServiceTest extends TestCase {
     /** The loose «Inicio» file gestion-aio's welcome step writes at the language root. */
     private const LOOSE_HOME = "{\n \"uniqueId\": \"page-aps-00000001-0000-4000-8000-000000000001\",\n \"title\": \"Inicio\",\n \"language\": \"es\"\n}\n";
 
-    /** The modification time of every file in the language folder. */
+    /** The modification time of a file the run has not written; each write adds a second. */
     private const MTIME = 1700000000;
 
     private const LOOSE_PATH = '/IntraVox/es/home.json';
@@ -203,7 +203,7 @@ class SiteServiceTest extends TestCase {
         $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
         $file->method('getPath')->willReturn($path);
         $file->method('getId')->willReturn(crc32($path));
-        $file->method('getMTime')->willReturn(self::MTIME);
+        $file->method('getMTime')->willReturnCallback(fn (): int => self::MTIME + ($this->writes[$path] ?? 0));
         $file->method('getContent')->willReturnCallback(fn (): string => $this->contents[$path] ?? '');
         $file->method('putContent')->willReturnCallback(function (string $new) use ($path): void {
             if ($this->lockedWrites-- > 0) {
@@ -410,7 +410,7 @@ class SiteServiceTest extends TestCase {
         $index->method('getPagesByLanguage')->willReturnCallback(fn (string $language): array => array_values($this->indexRows[$language] ?? []));
         $index->method('indexPage')->willReturnCallback(function (array $page, string $language, string $path, ?int $fileId = null, ?int $folderId = null, ?int $modifiedAt = null): void {
             $this->indexed[] = [$page['uniqueId'], $page['title'], $language, $path, $fileId, $folderId, $modifiedAt];
-            $this->indexRows[$language][$page['uniqueId']] = ['unique_id' => $page['uniqueId'], 'title' => $page['title'], 'path' => (new MountName('IntraVox'))->stripPrefix($path)];
+            $this->indexRows[$language][$page['uniqueId']] = ['unique_id' => $page['uniqueId'], 'title' => $page['title'], 'path' => (new MountName('IntraVox'))->stripPrefix($path), 'modified_at' => $modifiedAt ?? time()];
         });
         return $index;
     }
@@ -1040,6 +1040,32 @@ class SiteServiceTest extends TestCase {
         $this->assertSame('es/Avisos/Sector Oriente/corte', $this->indexedPaths()['page-corte']);
     }
 
+    public function testTwoFilesWithOneUniqueIdAreNotIndexedOnASecondRun(): void {
+        $service = $this->service();
+        foreach (['a', 'b'] as $parent) {
+            $this->dir("/IntraVox/es/{$parent}");
+            $this->dir("/IntraVox/es/{$parent}/n");
+            $this->file("/IntraVox/es/{$parent}/n/n.json", '{"uniqueId":"page-n","title":"N"}');
+        }
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->indexed = [];
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame([], $this->indexed);
+    }
+
+    /** Same title and path, new content: the page list must not keep the old time. */
+    public function testARewrittenPageGetsItsNewModificationTimeInTheIndex(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->indexed = [];
+
+        $service->apply($this->writeFacts($this->norteBecomes(['jefatura' => 'Encargado/a de Sector Norte'])));
+
+        $this->assertSame([['page-equipo-12', self::MTIME + 1]], array_map(fn (array $call): array => [$call[0], $call[6]], $this->indexed));
+    }
+
     public function testARenamedTeamIsRenamedInThePageIndex(): void {
         $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
 
@@ -1445,6 +1471,32 @@ class SiteServiceTest extends TestCase {
         $this->assertSame('Corte de agua', $this->contents[self::AVISOS . '/Sector Oriente/corte-2/corte-2.json'] ?? null, 'the moved aviso is not listed beside it');
         $this->assertSame('{"edited":true}', $this->contents[self::AVISOS . '/Sector Oriente/Sector Oriente.json']);
         $this->assertSame('Sector Norte', $this->written('Avisos/Sector Norte/Sector Norte.json')['title'] ?? null, 'the old folder page is gone');
+    }
+
+    public function testARenameIntoAFolderWithoutItsPageMovesThePageThere(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->dir(self::AVISOS . '/Sector Norte/images');
+        $this->file(self::AVISOS . '/Sector Norte/images/a.png', 'a');
+        $this->dir(self::AVISOS . '/Sector Oriente');
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $holders = array_keys(array_filter(
+            array_intersect_key($this->contents, $this->nodes),
+            fn (string $content): bool => (json_decode($content)->uniqueId ?? null) === 'page-avisos-equipo-12'
+        ));
+        $this->assertSame([self::AVISOS . '/Sector Oriente/Sector Oriente.json'], $holders);
+        $page = $this->written('Avisos/Sector Oriente/Sector Oriente.json');
+        $this->assertSame('Sector Oriente', $page['title']);
+        $this->assertSame('Avisos/Sector Oriente', $page['layout']['rows'][0]['widgets'][0]['sourcePath']);
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Oriente/images/a.png', $this->nodes);
+        $this->assertSame('es/Avisos/Sector Oriente', $this->indexedPaths()['page-avisos-equipo-12']);
+        $this->indexed = [];
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame([], $this->indexed, 'a repeat run wrote the index');
     }
 
     /**

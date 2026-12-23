@@ -78,8 +78,8 @@ test('a team the command just added is in the page list, and «Inicio» is there
 		// A page the run did not touch does not look just edited.
 		expect(after.find((entry) => entry.uniqueId === 'page-equipo-12').modified).toBe(before.modified)
 	} finally {
+		rmSync(new URL('facts-added.json', SEED))
 		// The menu as the other tests expect it.
 		occ(['intravox:site', FACTS])
-		rmSync(new URL('facts-added.json', SEED))
 	}
 })
