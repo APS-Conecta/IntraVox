@@ -825,7 +825,7 @@ export default {
      * Show welcome screen when no pages exist (first-time install)
      */
     showWelcomeScreen() {
-      return !this.loading && this.pages.length === 0 && !this.error;
+      return !this.loading && this.pages.length === 0 && !this.error && !this.currentPage;
     },
     /**
      * Show the language-fallback notice when the user's own language has no
@@ -1078,10 +1078,7 @@ export default {
           // over the screen — don't try to select a page (the pages list here
           // belongs to a fallback language and selecting it would be confusing,
           // and a stale cache could even 404). A page picked while this load ran stays open.
-          if (this.showLanguageFallback || selection !== this.pageSelection) {
-            this.loading = false;
-            return;
-          }
+          if (this.showLanguageFallback || selection !== this.pageSelection) return;
 
           // Only update URL if we didn't find the page in the hash (i.e., we're
           // loading default/home). Opening /apps/intravox with no hash lands on
@@ -1096,7 +1093,8 @@ export default {
         // TRANSLATORS: {error} is the technical reason, usually in English
         this.error = this.t('intravox', 'Could not load pages: {error}', { error: err.message });
       } finally {
-        this.loading = false;
+        // A newer pick ends its own loading state.
+        if (selection === this.pageSelection) this.loading = false;
       }
     },
     /**
@@ -1241,6 +1239,7 @@ export default {
       }
     },
     async selectPage(pageId, updateUrl = true) {
+      let selection;
       try {
         // Validate pageId
         if (!pageId || pageId === 'undefined') {
@@ -1249,7 +1248,7 @@ export default {
           return;
         }
 
-        const selection = ++this.pageSelection;
+        selection = ++this.pageSelection;
         // Release any active lock when navigating away from a page being edited
         if (this.isEditMode && this.currentPage?.uniqueId !== pageId) {
           await this.releaseLock();
@@ -1323,12 +1322,12 @@ export default {
         console.error('IntraVox: Error selecting page:', err);
         // Suppress the toast when the language-fallback notice owns the screen:
         // there is no page to load and the notice already explains why.
-        if (!this.showLanguageFallback) {
+        if (selection === this.pageSelection && !this.showLanguageFallback) {
           // TRANSLATORS: {error} is the technical reason, usually in English
           showError(this.t('intravox', 'Could not load page: {error}', { error: err.message }));
         }
       } finally {
-        this.loading = false;
+        if (selection === this.pageSelection) this.loading = false;
       }
     },
     /**
@@ -1688,8 +1687,8 @@ export default {
         }
 
         await this.selectPage(target);
-        // Open the new page in edit mode (with lock)
-        await this.startEditMode();
+        // Open the new page in edit mode (with lock), unless a newer pick replaced it
+        if (this.currentPage?.uniqueId === target) await this.startEditMode();
       } catch (err) {
         // TRANSLATORS: {error} is the reason reported by the server
         showError(this.t('intravox', 'Could not create page: {error}', { error: err.message }));
@@ -2182,7 +2181,7 @@ export default {
       if (isSectionAnchor(hash)) {
         const { pageId } = parseFragment(hash);
         if (pageId && this.currentPage?.uniqueId !== pageId
-            && this.pages.some(p => p.uniqueId === pageId)) {
+            && (!this.pages.length || this.pages.some(p => p.uniqueId === pageId))) {
           await this.selectPage(pageId, false);
           return;
         }
