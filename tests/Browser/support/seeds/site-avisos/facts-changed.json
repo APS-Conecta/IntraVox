@@ -1,0 +1,12 @@
+{
+  "establishment": {
+    "name": "SUR Chanavayita",
+    "comuna": "Iquique",
+    "servicio": "Servicio de Salud Tarapacá"
+  },
+  "teams": [
+    {"id": "960", "kind": "sector", "name": "Sector Bahía", "jefatura": "Jefe/a de Sector Bahía"},
+    {"id": "962", "kind": "programa", "name": "Programa Respiratorio", "jefatura": "Jefe/a del Programa Respiratorio"}
+  ],
+  "apps": ["files"]
+}

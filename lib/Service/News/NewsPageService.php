@@ -87,7 +87,7 @@ class NewsPageService {
 
                 $data = json_decode($content, true);
 
-                if ($data && isset($data['uniqueId'], $data['title'])) {
+                if ($data && isset($data['uniqueId'], $data['title']) && !\OCA\IntraVox\Service\Site\AvisoPages::isFolderPage((string)$data['uniqueId'])) {
                     // Get folder permissions
                     $folderPerms = $this->permissionService->getNodePermissions($item);
 
