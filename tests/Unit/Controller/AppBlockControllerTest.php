@@ -93,4 +93,22 @@ class AppBlockControllerTest extends TestCase {
 
 		$this->assertSame(['items' => []], $response->getData());
 	}
+
+	/** The picker's list is for signed-in accounts: no session answers 401 and reads nothing. */
+	public function testNoSessionListsNoWidgets(): void {
+		$this->service->expects($this->never())->method('listWidgets');
+
+		$response = $this->controller(null)->getWidgets();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+	}
+
+	public function testTheWidgetListAnswersAsItWasRead(): void {
+		$widgets = [['id' => 'files-favorites', 'title' => 'Archivos favoritos']];
+		$this->service->method('listWidgets')->willReturn($widgets);
+
+		$response = $this->controller('sample-staff')->getWidgets();
+
+		$this->assertSame(['widgets' => $widgets], $response->getData());
+	}
 }

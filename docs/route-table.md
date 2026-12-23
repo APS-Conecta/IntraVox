@@ -6,13 +6,13 @@ What each endpoint demands of its caller. Regenerate with `npm run route-table`;
 CI fails when this file is stale, so a change in authorization shows up here as a
 diff rather than staying buried in 14 controllers.
 
-180 routes.
+181 routes.
 
 - **admin**: 12
 - **admin (checked in body)**: 22
 - **anonymous**: 19
 - **team folder admin (checked in body)**: 6
-- **any logged-in user**: 121
+- **any logged-in user**: 122
 
 | Verb | URL | Handler | Requires | CSRF |
 |---|---|---|---|---|
@@ -153,6 +153,7 @@ diff rather than staying buried in 14 controllers.
 | GET | `/api/feed/moodle-forums/{connectionId}` | `feedReader#getMoodleForums` | any logged-in user | exempt |
 | GET | `/api/settings/feed-connections` | `feedReader#getConnections` | any logged-in user | exempt |
 | POST | `/api/settings/feed-connections` | `feedReader#setConnections` | admin (checked in body) | required |
+| GET | `/api/app-block` | `appBlock#getWidgets` | any logged-in user | exempt |
 | GET | `/api/app-block/{widgetId}` | `appBlock#getItems` | any logged-in user | exempt |
 | GET | `/api/lms/connections` | `lmsOAuth#getUserConnections` | any logged-in user | exempt |
 | POST | `/api/lms/connect/{connectionId}` | `lmsOAuth#startOAuth` | any logged-in user | required |

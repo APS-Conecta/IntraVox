@@ -1,0 +1,21 @@
+{
+  "uniqueId": "page-app-block-editor",
+  "title": "Editor de bloques",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "editor-text",
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "<p>Una página para añadir un bloque de aplicación.</p>"
+          }
+        ]
+      }
+    ]
+  }
+}

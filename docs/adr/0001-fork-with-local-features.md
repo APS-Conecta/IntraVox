@@ -71,7 +71,9 @@ their owner, never restated.
 - The «Inicio» local features are kept on every pull from upstream; a pull that rewrites their
   files re-applies them (spec IntraVox#34):
   - **App block:** a widget type that renders another app's Nextcloud dashboard widget for the
-    viewer; the page sanitizer's widget whitelist carries it.
+    viewer; the page sanitizer's widget whitelist carries it. The page editor's widget picker
+    offers it, with its own settings editor, and the picker's cards are buttons so a keyboard
+    reaches them (IntraVox#49).
   - **News team label:** the item field `team` above, plus the «Aviso» template and the Avisos
     pages setting upstream's page-level reactions on and comments off, on avisos only.
   - **Aviso notification:** a page created under «Avisos/Establecimiento» notifies the storage

@@ -695,7 +695,7 @@ export default {
     },
     needsEditButton(widgetType) {
       // Show edit button for widgets that aren't inline-editable
-      return ['image', 'link', 'links', 'heading', 'video', 'news', 'people', 'calendar', 'feed', 'photo-story', 'file-story'].includes(widgetType);
+      return ['image', 'link', 'links', 'heading', 'video', 'news', 'people', 'calendar', 'feed', 'photo-story', 'file-story', 'app'].includes(widgetType);
     },
     initializeWidgetIds() {
       // Collect ALL widgets from all zones for duplicate detection
@@ -1049,7 +1049,7 @@ export default {
         this.showWidgetPicker = false;
 
         // Open editor modal for widgets that need configuration
-        if (widgetType === 'image' || widgetType === 'links' || widgetType === 'heading' || widgetType === 'video' || widgetType === 'news' || widgetType === 'people' || widgetType === 'calendar' || widgetType === 'feed') {
+        if (widgetType === 'image' || widgetType === 'links' || widgetType === 'heading' || widgetType === 'video' || widgetType === 'news' || widgetType === 'people' || widgetType === 'calendar' || widgetType === 'feed' || widgetType === 'app') {
           this.editHeaderRowWidget(newWidget);
         }
 
@@ -1067,7 +1067,7 @@ export default {
         this.showWidgetPicker = false;
 
         // Open editor modal for widgets that need configuration
-        if (widgetType === 'image' || widgetType === 'links' || widgetType === 'heading' || widgetType === 'video' || widgetType === 'news' || widgetType === 'people' || widgetType === 'calendar' || widgetType === 'feed') {
+        if (widgetType === 'image' || widgetType === 'links' || widgetType === 'heading' || widgetType === 'video' || widgetType === 'news' || widgetType === 'people' || widgetType === 'calendar' || widgetType === 'feed' || widgetType === 'app') {
           this.editSideColumnWidget(newWidget, side);
         }
 
@@ -1095,7 +1095,7 @@ export default {
       this.showWidgetPicker = false;
 
       // Open editor modal for widgets that need configuration
-      if (widgetType === 'image' || widgetType === 'links' || widgetType === 'heading' || widgetType === 'video' || widgetType === 'news' || widgetType === 'people' || widgetType === 'calendar' || widgetType === 'feed') {
+      if (widgetType === 'image' || widgetType === 'links' || widgetType === 'heading' || widgetType === 'video' || widgetType === 'news' || widgetType === 'people' || widgetType === 'calendar' || widgetType === 'feed' || widgetType === 'app') {
         this.editWidget(newWidget, rowIndex);
       }
 
@@ -1205,6 +1205,11 @@ export default {
           widget.showSource = false;
           widget.excerptLength = 150;
           widget.openInNewTab = true;
+          break;
+        case 'app':
+          widget.widgetId = '';
+          widget.title = '';
+          widget.count = 3;
           break;
       }
 

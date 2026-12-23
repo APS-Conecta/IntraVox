@@ -192,7 +192,8 @@ return [
         ['name' => 'feedReader#getConnections', 'url' => '/api/settings/feed-connections', 'verb' => 'GET'],
         ['name' => 'feedReader#setConnections', 'url' => '/api/settings/feed-connections', 'verb' => 'POST'],
 
-        // App block: one dashboard widget's items for the viewer (spec IntraVox#34 «App block»)
+        // App block: the dashboard widgets and one widget's items for the viewer (spec IntraVox#34 «App block»)
+        ['name' => 'appBlock#getWidgets', 'url' => '/api/app-block', 'verb' => 'GET'],
         ['name' => 'appBlock#getItems', 'url' => '/api/app-block/{widgetId}', 'verb' => 'GET'],
 
         // LMS OAuth2 / per-user token routes
