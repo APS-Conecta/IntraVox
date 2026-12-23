@@ -60,7 +60,7 @@ like the footer; its colours come from Nextcloud's theming variables only. Local
 the establishment's facts (name, comuna, servicio de salud, teams by kind, installed apps) and
 imports the managed seed with skip-existing semantics, then writes the navigation and the site
 header. «Inicio» is replaced only while nobody edited it; otherwise the administrators are told a
-new one is waiting. Local to this fork.
+new one is waiting, and one action in the admin settings adopts it. Local to this fork.
 
 **Aviso** — a page under «Avisos/Establecimiento» (the establishment's) or «Avisos/<equipo>» (a
 team's), shown by the news widget with the team that posted it. Avisos take reactions and no

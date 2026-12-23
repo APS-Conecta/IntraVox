@@ -81,6 +81,7 @@ their owner, never restated.
   - **Site header:** one site-wide header, pinned while scrolling, built from Nextcloud's theming
     variables.
   - **Site command:** the occ command that writes the managed seed, the navigation and the site
-    header from the establishment's facts.
+    header from the establishment's facts. A newer «Inicio» that a run could not write is kept, and the
+    admin settings adopt it (IntraVox#43).
   - **Browser test seam:** a CI job that runs a real Nextcloud with the site command and drives
     it with a browser, axe included.

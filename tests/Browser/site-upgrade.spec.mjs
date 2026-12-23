@@ -9,18 +9,12 @@
 // again for a re-run on the same instance.
 
 import { test, expect } from '@playwright/test'
-import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
-import { basicAuth, notificationsOf, ocsHeaders } from './support/dav.mjs'
-import { BASE, importSeed, occ, SEAM } from './support/instance.mjs'
+import { ADMIN, accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { notificationsOf, ocsHeaders } from './support/dav.mjs'
+import { editInicio, FACTS, readInicio, RENAMED, restoreInicio } from './support/inicio.mjs'
+import { BASE, importSeed, occ } from './support/instance.mjs'
 
-/** The establishment as the site-inicio seed names it, and the same one renamed: a new «Inicio». */
-const FACTS = `${SEAM}/support/seeds/site-inicio/facts.json`
-const RENAMED = `${SEAM}/support/seeds/site-upgrade/facts-renamed.json`
-
-const INICIO_FILE = `${BASE}/remote.php/dav/files/admin/IntraVox/es/inicio/inicio.json`
-const INICIO_API = '/index.php/apps/intravox/api/pages/page-inicio'
 const WAITING = 'Hay un nuevo Inicio disponible'
-const dav = { Authorization: basicAuth(ADMIN) }
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -43,13 +37,9 @@ test('a run with new facts replaces an untouched «Inicio»', async ({ page }) =
 
 test('an edited «Inicio» survives a run with new facts and the administrators are told once', async ({ page, browser, request }) => {
 	occ(['intravox:site', RENAMED])
-	const written = await (await request.get(INICIO_FILE, { headers: dav })).body()
+	const written = await readInicio(request)
 	try {
-		const headers = await sessionHeaders(page, accounts.jefatura)
-		const inicio = await (await page.request.get(INICIO_API, { headers })).json()
-		inicio.layout.rows[0].widgets[0].content = 'Nuestro Inicio'
-		const saved = await page.request.put(INICIO_API, { headers, data: inicio })
-		expect(saved.status(), await saved.text()).toBe(200)
+		await editInicio(page)
 		// Notifications an earlier run left, and the version it was told about.
 		await request.delete(`${BASE}/ocs/v2.php/apps/notifications/api/v2/notifications`, { headers: ocsHeaders(ADMIN) })
 		occ(['config:app:delete', 'intravox', 'inicio_offered'])
@@ -66,10 +56,8 @@ test('an edited «Inicio» survives a run with new facts and the administrators 
 
 		const [notification, ...rest] = await waiting(request)
 		expect(rest).toEqual([])
-		expect(notification.link).toContain('/apps/intravox/p/page-inicio')
+		expect(notification.link).toContain('/settings/admin/intravox')
 	} finally {
-		const restored = await request.put(INICIO_FILE, { headers: dav, data: written })
-		expect(restored.ok()).toBe(true)
-		occ(['intravox:site', FACTS])
+		await restoreInicio(request, written)
 	}
 })

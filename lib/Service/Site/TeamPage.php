@@ -70,11 +70,16 @@ final class TeamPage {
         if ($page === null) {
             return;
         }
+        self::reindex($this->pageIndex, $this->cacheInvalidator, (array)$page, $language, $folder, $file);
+    }
+
+    /** After a rewrite of a page file: the page's index row, when it has one, and the caches. */
+    public static function reindex(PageIndexService $pageIndex, PageCacheInvalidator $cacheInvalidator, array $page, string $language, Folder $folder, File $file): void {
         // indexPage() would also add a row, so only a page that has one is indexed.
-        if ($this->pageIndex->getPage(self::id($team), $language) !== null) {
-            $this->pageIndex->indexPage((array)$page, $language, $folder->getPath(), $file->getId(), $folder->getId());
+        if ($pageIndex->getPage($page['uniqueId'], $language) !== null) {
+            $pageIndex->indexPage($page, $language, $folder->getPath(), $file->getId(), $folder->getId());
         }
-        $this->cacheInvalidator->invalidate();
+        $cacheInvalidator->invalidate();
     }
 
     /**

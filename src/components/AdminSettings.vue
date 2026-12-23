@@ -26,6 +26,8 @@
 			<button class="license-banner-close" @click="orphanedBannerDismissed = true" :aria-label="t('intravox', 'Dismiss banner')">&times;</button>
 		</div>
 
+		<InicioAdoption v-if="initialState.inicioWaiting" />
+
 		<!-- Tab Navigation - MetaVox style -->
 		<div class="tab-navigation">
 			<button
@@ -1489,6 +1491,7 @@ import HeartOutline from 'vue-material-design-icons/HeartOutline.vue'
 import Translate from 'vue-material-design-icons/Translate.vue'
 import ConfluenceImport from '../admin/components/ConfluenceImport.vue'
 import SupportSettings from './SupportSettings.vue'
+import InicioAdoption from './InicioAdoption.vue'
 import { subscriptionNudge as buildSubscriptionNudge } from '../composables/useSubscriptionNudge.js'
 import { feedErrorMessage } from '../utils/feedErrorMessage.js'
 
@@ -1515,6 +1518,7 @@ export default {
 		Translate,
 		ContentCopy,
 		SupportSettings,
+		InicioAdoption,
 		LinkVariant,
 		FolderOutline,
 		FileDocumentOutline,

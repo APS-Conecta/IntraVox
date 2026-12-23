@@ -13,11 +13,11 @@
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { FACTS } from './support/inicio.mjs'
 import { importSeed, occ, SEAM } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 
-/** The facts files the command takes, as the instance mounts the repo. */
-const FACTS = `${SEAM}/support/seeds/site-inicio/facts.json`
+/** A facts file the command refuses, as the instance mounts the repo. */
 const FACTS_MISSING_SERVICIO = `${SEAM}/support/seeds/site-inicio/facts-missing-servicio.json`
 
 test.beforeAll(() => {

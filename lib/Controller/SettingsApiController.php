@@ -7,6 +7,7 @@ use OCA\IntraVox\AppInfo\Application;
 use OCA\IntraVox\Constants;
 use OCA\IntraVox\Service\EngagementSettingsService;
 use OCA\IntraVox\Service\PublicationSettingsService;
+use OCA\IntraVox\Service\Site\InicioPage;
 use OCA\IntraVox\Service\TelemetryService;
 use OCA\IntraVox\Service\VideoDomainPolicy;
 use OCP\AppFramework\Controller;
@@ -53,6 +54,7 @@ class SettingsApiController extends Controller {
         private IUserSession $userSession,
         private LoggerInterface $logger,
         private IL10N $l10n,
+        private InicioPage $inicio,
     ) {
         parent::__construct($appName, $request);
     }
@@ -354,5 +356,25 @@ class SettingsApiController extends Controller {
                 'message' => $e->getMessage(),
             ], Http::STATUS_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    /**
+     * Replace «Inicio» with the newer one that waits; the old one stays in the page's versions.
+     * Admin only
+     */
+    public function adoptInicio(): DataResponse {
+        if (!$this->isAdmin()) {
+            return new DataResponse(['message' => 'Only administrators can adopt the new «Inicio»'], Http::STATUS_FORBIDDEN);
+        }
+
+        try {
+            if (!$this->inicio->adopt()) {
+                return new DataResponse(['message' => 'No newer «Inicio» waits'], Http::STATUS_CONFLICT);
+            }
+        } catch (\Exception $e) {
+            $this->logger->error('[SettingsApiController] Failed to adopt the new «Inicio»: ' . $e->getMessage());
+            return new DataResponse(['message' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
+        }
+        return new DataResponse(['success' => true]);
     }
 }

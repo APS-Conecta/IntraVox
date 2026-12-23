@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The site command's «Inicio» as the specs drive it: the facts that write it, the jefatura's
+// edit through the app's API, and the restore of the command's own file.
+
+import { expect } from '@playwright/test'
+import { accounts, ADMIN, sessionHeaders } from './accounts.mjs'
+import { basicAuth } from './dav.mjs'
+import { BASE, occ, SEAM } from './instance.mjs'
+
+/** The establishment as the site-inicio seed names it, and the same one renamed: a new «Inicio». */
+export const FACTS = `${SEAM}/support/seeds/site-inicio/facts.json`
+export const RENAMED = `${SEAM}/support/seeds/site-upgrade/facts-renamed.json`
+
+export const INICIO_API = '/index.php/apps/intravox/api/pages/page-inicio'
+export const INICIO_FILE = `${BASE}/remote.php/dav/files/admin/IntraVox/es/inicio/inicio.json`
+const dav = { Authorization: basicAuth(ADMIN) }
+
+/** The bytes of «Inicio»'s page file, to put back with restoreInicio(). */
+export async function readInicio(request) {
+	const response = await request.get(INICIO_FILE, { headers: dav })
+	expect(response.status()).toBe(200)
+	return response.body()
+}
+
+/** The jefatura saves «Inicio» with her own heading, from her own session on $page; answers the session's headers. */
+export async function editInicio(page) {
+	const headers = await sessionHeaders(page, accounts.jefatura)
+	const inicio = await (await page.request.get(INICIO_API, { headers })).json()
+	inicio.layout.rows[0].widgets[0].content = 'Nuestro Inicio'
+	const saved = await page.request.put(INICIO_API, { headers, data: inicio })
+	expect(saved.status(), await saved.text()).toBe(200)
+	return headers
+}
+
+/** Puts $written back byte for byte and runs the command with the first facts, so «Inicio» is untouched again. */
+export async function restoreInicio(request, written) {
+	const restored = await request.put(INICIO_FILE, { headers: dav, data: written })
+	expect(restored.ok()).toBe(true)
+	occ(['intravox:site', FACTS])
+}
