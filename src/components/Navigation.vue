@@ -98,23 +98,24 @@
         <!-- Top level with children -->
         <div v-if="item.children && item.children.length > 0"
              class="dropdown-item"
-             @mouseenter="showDropdown(item, $event)"
-             @mouseleave="hideDropdown">
+             @mouseenter="openMenu(item, $event.currentTarget)"
+             @mouseleave="hideMenu"
+             @keydown="onMenuKeydown(item, $event)"
+             @focusout="onMenuFocusout(item, $event)">
           <a :href="getItemUrl(item)" :aria-current="ariaCurrent(item)"
              :target="item.target || '_self'"
-             @click.prevent="handleItemClick(item)"
+             @click.prevent="onTriggerClick(item, $event)"
              class="dropdown-trigger"
-             aria-haspopup="true"
-             :aria-expanded="activeDropdown === getItemKey(item)">
+             :aria-expanded="activeMenu === getItemKey(item)">
             {{ decodeHtmlEntities(item.title) }}
             <ChevronDown :size="16" class="chevron-icon" />
           </a>
 
           <!-- Dropdown menu -->
-          <div v-if="activeDropdown === getItemKey(item)"
+          <div v-if="activeMenu === getItemKey(item)"
                class="dropdown-menu"
-               @mouseenter="keepDropdownOpen"
-               @mouseleave="hideDropdown">
+               @mouseenter="keepMenuOpen"
+               @mouseleave="hideMenu">
             <div class="dropdown-content">
               <!-- Level 2 items -->
               <template v-for="child in item.children" :key="getItemKey(child)">
@@ -134,11 +135,8 @@
                          @click="toggleDropdownSection(getItemKey(child))">
                       {{ decodeHtmlEntities(child.title) }}
                     </div>
-                    <button class="dropdown-toggle-btn" :aria-label="isDropdownSectionExpanded(getItemKey(child))
-                    	// TRANSLATORS: Verb: screen-reader label of the arrow button that folds a section, not shown on screen
-                    	? t('intravox', 'Collapse')
-                    	// TRANSLATORS: Verb: screen-reader label of the arrow button that unfolds a section, not shown on screen
-                    	: t('intravox', 'Expand')"
+                    <button class="dropdown-toggle-btn" :aria-label="decodeHtmlEntities(child.title)"
+                            :aria-expanded="isDropdownSectionExpanded(getItemKey(child))"
                             @click="toggleDropdownSection(getItemKey(child))">
                       <ChevronDown v-if="isDropdownSectionExpanded(getItemKey(child))" :size="16" />
                       <ChevronRight v-else :size="16" />
@@ -188,24 +186,25 @@
         <!-- Top level with children -->
         <div v-if="item.children && item.children.length > 0"
              class="megamenu-item"
-             @mouseenter="showMegaMenu(item, $event)"
-             @mouseleave="hideMegaMenu">
+             @mouseenter="openMenu(item, $event.currentTarget)"
+             @mouseleave="hideMenu"
+             @keydown="onMenuKeydown(item, $event)"
+             @focusout="onMenuFocusout(item, $event)">
           <a :href="getItemUrl(item)" :aria-current="ariaCurrent(item)"
              :target="item.target || '_self'"
-             @click.prevent="handleItemClick(item)"
+             @click.prevent="onTriggerClick(item, $event)"
              class="megamenu-trigger"
-             aria-haspopup="true"
-             :aria-expanded="activeMegaMenu === getItemKey(item)">
+             :aria-expanded="activeMenu === getItemKey(item)">
             {{ decodeHtmlEntities(item.title) }}
             <ChevronDown :size="16" class="chevron-icon" />
           </a>
 
           <!-- Mega menu dropdown -->
-          <div v-if="activeMegaMenu === getItemKey(item)"
+          <div v-if="activeMenu === getItemKey(item)"
                class="megamenu-dropdown"
                :style="getMegaMenuStyle(item)"
-               @mouseenter="keepMegaMenuOpen"
-               @mouseleave="hideMegaMenu">
+               @mouseenter="keepMenuOpen"
+               @mouseleave="hideMenu">
             <div class="megamenu-grid">
               <!-- Level 2 columns -->
               <div v-for="child in item.children"
@@ -313,13 +312,10 @@ export default {
     return {
       // Mobile menu state
       mobileExpandedItems: [],
-      // Dropdown state
-      activeDropdown: null,
-      dropdownTimeout: null,
+      // Desktop menu state, one for both looks
+      activeMenu: null,
+      menuTimeout: null,
       dropdownExpandedSections: [],
-      // Mega menu state
-      activeMegaMenu: null,
-      megaMenuTimeout: null,
       // Track current trigger element for repositioning on scroll
       currentTriggerElement: null
     };
@@ -360,8 +356,7 @@ export default {
     },
     handleItemClick(item) {
       this.$emit('navigate', item);
-      this.hideDropdown();
-      this.hideMegaMenu();
+      this.hideMenu();
     },
     handleMobileItemClick(item) {
       // Only navigate if item has a link (uniqueId or url)
@@ -372,30 +367,58 @@ export default {
         this.toggleMobileItem(this.getItemKey(item));
       }
     },
-    // Dropdown methods
-    showDropdown(item, event) {
-      if (this.dropdownTimeout) {
-        clearTimeout(this.dropdownTimeout);
-      }
-      this.activeDropdown = this.getItemKey(item);
-      this.currentTriggerElement = event?.currentTarget;
+    // Desktop menu methods: a disclosure, shared by the dropdown and the mega menu
+    openMenu(item, wrapper) {
+      this.keepMenuOpen();
+      this.activeMenu = this.getItemKey(item);
+      this.currentTriggerElement = wrapper;
 
-      // Position dropdown menu below trigger using fixed positioning
+      // Position the panel below the trigger using fixed positioning
       this.$nextTick(() => {
         this.updateDropdownPosition();
       });
     },
-    keepDropdownOpen() {
-      if (this.dropdownTimeout) {
-        clearTimeout(this.dropdownTimeout);
+    keepMenuOpen() {
+      clearTimeout(this.menuTimeout);
+    },
+    hideMenu() {
+      this.keepMenuOpen();
+      this.menuTimeout = setTimeout(this.closeMenu, 200);
+    },
+    closeMenu() {
+      this.keepMenuOpen();
+      this.activeMenu = null;
+      this.dropdownExpandedSections = [];
+      this.currentTriggerElement = null;
+    },
+    // An entry with a page opens it. One without keeps the mouse's rules, a tap or a
+    // pen opens its panel, and Enter (a click with no pointer) opens or closes it.
+    onTriggerClick(item, event) {
+      if (item.uniqueId || item.url || event.pointerType === 'mouse') {
+        this.handleItemClick(item);
+      } else if (event.detail === 0 && this.activeMenu === this.getItemKey(item)) {
+        this.closeMenu();
+      } else {
+        this.openMenu(item, event.currentTarget.parentElement);
       }
     },
-    hideDropdown() {
-      this.dropdownTimeout = setTimeout(() => {
-        this.activeDropdown = null;
-        this.dropdownExpandedSections = [];
-        this.currentTriggerElement = null;
-      }, 200);
+    onMenuKeydown(item, event) {
+      const trigger = event.currentTarget.firstElementChild;
+      if (event.key === 'Escape' && this.activeMenu === this.getItemKey(item)) {
+        event.stopPropagation();
+        trigger.focus();
+        this.closeMenu();
+      } else if ((event.key === ' ' || event.key === 'ArrowDown') && event.target === trigger) {
+        event.preventDefault();
+        this.openMenu(item, event.currentTarget);
+      }
+    },
+    // Focus that leaves the entry closes its panel, unless the pointer is on it.
+    onMenuFocusout(item, { currentTarget, relatedTarget }) {
+      if (this.activeMenu === this.getItemKey(item)
+        && !currentTarget.contains(relatedTarget) && !currentTarget.matches(':hover')) {
+        this.closeMenu();
+      }
     },
     updateDropdownPosition() {
       if (!this.currentTriggerElement) return;
@@ -440,29 +463,6 @@ export default {
       return this.mobileExpandedItems.includes(itemId);
     },
     // Mega menu methods
-    showMegaMenu(item, event) {
-      if (this.megaMenuTimeout) {
-        clearTimeout(this.megaMenuTimeout);
-      }
-      this.activeMegaMenu = this.getItemKey(item);
-      this.currentTriggerElement = event?.currentTarget;
-
-      // Position megamenu below trigger using fixed positioning
-      this.$nextTick(() => {
-        this.updateDropdownPosition();
-      });
-    },
-    keepMegaMenuOpen() {
-      if (this.megaMenuTimeout) {
-        clearTimeout(this.megaMenuTimeout);
-      }
-    },
-    hideMegaMenu() {
-      this.megaMenuTimeout = setTimeout(() => {
-        this.activeMegaMenu = null;
-        this.currentTriggerElement = null;
-      }, 200);
-    },
     getMegaMenuStyle(item) {
       // Paneelbreedte volgt het aantal level-2 secties, tot maximaal 4 kolommen
       const cols = Math.min(4, Math.max(1, (item.children || []).length));

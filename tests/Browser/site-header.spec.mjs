@@ -18,6 +18,9 @@ import { openGroup, teamLink } from './support/menu.mjs'
 
 const APP = '/index.php/apps/intravox/'
 
+/** The site's menu inside $root (a page, or the app's element). */
+const mainMenu = (root) => root.getByRole('navigation', { name: 'Menú principal' })
+
 /** Each sample page: its uniqueId, its title, and the menu entry that is current on it (a top-level name, or a team under its kind). */
 const PAGES = [
 	['page-inicio', 'Inicio', 'Inicio'],
@@ -29,6 +32,21 @@ const PAGES = [
 	['page-directorio', 'Directorio del personal', 'Directorio'],
 	['page-ayuda', 'Ayuda', 'Ayuda'],
 ]
+
+// Nextcloud keeps app config cached for a few seconds after occ writes it: reload until the
+// page shows what occ left.
+const reloadUntilBanners = (page, count) => expect(async () => {
+	await page.reload()
+	await expect(mainMenu(page)).toBeVisible()
+	await expect(page.locator('#intravox-app').getByRole('banner')).toHaveCount(count, { timeout: 1000 })
+}).toPass({ timeout: 30_000 })
+
+/** Serves the menu to $page as $change returns it. */
+const rewriteNavigation = (page, change) => page.route('**/apps/intravox/api/navigation', async (route) => {
+	const response = await route.fetch()
+	const body = await response.json()
+	await route.fulfill({ response, json: { ...body, navigation: change(body.navigation) } })
+})
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -43,31 +61,23 @@ test.beforeAll(() => {
 test('the site command puts the header and the menu on every page', async ({ page, browser, request }) => {
 	const app = page.locator('#intravox-app')
 	const banner = app.getByRole('banner')
-	const menu = app.getByRole('navigation', { name: 'Menú principal' })
+	const menu = mainMenu(app)
 	const current = menu.locator('[aria-current="page"]')
 	const equipos = menu.getByRole('link', { name: 'Equipos' })
 
-	// Nextcloud keeps app config cached for a few seconds after occ writes it: reload until
-	// the page shows what occ left.
-	const reloadUntilBanners = (count) => expect(async () => {
-		await page.reload()
-		await expect(menu).toBeVisible()
-		await expect(banner).toHaveCount(count, { timeout: 1000 })
-	}).toPass({ timeout: 30_000 })
-
 	await login(page, accounts.staff, APP)
-	await reloadUntilBanners(0)
+	await reloadUntilBanners(page, 0)
 	await expect(app.locator('.intravox-site-header')).toHaveCount(0)
 
 	occ(['intravox:site', FACTS])
-	await reloadUntilBanners(1)
+	await reloadUntilBanners(page, 1)
 	for (const [id, title, entry, kind] of PAGES) {
 		await page.goto(`${APP}#${id}`)
 		await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
 		await expect(banner).toHaveCount(1)
 		await expect(banner.getByText('SUR Chanavayita', { exact: true })).toBeVisible()
 		await expect(banner.getByText('Iquique · Servicio de Salud Tarapacá', { exact: true })).toBeVisible()
-		await expect(banner.getByRole('navigation', { name: 'Menú principal' })).toBeVisible()
+		await expect(mainMenu(banner)).toBeVisible()
 		await expect(equipos).toHaveAttribute('aria-expanded', 'false')
 		if (kind) {
 			await openGroup(page, kind)
@@ -99,11 +109,7 @@ test('the site command puts the header and the menu on every page', async ({ pag
 	await page.keyboard.press('Escape')
 	await page.setViewportSize({ width: 1280, height: 720 })
 
-	await page.route('**/apps/intravox/api/navigation', async (route) => {
-		const response = await route.fetch()
-		const body = await response.json()
-		await route.fulfill({ response, json: { ...body, navigation: { ...body.navigation, type: 'megamenu' } } })
-	})
+	await rewriteNavigation(page, (navigation) => ({ ...navigation, type: 'megamenu' }))
 	await page.goto(`${APP}#page-equipo-12`)
 	await page.reload()
 	const trigger = menu.locator('a.megamenu-trigger', { hasText: 'Equipos' })
@@ -116,8 +122,124 @@ test('the site command puts the header and the menu on every page', async ({ pag
 	const anonymous = await browser.newContext()
 	const share = await anonymous.newPage()
 	await share.goto(`${APP}s/${await createLanguageShare(request)}#page-avisos`)
-	const shared = share.getByRole('navigation', { name: 'Menú principal' })
+	const shared = mainMenu(share)
 	await expect(shared.getByRole('link', { name: 'Avisos', exact: true })).toHaveAttribute('aria-current', 'page')
 	await expect(share.locator('.intravox-site-header')).toHaveCount(0)
 	await anonymous.close()
+})
+
+test('the menu\'s submenus work from the keyboard', async ({ page, browser }) => {
+	let type = 'dropdown'
+	// The sample menu has no entry with both a page and children: give «Protocolos y normativa» one.
+	await rewriteNavigation(page, (navigation) => ({
+		...navigation,
+		type,
+		items: navigation.items.map((item) => item.title === 'Protocolos y normativa'
+			? { ...item, children: [{ title: 'Archivo', uniqueId: 'page-ayuda' }] }
+			: item),
+	}))
+	const menu = mainMenu(page)
+	const equipos = menu.getByRole('link', { name: 'Equipos' })
+	const protocolos = menu.getByRole('link', { name: 'Protocolos y normativa' })
+	const home = menu.getByRole('link', { name: 'Inicio', exact: true })
+	const heading = (name) => page.getByRole('heading', { level: 1, name, exact: true })
+	const expanded = (trigger, state) => expect(trigger).toHaveAttribute('aria-expanded', String(state))
+	const tabTo = async (target) => {
+		for (let i = 0; i < 40 && !await target.evaluate((el) => el === document.activeElement); i++) {
+			await page.keyboard.press('Tab')
+		}
+		await expect(target).toBeFocused()
+	}
+
+	occ(['intravox:site', FACTS])
+	await page.clock.install()
+	await login(page, accounts.staff, APP)
+	await reloadUntilBanners(page, 1)
+
+	for (type of ['dropdown', 'megamenu']) {
+		await page.goto(`${APP}#page-inicio`)
+		await page.reload()
+		await expect(heading('Inicio')).toBeVisible()
+		await expanded(equipos, false)
+
+		await equipos.focus()
+		for (const key of ['Space', 'ArrowDown']) {
+			await page.keyboard.press(key)
+			await expanded(equipos, true)
+			await page.keyboard.press('Escape')
+			await expanded(equipos, false)
+		}
+		await page.keyboard.press('Enter')
+		await expanded(equipos, true)
+		await page.keyboard.press('Enter')
+		await expanded(equipos, false)
+		await page.keyboard.press('Enter')
+		await expanded(equipos, true)
+		await expectWcag21Aa(page)
+
+		// Escape from inside the panel; then tabbing out of it.
+		await page.keyboard.press('Tab')
+		await expect(equipos).not.toBeFocused()
+		await page.keyboard.press('Escape')
+		await expanded(equipos, false)
+		await expect(equipos).toBeFocused()
+		await page.keyboard.press('Space')
+		await tabTo(protocolos)
+		await expanded(equipos, false)
+
+		// An entry with a page of its own: Space opens its panel, Enter its page.
+		await page.keyboard.press('Space')
+		await expanded(protocolos, true)
+		await page.keyboard.press('Enter')
+		await expect(heading('Protocolos y normativa')).toBeVisible()
+		await expanded(protocolos, false)
+
+		await equipos.focus()
+		await page.keyboard.press('Space')
+		if (type === 'dropdown') {
+			const sectors = menu.getByRole('button', { name: 'Sectores', exact: true })
+			await expect(sectors).toHaveAttribute('aria-expanded', 'false')
+			await tabTo(sectors)
+			await page.keyboard.press('Space')
+			await expect(sectors).toHaveAttribute('aria-expanded', 'true')
+		}
+		await tabTo(menu.getByRole('link', { name: 'Sector Norte', exact: true }))
+		await page.keyboard.press('Enter')
+		await expect(heading('Sector Norte')).toBeVisible()
+		await expanded(equipos, false)
+
+		// The pointer keeps its rules: focus that leaves does not close what it hovers, and
+		// focus that leaves one entry does not close the panel another one opened.
+		await equipos.hover()
+		await equipos.focus()
+		await page.keyboard.press('Shift+Tab')
+		await expect(equipos).not.toBeFocused()
+		await expanded(equipos, true)
+		await page.mouse.move(0, 700)
+		await expanded(equipos, false)
+		await equipos.focus()
+		await protocolos.hover()
+		await page.keyboard.press('Tab')
+		await expect(equipos).not.toBeFocused()
+		await expanded(protocolos, true)
+
+		// A mouse click on an entry with no page closes the panel, as before.
+		await equipos.hover()
+		await expanded(equipos, true)
+		await equipos.click()
+		await page.clock.runFor(500)
+		await expanded(equipos, false)
+		await page.mouse.move(0, 700)
+	}
+
+	// A tap on a touch screen wide enough for this look opens it, and it stays open.
+	const context = await browser.newContext({ hasTouch: true, storageState: await page.context().storageState() })
+	const touch = await context.newPage()
+	await touch.clock.install()
+	await touch.goto(`${APP}#page-inicio`)
+	const tapped = mainMenu(touch).getByRole('link', { name: 'Equipos' })
+	await tapped.tap()
+	await touch.clock.runFor(500)
+	await expanded(tapped, true)
+	await context.close()
 })
