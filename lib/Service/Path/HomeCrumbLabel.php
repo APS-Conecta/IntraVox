@@ -25,8 +25,9 @@ final class HomeCrumbLabel {
 
     private static function menuTitle(mixed $items, string $uniqueId): ?string {
         foreach (is_array($items) ? $items : [] as $item) {
-            if (($item['uniqueId'] ?? $item['pageId'] ?? null) === $uniqueId && !empty($item['title'])) {
-                return $item['title'];
+            $label = $item['title'] ?? null;
+            if (($item['uniqueId'] ?? $item['pageId'] ?? null) === $uniqueId && is_string($label) && $label !== '') {
+                return $label;
             }
             $title = self::menuTitle($item['children'] ?? [], $uniqueId);
             if ($title !== null) {

@@ -38,8 +38,9 @@ class HomepageResolverServiceTest extends TestCase {
     /**
      * @param array|null $homeJson contents of nl/home.json, or null for none
      * @param string|null $pointer configured homepage pointer, if any
+     * @param array|null $normalisedHomeJson contents of nl/home/home.json, or null for none
      */
-    private function makeResolver(?array $homeJson, ?string $pointer = null): HomepageResolverService {
+    private function makeResolver(?array $homeJson, ?string $pointer = null, ?array $normalisedHomeJson = null): HomepageResolverService {
         $children = [
             'about.json' => $this->makeFile(
                 '/IntraVox/nl/about.json',
@@ -48,6 +49,9 @@ class HomepageResolverServiceTest extends TestCase {
         ];
         if ($homeJson !== null) {
             $children['home.json'] = $this->makeFile('/IntraVox/nl/home.json', $homeJson);
+        }
+        if ($normalisedHomeJson !== null) {
+            $children['home/home.json'] = $this->makeFile('/IntraVox/nl/home/home.json', $normalisedHomeJson);
         }
         $nl = $this->makeFolder('/IntraVox/nl', $children);
         $base = $this->makeFolder('/IntraVox', ['nl' => $nl]);
@@ -123,6 +127,17 @@ class HomepageResolverServiceTest extends TestCase {
         $resolver = $this->makeResolver(null);
 
         $this->assertSame('home', $this->homepageUniqueId($resolver, 'nl'));
+    }
+
+    /** No loose file: the normalised home/home.json names the homepage, and the loose file wins over it. */
+    public function testNormalisedHomeResolvesBehindTheLooseOne(): void {
+        $normalised = ['uniqueId' => 'page-nl-home', 'title' => 'Welkom'];
+
+        $this->assertSame('page-nl-home', $this->homepageUniqueId($this->makeResolver(null, null, $normalised), 'nl'));
+        $this->assertSame('page-loose', $this->homepageUniqueId(
+            $this->makeResolver(['uniqueId' => 'page-loose'], null, $normalised),
+            'nl'
+        ));
     }
 
     /**

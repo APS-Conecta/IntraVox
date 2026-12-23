@@ -15,7 +15,8 @@ use OCP\IL10N;
  *
  *   - getHomepageUniqueId / resolveHomepageNodeUniqueId: resolve the concrete
  *     uniqueId of the homepage (honouring an admin pointer, else the legacy
- *     loose home.json, else a bare 'home' / first-tree-node last resort).
+ *     loose home.json, else the normalised home/home.json, else a bare 'home' /
+ *     first-tree-node last resort).
  *   - setHomepage: point the homepage at a root-level page.
  *
  * The pointer store lives in the HomepageService engine (ctor-injected). Page
@@ -41,7 +42,8 @@ final class HomepageResolverService {
      * The concrete uniqueId of the homepage for a language.
      *
      * A configured pointer to an existing page, else the loose home.json's uniqueId, else
-     * 'home'. A public share, with no user view, passes the shared folder's $languageFolder.
+     * home/home.json's, else 'home'. A public share, with no user view, passes the shared
+     * folder's $languageFolder.
      */
     public function getHomepageUniqueId(?string $language = null, ?\OCP\Files\Folder $languageFolder = null): string {
         // Without an explicit language, use the language the user is actually
@@ -78,25 +80,27 @@ final class HomepageResolverService {
         // IntraVox", while English (which uses the normalised home/home.json
         // layout, so it already had a real uniqueId) worked fine.
         //
-        // Falls back to the literal 'home' when the file is missing or carries
-        // no uniqueId, which is the pre-existing behaviour and what the rest of
+        // When the loose file is missing or carries no uniqueId, the normalised
+        // home/home.json answers; only then the literal 'home', which the rest of
         // the legacy path still understands.
-        try {
-            $folder = $languageFolder ?? $this->folders->languageFolderByCode($lang);
-            // L2-02: no content folder — no loose home.json to read.
-            if ($folder === null) {
-                throw new NotFoundException('no content folder');
-            }
-            $homeFile = $folder->get('home.json');
-            if ($homeFile instanceof \OCP\Files\File) {
-                $data = json_decode($this->locator->cachedFileContent($homeFile), true);
-                $homeUniqueId = is_array($data) ? ($data['uniqueId'] ?? null) : null;
-                if (is_string($homeUniqueId) && $homeUniqueId !== '') {
-                    return $homeUniqueId;
+        foreach (['home.json', 'home/home.json'] as $path) {
+            try {
+                $folder = $languageFolder ?? $this->folders->languageFolderByCode($lang);
+                // L2-02: no content folder — no homepage file to read.
+                if ($folder === null) {
+                    throw new NotFoundException('no content folder');
                 }
+                $homeFile = $folder->get($path);
+                if ($homeFile instanceof \OCP\Files\File) {
+                    $data = json_decode($this->locator->cachedFileContent($homeFile), true);
+                    $homeUniqueId = is_array($data) ? ($data['uniqueId'] ?? null) : null;
+                    if (is_string($homeUniqueId) && $homeUniqueId !== '') {
+                        return $homeUniqueId;
+                    }
+                }
+            } catch (\Exception $e) {
+                // No such file in this language — try the next.
             }
-        } catch (\Exception $e) {
-            // No loose home.json in this language — fall through.
         }
 
         return 'home';

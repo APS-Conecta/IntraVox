@@ -9,7 +9,7 @@ use OCP\Files\Folder;
 /**
  * Build the breadcrumb trail for a page (cluster J, Phase 5). Extracted verbatim
  * from PageService::getBreadcrumb; the data it used to fetch itself (the page, the
- * language, the homepage flag, the navigation folder, the parent-page lookup) is
+ * language, the homepage's uniqueId, the navigation folder, the parent-page lookup) is
  * now passed in, so this class is pure presentation logic. PageService keeps a
  * thin getBreadcrumb() facade that gathers those inputs via its own seams and
  * delegates here.

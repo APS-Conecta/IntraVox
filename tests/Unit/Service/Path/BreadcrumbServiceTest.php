@@ -20,10 +20,10 @@ use Psr\Log\LoggerInterface;
  * PageService::getBreadcrumb. The five cases are ported verbatim from the retired
  * PageBreadcrumbTest; instead of overriding getPage() on a PageService subclass,
  * they feed the collaborators the service now injects: the page via a real
- * PageReadService (fakePageReadReturning), the homepage flag via a rigged
+ * PageReadService (fakePageReadReturning), the homepage's uniqueId via a rigged
  * HomepageResolverService, the navigation folder via a fixture FolderContext, and
  * the parent-page lookup via a real PageLister whose byFolderPath reads a rigged
- * request cache. Behaviour is byte-identical to the old getBreadcrumb.
+ * request cache.
  */
 class BreadcrumbServiceTest extends TestCase {
 
@@ -116,7 +116,7 @@ class BreadcrumbServiceTest extends TestCase {
 
         $crumb = $svc->build('home');
 
-        $this->assertSame('Start', $crumb[0]['title'], 'the Home label is the first nav item title');
+        $this->assertSame('Start', $crumb[0]['title'], 'the Home label is the title of the menu entry for the homepage');
     }
 
     public function testCorruptOrMissingNavigationFallsBackToHomeLabel(): void {

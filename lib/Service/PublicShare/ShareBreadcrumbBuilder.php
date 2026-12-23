@@ -23,7 +23,7 @@ use OCP\Files\File;
  * told about ancestors above the share scope — not even their names. So the
  * walk starts at the scope root and the language folder is skipped.
  *
- * Contract carried over unchanged:
+ * Contract:
  *   - Paths are Unicode-normalised (NFC) before comparison, when intl is
  *     available. Without it the comparison still runs, just unnormalised.
  *   - Every filesystem read is individually wrapped: a missing or corrupt
@@ -98,10 +98,13 @@ final class ShareBreadcrumbBuilder {
                     // No menu — the homepage's own title labels the entry
                 }
             }
+            // The index answers with another language's row when this one has none;
+            // that title is above the share's scope.
+            $row = $this->pageIndex->findByUniqueId($homepageId, $language);
             $homeTitle = HomeCrumbLabel::of(
                 $navData,
                 $homepageId,
-                $this->pageIndex->findByUniqueId($homepageId, $language)['title'] ?? null
+                ($row['language'] ?? null) === $language ? ($row['title'] ?? null) : null
             );
             $homeUniqueId = $homepageId === 'home' ? null : $homepageId;
 

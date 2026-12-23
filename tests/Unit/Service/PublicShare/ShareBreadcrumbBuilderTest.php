@@ -27,7 +27,7 @@ class ShareBreadcrumbBuilderTest extends TestCase {
      * @param string|null $pointer the configured homepage (null = the loose home.json, if any)
      * @param array<string,array> $files path under the IntraVox folder => JSON content
      */
-    private function builder(?string $pointer, array $files): ShareBreadcrumbBuilder {
+    private function builder(?string $pointer, array $files, string $rowLanguage = 'es'): ShareBreadcrumbBuilder {
         $file = fn(array $data) => $this->makeFile('/IntraVox/x.json', $data);
         $get = function (string $prefix) use ($files, $file) {
             return function (string $path) use ($prefix, $files, $file): File {
@@ -43,7 +43,7 @@ class ShareBreadcrumbBuilderTest extends TestCase {
         $setup->method('getSharedFolder')->willReturn($root);
         $index = $this->createMock(PageIndexService::class);
         $index->method('findByUniqueId')->willReturnCallback(
-            fn(string $id) => $id === 'page-inicio' ? ['title' => 'Inicio'] : null
+            fn(string $id) => $id === 'page-inicio' ? ['title' => 'Inicio', 'language' => $rowLanguage] : null
         );
 
         return new ShareBreadcrumbBuilder($setup, $this->fakeHomepageResolver($pointer), $index);
@@ -71,6 +71,33 @@ class ShareBreadcrumbBuilderTest extends TestCase {
         $crumb = $builder->build(['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'es/x'], 'es', 'es');
 
         $this->assertSame(['Portada', 'page-home'], [$crumb[0]['title'], $crumb[0]['uniqueId']]);
+    }
+
+    public function testANormalisedHomeIsTheFirstEntry(): void {
+        $builder = $this->builder(null, [
+            'es/home/home.json' => ['uniqueId' => 'page-home', 'title' => 'Bienvenida'],
+            'es/navigation.json' => ['items' => [['title' => 'Portada', 'uniqueId' => 'page-home']]],
+        ]);
+
+        $crumb = $builder->build(['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'es/x'], 'es', 'es');
+
+        $this->assertSame(['Portada', 'page-home', '#page-home'], [$crumb[0]['title'], $crumb[0]['uniqueId'], $crumb[0]['url']]);
+    }
+
+    public function testAMenuTitleThatIsNotAStringIsSkipped(): void {
+        $builder = $this->builder('page-inicio', ['es/navigation.json' => ['items' => [['title' => 2027, 'uniqueId' => 'page-inicio']]]]);
+
+        $crumb = $builder->build(['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'es/x'], 'es', 'es');
+
+        $this->assertSame('Inicio', $crumb[0]['title']);
+    }
+
+    public function testAnotherLanguagesIndexRowDoesNotNameTheHomepage(): void {
+        $builder = $this->builder('page-inicio', self::MENU, 'en');
+
+        $crumb = $builder->build(['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'es/x'], 'es', 'es');
+
+        $this->assertSame(['Home', 'page-inicio'], [$crumb[0]['title'], $crumb[0]['uniqueId']]);
     }
 
     public function testNoHomepageAtAllIsAnUnlinkedHome(): void {

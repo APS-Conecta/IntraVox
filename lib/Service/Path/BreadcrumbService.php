@@ -19,8 +19,7 @@ use OCA\IntraVox\Service\Read\PageReadService;
  *
  * BreadcrumbServiceTest pins the behaviour (the always-present Home entry, its
  * label, the homepage short-circuit, the language-segment skip, the
- * humanised-folder fallback and the current-page marking) byte-for-byte with the
- * former PageService::getBreadcrumb.
+ * humanised-folder fallback and the current-page marking).
  */
 final class BreadcrumbService {
 
