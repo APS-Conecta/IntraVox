@@ -472,6 +472,7 @@ export default {
       // it is never served from a client-side cache.
       metaVoxInstalled: loadState('intravox', 'metaVoxAvailable', false),
       pages: [],
+      pageSelection: 0, // Counts page picks: only the latest one's answer is shown
       currentPage: null,
       originalPage: null, // For rollback
       editableTitle: '',
@@ -824,7 +825,7 @@ export default {
      * Show welcome screen when no pages exist (first-time install)
      */
     showWelcomeScreen() {
-      return !this.loading && this.pages.length === 0 && !this.error;
+      return !this.loading && this.pages.length === 0 && !this.error && !this.currentPage;
     },
     /**
      * Show the language-fallback notice when the user's own language has no
@@ -850,6 +851,9 @@ export default {
     // waves a page load used to spend.
     this.contentStatusReady = this.loadContentStatus();
 
+    // Setup hash-based navigation, before the loads: a page can be picked while they run
+    window.addEventListener('hashchange', this.handleHashChange);
+
     // Load pages, navigation, footer, and settings in parallel
     try {
       await Promise.all([
@@ -862,9 +866,6 @@ export default {
     } catch (err) {
       // Errors are handled in individual loaders
     }
-
-    // Setup hash-based navigation
-    window.addEventListener('hashchange', this.handleHashChange);
 
     // Release page lock on tab/window close
     window.addEventListener('beforeunload', this.handleBeforeUnload);
@@ -947,6 +948,7 @@ export default {
       }
     },
     async loadPages() {
+      const selection = this.pageSelection;
       try {
         // Check cache first
         const cacheKey = 'pages-list';
@@ -1075,11 +1077,8 @@ export default {
           // If the user's language has no content, the fallback notice takes
           // over the screen — don't try to select a page (the pages list here
           // belongs to a fallback language and selecting it would be confusing,
-          // and a stale cache could even 404).
-          if (this.showLanguageFallback) {
-            this.loading = false;
-            return;
-          }
+          // and a stale cache could even 404). A page picked while this load ran stays open.
+          if (this.showLanguageFallback || selection !== this.pageSelection) return;
 
           // Only update URL if we didn't find the page in the hash (i.e., we're
           // loading default/home). Opening /apps/intravox with no hash lands on
@@ -1094,7 +1093,8 @@ export default {
         // TRANSLATORS: {error} is the technical reason, usually in English
         this.error = this.t('intravox', 'Could not load pages: {error}', { error: err.message });
       } finally {
-        this.loading = false;
+        // A newer pick ends its own loading state.
+        if (selection === this.pageSelection) this.loading = false;
       }
     },
     /**
@@ -1239,6 +1239,7 @@ export default {
       }
     },
     async selectPage(pageId, updateUrl = true) {
+      let selection;
       try {
         // Validate pageId
         if (!pageId || pageId === 'undefined') {
@@ -1247,6 +1248,7 @@ export default {
           return;
         }
 
+        selection = ++this.pageSelection;
         // Release any active lock when navigating away from a page being edited
         if (this.isEditMode && this.currentPage?.uniqueId !== pageId) {
           await this.releaseLock();
@@ -1277,13 +1279,7 @@ export default {
           this.loading = false;
 
           // Update URL and metadata immediately from cache
-          if (updateUrl && this.currentPage) {
-            const pageIdentifier = this.currentPage.uniqueId;
-            const newHash = `#${pageIdentifier}`;
-            if (window.location.hash !== newHash) {
-              window.location.hash = newHash;
-            }
-          }
+          if (updateUrl && this.currentPage) window.location.hash = `#${this.currentPage.uniqueId}`;
           this.updatePageMetadata();
 
           // Check if this page is locked by another user
@@ -1304,6 +1300,7 @@ export default {
           axios.get(generateUrl(`/apps/intravox/api/pages/${pageId}`)),
           this.checkPageLock(pageId),
         ]);
+        if (selection !== this.pageSelection) return;
         this.currentPage = response.data;
 
         // Breadcrumb is now included in page response
@@ -1317,13 +1314,7 @@ export default {
         CacheService.set(cacheKey, response.data);
 
         // Update URL hash if requested - use uniqueId for permanent links
-        if (updateUrl && this.currentPage) {
-          const pageIdentifier = this.currentPage.uniqueId;
-          const newHash = `#${pageIdentifier}`;
-          if (window.location.hash !== newHash) {
-            window.location.hash = newHash;
-          }
-        }
+        if (updateUrl && this.currentPage) window.location.hash = `#${this.currentPage.uniqueId}`;
 
         // Update page title and meta tags for better link previews
         this.updatePageMetadata();
@@ -1331,12 +1322,12 @@ export default {
         console.error('IntraVox: Error selecting page:', err);
         // Suppress the toast when the language-fallback notice owns the screen:
         // there is no page to load and the notice already explains why.
-        if (!this.showLanguageFallback) {
+        if (selection === this.pageSelection && !this.showLanguageFallback) {
           // TRANSLATORS: {error} is the technical reason, usually in English
           showError(this.t('intravox', 'Could not load page: {error}', { error: err.message }));
         }
       } finally {
-        this.loading = false;
+        if (selection === this.pageSelection) this.loading = false;
       }
     },
     /**
@@ -1696,8 +1687,8 @@ export default {
         }
 
         await this.selectPage(target);
-        // Open the new page in edit mode (with lock)
-        await this.startEditMode();
+        // Open the new page in edit mode (with lock), unless a newer pick replaced it
+        if (this.currentPage?.uniqueId === target) await this.startEditMode();
       } catch (err) {
         // TRANSLATORS: {error} is the reason reported by the server
         showError(this.t('intravox', 'Could not create page: {error}', { error: err.message }));
@@ -2190,7 +2181,7 @@ export default {
       if (isSectionAnchor(hash)) {
         const { pageId } = parseFragment(hash);
         if (pageId && this.currentPage?.uniqueId !== pageId
-            && this.pages.some(p => p.uniqueId === pageId)) {
+            && (!this.pages.length || this.pages.some(p => p.uniqueId === pageId))) {
           await this.selectPage(pageId, false);
           return;
         }
@@ -2209,12 +2200,10 @@ export default {
 
       const pageIdentifier = hash.substring(1); // Remove '#'
 
-      // Find page by uniqueId
-      const targetPage = this.pages.find(p => p.uniqueId === pageIdentifier);
-
-      if (targetPage) {
+      // With no list yet (first load), selectPage() itself finds out whether the page exists.
+      if (!this.pages.length || this.pages.some(p => p.uniqueId === pageIdentifier)) {
         // Don't update URL since we're already responding to a hash change
-        this.selectPage(targetPage.uniqueId, false);
+        this.selectPage(pageIdentifier, false);
         return;
       }
 
@@ -2222,7 +2211,9 @@ export default {
       // same as on first load. Without this, pasting a link to a page in
       // another language back into the address bar bounced to the homepage
       // and rewrote the URL, so the link could not be opened by any means.
+      const selection = ++this.pageSelection;
       const resolved = await this.resolvePageById(pageIdentifier);
+      if (selection !== this.pageSelection) return; // a newer pick was made meanwhile
       if (resolved) {
         this.selectPage(resolved.uniqueId, false);
         return;

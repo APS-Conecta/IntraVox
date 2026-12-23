@@ -188,7 +188,7 @@
     "lib/Service/Write/PageFiles.php": 38,
     "lib/Service/Write/PageProtectionService.php": 101,
     "lib/Service/Write/PageWriteService.php": 728,
-    "src/App.vue": 2756,
+    "src/App.vue": 2747,
     "src/admin/components/ConfluenceImport.vue": 594,
     "src/components/AdminSettings.vue": 4530,
     "src/components/AppBlockWidget.vue": 160,

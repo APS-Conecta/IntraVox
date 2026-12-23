@@ -53,6 +53,7 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Fixed
 
+- A page picked from the menu or the address while the first load runs stays open when that load ends (APS-Conecta/IntraVox#111).
 - A People widget with viewer filters and a «not in» group filter lists everyone else, instead of
   nobody, and keeps the group facet; «Show more» keeps what the viewer filtered
   (APS-Conecta/IntraVox#41).
