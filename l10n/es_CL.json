@@ -157,6 +157,10 @@
     "This page was changed by someone else while you were editing it. Reload the page to get the latest version before saving again." : "Otra persona modificó esta página mientras se editaba. Recargar la página para obtener la versión más reciente antes de volver a guardar.",
     "App block" : "Bloque de aplicación",
     "Show items from an app’s dashboard widget" : "Muestra los elementos del widget de una aplicación",
-    "The list of widgets could not be loaded." : "No se pudo cargar la lista de widgets."
+    "The list of widgets could not be loaded." : "No se pudo cargar la lista de widgets.",
+    "A newer «Inicio» is available. The current one stays in the page's versions." : "Hay un nuevo «Inicio» disponible. El actual queda en las versiones de la página.",
+    "Adopt the new «Inicio»" : "Adoptar el nuevo Inicio",
+    "«Inicio» was replaced" : "Se reemplazó «Inicio»",
+    "The new «Inicio» could not be adopted" : "No se pudo adoptar el nuevo «Inicio»"
 },"pluralForm" :"nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

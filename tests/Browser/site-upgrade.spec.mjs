@@ -66,7 +66,7 @@ test('an edited «Inicio» survives a run with new facts and the administrators 
 
 		const [notification, ...rest] = await waiting(request)
 		expect(rest).toEqual([])
-		expect(notification.link).toContain('/apps/intravox/p/page-inicio')
+		expect(notification.link).toContain('/settings/admin/intravox')
 	} finally {
 		const restored = await request.put(INICIO_FILE, { headers: dav, data: written })
 		expect(restored.ok()).toBe(true)

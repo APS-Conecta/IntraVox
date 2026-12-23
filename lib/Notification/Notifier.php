@@ -7,13 +7,12 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Notification;
 
 use OCA\IntraVox\AppInfo\Application;
-use OCA\IntraVox\Service\Site\InicioPage;
 use OCP\IURLGenerator;
 use OCP\Notification\INotification;
 use OCP\Notification\INotifier;
 use OCP\Notification\UnknownNotificationException;
 
-/** Renders the establishment aviso notification (its title, linking to the aviso) and the one that a new «Inicio» waits (linking to «Inicio»). */
+/** Renders the establishment aviso notification (its title, linking to the aviso) and the one that a new «Inicio» waits (linking to the admin setting that adopts it). */
 class Notifier implements INotifier {
     public function __construct(private IURLGenerator $urls) {}
 
@@ -31,13 +30,18 @@ class Notifier implements INotifier {
         }
 
         // The product text is Spanish: the suite's content language (CONTEXT.md).
-        [$subject, $pageId] = match ($notification->getSubject()) {
-            'aviso' => ['Nuevo aviso del establecimiento: ' . $notification->getSubjectParameters()['title'], $notification->getObjectId()],
-            'inicio' => ['Hay un nuevo Inicio disponible', InicioPage::ID],
+        [$subject, $link] = match ($notification->getSubject()) {
+            'aviso' => [
+                'Nuevo aviso del establecimiento: ' . $notification->getSubjectParameters()['title'],
+                $this->urls->linkToRouteAbsolute('intravox.page.showByUniqueId', ['uniqueId' => $notification->getObjectId()]),
+            ],
+            'inicio' => [
+                'Hay un nuevo Inicio disponible',
+                $this->urls->linkToRouteAbsolute('settings.AdminSettings.index', ['section' => Application::APP_ID]),
+            ],
             default => throw new UnknownNotificationException(),
         };
-        $notification->setParsedSubject($subject)
-            ->setLink($this->urls->linkToRouteAbsolute('intravox.page.showByUniqueId', ['uniqueId' => $pageId]));
+        $notification->setParsedSubject($subject)->setLink($link);
 
         return $notification;
     }

@@ -91,6 +91,7 @@ return [
         ['name' => 'language#createEmptyHomepage', 'url' => '/api/languages/{code}/empty-homepage', 'verb' => 'POST'],
 
         // Settings routes
+        ['name' => 'settingsApi#adoptInicio', 'url' => '/api/settings/inicio', 'verb' => 'POST'],
         ['name' => 'settingsApi#getVideoDomains', 'url' => '/api/settings/video-domains', 'verb' => 'GET'],
         ['name' => 'settingsApi#setVideoDomains', 'url' => '/api/settings/video-domains', 'verb' => 'POST'],
         ['name' => 'mediaApi#getUploadLimit', 'url' => '/api/settings/upload-limit', 'verb' => 'GET'],

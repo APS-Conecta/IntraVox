@@ -7,10 +7,10 @@ Wat elk endpoint van zijn aanroeper verlangt. Opnieuw genereren met
 in de autorisatie hier als diff zichtbaar wordt in plaats van verstopt te raken
 in 14 controllers.
 
-181 routes.
+182 routes.
 
 - **admin**: 12
-- **admin (gecontroleerd in de body)**: 22
+- **admin (gecontroleerd in de body)**: 23
 - **anoniem**: 19
 - **teamfolder-beheerder (gecontroleerd in de body)**: 6
 - **elke ingelogde gebruiker**: 122
@@ -82,6 +82,7 @@ in 14 controllers.
 | DELETE | `/api/languages/{code}` | `language#removeLanguage` | admin | vereist |
 | POST | `/api/languages/enabled` | `language#setEnabled` | admin | vereist |
 | POST | `/api/languages/{code}/empty-homepage` | `language#createEmptyHomepage` | admin | vereist |
+| POST | `/api/settings/inicio` | `settingsApi#adoptInicio` | admin (gecontroleerd in de body) | vereist |
 | GET | `/api/settings/video-domains` | `settingsApi#getVideoDomains` | elke ingelogde gebruiker | vrijgesteld |
 | POST | `/api/settings/video-domains` | `settingsApi#setVideoDomains` | admin (gecontroleerd in de body) | vereist |
 | GET | `/api/settings/upload-limit` | `mediaApi#getUploadLimit` | elke ingelogde gebruiker | vrijgesteld |

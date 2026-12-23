@@ -6,10 +6,10 @@ What each endpoint demands of its caller. Regenerate with `npm run route-table`;
 CI fails when this file is stale, so a change in authorization shows up here as a
 diff rather than staying buried in 14 controllers.
 
-181 routes.
+182 routes.
 
 - **admin**: 12
-- **admin (checked in body)**: 22
+- **admin (checked in body)**: 23
 - **anonymous**: 19
 - **team folder admin (checked in body)**: 6
 - **any logged-in user**: 122
@@ -81,6 +81,7 @@ diff rather than staying buried in 14 controllers.
 | DELETE | `/api/languages/{code}` | `language#removeLanguage` | admin | required |
 | POST | `/api/languages/enabled` | `language#setEnabled` | admin | required |
 | POST | `/api/languages/{code}/empty-homepage` | `language#createEmptyHomepage` | admin | required |
+| POST | `/api/settings/inicio` | `settingsApi#adoptInicio` | admin (checked in body) | required |
 | GET | `/api/settings/video-domains` | `settingsApi#getVideoDomains` | any logged-in user | exempt |
 | POST | `/api/settings/video-domains` | `settingsApi#setVideoDomains` | admin (checked in body) | required |
 | GET | `/api/settings/upload-limit` | `mediaApi#getUploadLimit` | any logged-in user | exempt |

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IntraVox 3.3.0\n"
 "Report-Msgid-Bugs-To: translations@nextcloud.com\n"
-"POT-Creation-Date: 2026-12-23 06:54+0000\n"
+"POT-Creation-Date: 2026-12-23 10:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -24,6 +24,9 @@ msgstr ""
 
 #. %s is a folder name in the page path
 msgid "\"%s\" exists but is not a folder."
+msgstr ""
+
+msgid "«Inicio» was replaced"
 msgstr ""
 
 msgid "(has child pages)"
@@ -68,7 +71,7 @@ msgid "{service} is already available in the predefined services above"
 msgstr ""
 
 #. Placeholder of the video URL field; the two placeholders are example
-#. URLs, keep their order natural
+#. URLs, keep their order natural -->
 msgid "{youtubeExample} or {vimeoExample}"
 msgstr ""
 
@@ -106,6 +109,9 @@ msgid "A file with this name already exists."
 msgstr ""
 
 msgid "A network error occurred while loading the video."
+msgstr ""
+
+msgid "A newer «Inicio» is available. The current one stays in the page's versions."
 msgstr ""
 
 msgid "A page cannot be a translation of itself"
@@ -226,7 +232,7 @@ msgid "Add language"
 msgstr ""
 
 #. Screen-reader label of an icon button in the page editor, not shown on
-#. screen
+#. screen -->
 msgid "Add left column"
 msgstr ""
 
@@ -239,7 +245,7 @@ msgid "Add reaction"
 msgstr ""
 
 #. Screen-reader label of an icon button in the page editor, not shown on
-#. screen
+#. screen -->
 msgid "Add right column"
 msgstr ""
 
@@ -275,6 +281,9 @@ msgid "Admin"
 msgstr ""
 
 msgid "Admin token only (shared)"
+msgstr ""
+
+msgid "Adopt the new «Inicio»"
 msgstr ""
 
 #. Adjective: complexity level of a page template
@@ -562,7 +571,7 @@ msgstr ""
 msgid "Both (OAuth2 with admin fallback)"
 msgstr ""
 
-#. Position option (below), button in the image settings
+#. Position option (below), button in the image settings -->
 msgid "Bottom"
 msgstr ""
 
@@ -628,7 +637,7 @@ msgstr ""
 msgid "Category (file type)"
 msgstr ""
 
-#. Position option (centered), button in the image settings
+#. Position option (centered), button in the image settings -->
 msgid "Center"
 msgstr ""
 
@@ -794,6 +803,7 @@ msgid "Collapsible section"
 msgstr ""
 
 #. Label above a column in the page editor; {column} is its number, e.g. 2
+#. -->
 msgid "Column {column}"
 msgstr ""
 
@@ -1074,7 +1084,7 @@ msgstr ""
 msgid "Current version"
 msgstr ""
 
-#. Label before the current value of a field
+#. Label before the current value of a field -->
 msgid "Current:"
 msgstr ""
 
@@ -1240,7 +1250,7 @@ msgstr ""
 msgid "Detect and manage orphaned data from previous IntraVox installations."
 msgstr ""
 
-#. Label before the name of a detected video platform
+#. Label before the name of a detected video platform -->
 msgid "Detected:"
 msgstr ""
 
@@ -1352,7 +1362,7 @@ msgid "Drag to reorder"
 msgstr ""
 
 #. Screen-reader label of the drag handle of a page row, not shown on
-#. screen
+#. screen -->
 msgid "Drag to reorder row"
 msgstr ""
 
@@ -1370,12 +1380,12 @@ msgid "Dropdown (Cascading)"
 msgstr ""
 
 #. Screen-reader label of an icon button in the page editor, not shown on
-#. screen
+#. screen -->
 msgid "Duplicate row"
 msgstr ""
 
 #. Screen-reader label of an icon button in the page editor, not shown on
-#. screen
+#. screen -->
 msgid "Duplicate widget"
 msgstr ""
 
@@ -1998,22 +2008,22 @@ msgid "H1 - Largest"
 msgstr ""
 
 #. Heading level 2; keep as is unless your language uses another
-#. abbreviation
+#. abbreviation -->
 msgid "H2"
 msgstr ""
 
 #. Heading level 3; keep as is unless your language uses another
-#. abbreviation
+#. abbreviation -->
 msgid "H3"
 msgstr ""
 
 #. Heading level 4; keep as is unless your language uses another
-#. abbreviation
+#. abbreviation -->
 msgid "H4"
 msgstr ""
 
 #. Heading level 5; keep as is unless your language uses another
-#. abbreviation
+#. abbreviation -->
 msgid "H5"
 msgstr ""
 
@@ -2030,7 +2040,7 @@ msgstr ""
 msgid "Heading"
 msgstr ""
 
-#. Label of the heading text field
+#. Label of the heading text field -->
 msgid "Heading:"
 msgstr ""
 
@@ -2104,7 +2114,7 @@ msgstr ""
 msgid "Image file appears to be corrupted or has incorrect extension"
 msgstr ""
 
-#. Label of the image field
+#. Label of the image field -->
 msgid "Image:"
 msgstr ""
 
@@ -2465,7 +2475,7 @@ msgstr ""
 msgid "Let visitors filter these results"
 msgstr ""
 
-#. Label of the heading-level choice
+#. Label of the heading-level choice -->
 msgid "Level:"
 msgstr ""
 
@@ -2507,7 +2517,7 @@ msgstr ""
 msgid "Link to:"
 msgstr ""
 
-#. Label of a link field
+#. Label of a link field -->
 msgid "Link:"
 msgstr ""
 
@@ -2775,7 +2785,7 @@ msgstr ""
 msgid "Move up"
 msgstr ""
 
-#. Adjective: video option, no sound
+#. Adjective: video option, no sound -->
 msgid "Muted"
 msgstr ""
 
@@ -3551,7 +3561,7 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#. Label above a preview
+#. Label above a preview -->
 msgid "Preview:"
 msgstr ""
 
@@ -3947,7 +3957,7 @@ msgid "Section link copied"
 msgstr ""
 
 #. Screen-reader label of the title input of a collapsible section, not
-#. shown on screen
+#. shown on screen -->
 msgid "Section title"
 msgstr ""
 
@@ -4235,7 +4245,7 @@ msgstr ""
 msgid "Size"
 msgstr ""
 
-#. Label of the size choice
+#. Label of the size choice -->
 msgid "Size:"
 msgstr ""
 
@@ -4471,6 +4481,9 @@ msgid "The IntraVox Team folder will be created automatically when you install d
 msgstr ""
 
 msgid "The list of widgets could not be loaded."
+msgstr ""
+
+msgid "The new «Inicio» could not be adopted"
 msgstr ""
 
 #. %s is the technical reason reported by the server
@@ -4783,7 +4796,7 @@ msgstr ""
 msgid "Too many requests. Please try again later."
 msgstr ""
 
-#. Position option (above), button in the image settings
+#. Position option (above), button in the image settings -->
 msgid "Top"
 msgstr ""
 
@@ -5036,7 +5049,7 @@ msgstr ""
 msgid "Video will start automatically (muted for browser compatibility)"
 msgstr ""
 
-#. Label of the video field
+#. Label of the video field -->
 msgid "Video:"
 msgstr ""
 

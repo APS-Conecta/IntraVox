@@ -14,7 +14,7 @@ class NotifierTest extends TestCase {
     private function notifier(): Notifier {
         $urls = $this->createMock(IURLGenerator::class);
         $urls->method('linkToRouteAbsolute')->willReturnCallback(
-            fn(string $route, array $args): string => 'https://cloud.test/' . $route . '/' . $args['uniqueId']
+            fn(string $route, array $args): string => 'https://cloud.test/' . $route . '/' . implode('/', $args)
         );
         return new Notifier($urls);
     }
@@ -38,12 +38,12 @@ class NotifierTest extends TestCase {
         $this->assertSame($n, $this->notifier()->prepare($n, 'es'));
     }
 
-    public function testAWaitingInicioIsAnnouncedInSpanishLinkingToInicio(): void {
+    public function testAWaitingInicioIsAnnouncedInSpanishLinkingToTheAdminSetting(): void {
         $n = $this->notification('intravox', 'inicio');
         $n->expects($this->once())->method('setParsedSubject')
             ->with('Hay un nuevo Inicio disponible')->willReturnSelf();
         $n->expects($this->once())->method('setLink')
-            ->with('https://cloud.test/intravox.page.showByUniqueId/page-inicio')->willReturnSelf();
+            ->with('https://cloud.test/settings.AdminSettings.index/intravox')->willReturnSelf();
 
         $this->assertSame($n, $this->notifier()->prepare($n, 'es'));
     }

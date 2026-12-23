@@ -201,18 +201,28 @@ class PageVersionService {
      * failure must not prevent the save it precedes.
      */
     public function createBeforeUpdate(File $file): void {
+        $this->keepVersion($file);
+    }
+
+    /**
+     * Snapshots the file as a version, for a write that must not happen
+     * without one. False when no version could be made.
+     */
+    public function keepVersion(File $file): bool {
         if (!$this->versionManager) {
-            return;
+            return false;
         }
 
         try {
             $user = $this->userSession->getUser();
             if (!$user) {
-                return;
+                return false;
             }
             $this->versionManager->createVersion($user, $file);
+            return true;
         } catch (\Exception $e) {
-            $this->logger->warning('[PageVersionService] createBeforeUpdate failed: ' . $e->getMessage());
+            $this->logger->warning('[PageVersionService] keepVersion failed: ' . $e->getMessage());
+            return false;
         }
     }
 

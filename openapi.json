@@ -7771,6 +7771,45 @@
         }
       }
     },
+    "/api/settings/inicio": {
+      "post": {
+        "operationId": "adopt-inicio",
+        "summary": "Adopt the new «Inicio»",
+        "tags": [
+          "Settings"
+        ],
+        "description": "Admin only. Replaces «Inicio» with the newer one that waits after a site command run kept an edited page; the old page stays in the page's versions.",
+        "responses": {
+          "200": {
+            "description": "«Inicio» was replaced.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "No newer «Inicio» waits."
+          },
+          "500": {
+            "description": "The page is missing, or the old one could not be kept as a version; nothing was replaced."
+          }
+        }
+      }
+    },
     "/api/settings/license": {
       "post": {
         "operationId": "save-license-key",

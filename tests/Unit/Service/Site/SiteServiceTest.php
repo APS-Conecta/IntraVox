@@ -20,6 +20,7 @@ use OCA\IntraVox\Service\Site\SiteService;
 use OCA\IntraVox\Service\Site\TeamMenu;
 use OCA\IntraVox\Service\Site\TeamPage;
 use OCA\IntraVox\Service\Site\TeamSite;
+use OCA\IntraVox\Service\Version\PageVersionService;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsCacheFixtures;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsFolderFixtures;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsL10n;
@@ -27,6 +28,7 @@ use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
+use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -113,7 +115,20 @@ class SiteServiceTest extends TestCase {
     /** @var array<int,array{string,string,string,string,?int,?int}> indexPage() calls, as [uniqueId, title, language, path, file id, folder id] */
     private array $indexed = [];
 
+    private InicioPage $inicio;
+    /** @var array<string,string> the lazy app config the IAppConfig mock holds */
+    private array $lazyValues = [];
+    /** @var array<int,string> the content of «Inicio» each time a version of it was made */
+    private array $versions = [];
+    private bool $versionFails = false;
+    /** @var int notifications marked processed */
+    private int $processed = 0;
+
     protected function setUp(): void {
+        $this->lazyValues = [];
+        $this->versions = [];
+        $this->versionFails = false;
+        $this->processed = 0;
         $this->src = sys_get_temp_dir() . '/site-' . bin2hex(random_bytes(4));
         mkdir($this->src);
         $this->nodes = [];
@@ -336,7 +351,27 @@ class SiteServiceTest extends TestCase {
             $this->mediaCopies[] = [$source->getPath(), $target->getPath()];
         });
 
-        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages($navigation, $this->fakeCacheInvalidator($cache)), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        $appConfig = $this->createMock(IAppConfig::class);
+        $appConfig->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $this->lazyValues[$key] ?? $default);
+        $appConfig->method('setValueString')->willReturnCallback(function (string $app, string $key, string $value, bool $lazy = false): bool {
+            $this->assertTrue($lazy, 'a whole page must not be loaded with every request');
+            $this->lazyValues[$key] = $value;
+            return true;
+        });
+        $appConfig->method('deleteKey')->willReturnCallback(function (string $app, string $key): void {
+            unset($this->lazyValues[$key]);
+        });
+        $versions = $this->createMock(PageVersionService::class);
+        $versions->method('keepVersion')->willReturnCallback(function (File $file): bool {
+            if ($this->versionFails) {
+                return false;
+            }
+            $this->versions[] = $file->getContent();
+            return true;
+        });
+        $this->inicio = new InicioPage($config, $appConfig, $groups, $this->notifications(), $media, $folders, $versions, $this->pageIndex(), $this->fakeCacheInvalidator($cache));
+
+        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages($navigation, $this->fakeCacheInvalidator($cache)), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
     }
 
     /** A page index that holds $indexRows and records each indexPage() call. */
@@ -365,6 +400,9 @@ class SiteServiceTest extends TestCase {
             $notification->method('setDateTime')->willReturnSelf();
             $notification->method('setObject')->willReturnSelf();
             return $notification;
+        });
+        $manager->method('markProcessed')->willReturnCallback(function (): void {
+            $this->processed++;
         });
         $manager->method('notify')->willReturnCallback(function (INotification $notification) use ($set): void {
             $this->sent[] = $set[$notification]->getArrayCopy();
@@ -439,6 +477,100 @@ class SiteServiceTest extends TestCase {
         $this->assertSame('{"edited":true}', $this->contents[$page], 'the edit saved during the wait was overwritten');
         $this->assertSame(self::WAITING, $this->sent);
         $this->assertSame(hash('sha256', $this->expectedInicio()), $this->configValues['inicio_fingerprint']);
+    }
+
+    private const PAGE = '/IntraVox/es/inicio/inicio.json';
+
+    /** An install whose «Inicio» an editor changed and where a run offered the renamed one. */
+    private function waitingInicio(): SiteService {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->contents[self::PAGE] = '{"edited":true}';
+        $service->apply($this->writeFacts($this->renamed('SAPU Pozo Almonte')));
+        return $service;
+    }
+
+    public function testAdoptingReplacesAnEditedInicioAndKeepsTheOldOneAsAVersion(): void {
+        $service = $this->waitingInicio();
+        $this->assertTrue($this->inicio->waits());
+        $this->indexRows['es']['page-inicio'] = ['unique_id' => 'page-inicio'];
+
+        $this->assertTrue($this->inicio->adopt());
+
+        $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents[self::PAGE]);
+        $this->assertSame(['{"edited":true}'], $this->versions, 'the old page is not in the versions');
+        $this->assertFalse($this->inicio->waits());
+        $this->assertSame(1, $this->processed, 'the notification still says a new one waits');
+        $this->assertSame([['page-inicio', 'Inicio', 'es', '/IntraVox/es/inicio', crc32(self::PAGE), crc32('/IntraVox/es/inicio')]], $this->indexed);
+
+        $writes = $this->writes[self::PAGE];
+        $service->apply($this->src . '/facts.json');
+        $this->assertSame($writes, $this->writes[self::PAGE], 'the same facts wrote the adopted page');
+        $service->apply($this->writeFacts($this->renamed('CESFAM Sur')));
+        $this->assertStringContainsString('CESFAM Sur', $this->contents[self::PAGE], 'the adopted page does not count as untouched');
+    }
+
+    public function testTheLatestOfferedInicioIsAdopted(): void {
+        $service = $this->waitingInicio();
+        $service->apply($this->writeFacts($this->renamed('CESFAM Sur')));
+
+        $this->inicio->adopt();
+
+        $this->assertStringContainsString('CESFAM Sur', $this->contents[self::PAGE]);
+    }
+
+    public function testNothingWaitsOnceARunOffersWhatTheCommandLastWrote(): void {
+        $service = $this->waitingInicio();
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $this->assertFalse($this->inicio->waits());
+        $this->assertFalse($this->inicio->adopt());
+        $this->assertSame('{"edited":true}', $this->contents[self::PAGE]);
+        $this->assertSame([], $this->versions);
+    }
+
+    public function testNothingWaitsAfterARunReplacesAPageReturnedToUntouched(): void {
+        $service = $this->waitingInicio();
+        $this->contents[self::PAGE] = $this->expectedInicio();
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents[self::PAGE]);
+        $this->assertFalse($this->inicio->waits());
+    }
+
+    public function testAVersionOfferedBeforeThePageWasKeptWaitsWithoutASecondNotification(): void {
+        $service = $this->waitingInicio();
+        $this->lazyValues = [];
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertTrue($this->inicio->waits());
+        $this->assertSame(self::WAITING, $this->sent);
+    }
+
+    public function testAnInicioThatCannotBeKeptAsAVersionIsNotReplaced(): void {
+        $this->waitingInicio();
+        $this->versionFails = true;
+
+        try {
+            $this->inicio->adopt();
+            $this->fail('adopted without a version of the old page');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('version', $e->getMessage());
+        }
+
+        $this->assertSame('{"edited":true}', $this->contents[self::PAGE]);
+        $this->assertTrue($this->inicio->waits());
+    }
+
+    public function testAdoptingAnInicioWithoutAPageFileFails(): void {
+        $this->waitingInicio();
+        unset($this->nodes[self::PAGE]);
+
+        $this->expectExceptionMessage('no page file');
+        $this->inicio->adopt();
     }
 
     /** @dataProvider editedLooseInicioProvider */

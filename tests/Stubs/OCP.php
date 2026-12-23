@@ -29,6 +29,12 @@ interface IConfig {
     public function getSystemValueString(string $key, string $default = ''): string;
 }
 
+interface IAppConfig {
+    public function getValueString(string $app, string $key, string $default = '', bool $lazy = false): string;
+    public function setValueString(string $app, string $key, string $value, bool $lazy = false, bool $sensitive = false): bool;
+    public function deleteKey(string $app, string $key): void;
+}
+
 interface IUser {
     public function getUID(): string;
     public function getDisplayName(): string;
@@ -948,6 +954,7 @@ class UnknownNotificationException extends \InvalidArgumentException {}
 interface IManager {
     public function createNotification(): INotification;
     public function notify(INotification $notification): void;
+    public function markProcessed(INotification $notification): void;
 }
 
 interface INotification {

@@ -10,6 +10,7 @@ use OCA\IntraVox\Service\EngagementSettingsService;
 use OCA\IntraVox\Service\LanguageService;
 use OCA\IntraVox\Service\LicenseService;
 use OCA\IntraVox\Service\PublicationSettingsService;
+use OCA\IntraVox\Service\Site\InicioPage;
 use OCA\IntraVox\Service\TelemetryService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
@@ -34,6 +35,7 @@ class AdminSettings implements IDelegatedSettings {
     private IInitialState $initialState;
     private IConfig $config;
     private IAppManager $appManager;
+    private InicioPage $inicio;
 
     public function __construct(
         DemoDataService $demoDataService,
@@ -51,7 +53,8 @@ class AdminSettings implements IDelegatedSettings {
         TelemetryService $telemetryService,
         IInitialState $initialState,
         IConfig $config,
-        IAppManager $appManager
+        IAppManager $appManager,
+        InicioPage $inicio
     ) {
         $this->demoDataService = $demoDataService;
         $this->engagementSettings = $engagementSettings;
@@ -65,6 +68,7 @@ class AdminSettings implements IDelegatedSettings {
         $this->initialState = $initialState;
         $this->config = $config;
         $this->appManager = $appManager;
+        $this->inicio = $inicio;
     }
 
     /**
@@ -113,6 +117,7 @@ class AdminSettings implements IDelegatedSettings {
 
         // Pass initial state to the frontend
         $this->initialState->provideInitialState('admin-settings', [
+            'inicioWaiting' => $this->inicio->waits(),
             'languages' => $status['languages'] ?? [],
             'imported' => $status['imported'] ?? false,
             'setupComplete' => $status['setupComplete'] ?? false,
