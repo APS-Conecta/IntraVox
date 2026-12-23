@@ -1003,12 +1003,9 @@ export default {
   opacity: 1;
 }
 
-/* Scroll-offset voor koppen, zodat de sticky topbar (titelbalk + navigatie) ze
-   niet afdekt na scrollIntoView — zowel bij een deep-link als bij een klik in de
-   inhoudsopgave. De hoogte wordt live gemeten in App.vue (ResizeObserver op de
-   topbar) en als --intravox-topbar-height op :root gezet; de topbar verandert
-   namelijk van hoogte in bewerkmodus en op smalle schermen. 80px is de fallback
-   voor de publieke share-view, die geen eigen topbar meet. */
+/* Air above a heading that scrollIntoView lands on (a deep link, a click in
+   the table of contents). The sticky topbar is cleared by the scrolling layer's
+   scroll-padding-top (css/main.css), not here. */
 .widget-heading.has-anchor,
 .widget-text :deep(h1[id^="h-"]),
 .widget-text :deep(h2[id^="h-"]),
@@ -1016,7 +1013,7 @@ export default {
 .widget-text :deep(h4[id^="h-"]),
 .widget-text :deep(h5[id^="h-"]),
 .widget-text :deep(h6[id^="h-"]) {
-  scroll-margin-top: calc(var(--intravox-topbar-height, 80px) + 16px);
+  scroll-margin-top: 16px;
 }
 
 /* Image Widget */

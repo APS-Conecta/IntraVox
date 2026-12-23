@@ -68,6 +68,53 @@
     height: auto !important;
 }
 
+/* Keyboard use stays clear of the pinned bar (spec IntraVox#34, «Accessibility»): the
+   scrolling layer keeps a focused or scrolled-to element below it, and above the foot of the
+   layer, which reaches past the screen by Nextcloud's header. */
+#app-intravox {
+    scroll-padding-top: var(--intravox-topbar-height, 0px);
+    scroll-padding-bottom: calc(var(--header-height, 50px) + 8px);
+}
+
+/* What is in the bar is on screen already: without this, focusing it scrolls the page. */
+.intravox-topbar * {
+    scroll-margin-top: calc(-1 * var(--intravox-topbar-height, 0px));
+}
+
+/* On a low viewport (400 % zoom is 320 × 256 px) the bar would cover most of the page, so it
+   scrolls away with it (WCAG 1.4.10). */
+@media (max-height: 500px) {
+    .intravox-topbar {
+        position: static !important;
+    }
+
+    :root,
+    .app-content-wrapper {
+        --intravox-topbar-height: 0px !important;
+    }
+}
+
+/* Header, menu and title bar targets measure at least 44 × 44 px; the target grows, not the
+   font. The last selector is the mobile menu, which NcActions teleports to <body>. */
+.intravox-header,
+.intravox-navigation,
+.v-popper__inner:has(.mobile-expand-btn, .mobile-nav-level-2) {
+    --default-clickable-area: 44px;
+}
+
+.intravox-header :is(a, button),
+.intravox-navigation :is(a, button, .clickable) {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    align-content: center;
+}
+
+.mobile-expand-btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
 /* Focus-visible styles for keyboard navigation (accessibility) */
 *:focus-visible {
     outline: 2px solid var(--color-primary-element);

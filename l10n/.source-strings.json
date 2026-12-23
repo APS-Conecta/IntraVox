@@ -1,6 +1,6 @@
 {
     "count": 1566,
-    "sha256": "ce849fce174fe7190c6a11733f3ca89e86a235a94319f1420c4b56d4f81e5573",
+    "sha256": "8fbf35c833534dab1d3a2b687c37085aa0f40f5c2c3b76d72dc67171ac252155",
     "strings": [
         "— Not configured —",
         "… and {n} more",
@@ -1267,7 +1267,7 @@
         "Simple",
         "Size",
         "Size:",
-        "Skip to main content",
+        "Skip to content",
         "Slideshow speed",
         "Slow",
         "Small",

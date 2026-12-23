@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 APS Conecta
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The «Equipos» menu as the specs of the site command's teams open it.
+// The menu as the specs drive it: the site command's «Equipos», and a rewritten menu.
 
 import { expect } from '@playwright/test'
 
@@ -17,3 +17,10 @@ export async function openGroup(page, kind) {
 		await header.click()
 	}
 }
+
+/** Serves the menu to $page as $change returns it. */
+export const rewriteNavigation = (page, change) => page.route('**/apps/intravox/api/navigation', async (route) => {
+	const response = await route.fetch()
+	const body = await response.json()
+	await route.fulfill({ response, json: { ...body, navigation: change(body.navigation) } })
+})

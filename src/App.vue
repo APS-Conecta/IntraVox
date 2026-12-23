@@ -1,6 +1,6 @@
 <template>
   <div id="intravox-app">
-    <a href="#intravox-main-content" class="skip-link">{{ t('intravox', 'Skip to main content') }}</a>
+    <SkipLink />
 
     <!-- Sticky topbar wraps header + navigation so navigating between pages
          doesn't require scrolling all the way back up on long pages.

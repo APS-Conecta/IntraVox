@@ -129,7 +129,7 @@ OC.L10N.register(
     "Could not load version: {error}" : "No se pudo cargar la versión: {error}",
     "Page settings saved" : "Configuración de la página guardada",
     "Could not save page settings: {error}" : "No se pudo guardar la configuración de la página: {error}",
-    "Skip to main content" : "Saltar al contenido principal",
+    "Skip to content" : "Saltar al contenido",
     "Page title" : "Título de la página",
     "Unlock" : "Desbloquear",
     "Edit this page" : "Editar esta página",
