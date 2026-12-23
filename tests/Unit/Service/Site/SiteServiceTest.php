@@ -13,6 +13,7 @@ use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\Media\PageMediaService;
 use OCA\IntraVox\Service\NavigationService;
 use OCA\IntraVox\Service\PageIndexService;
+use OCA\IntraVox\Service\Site\AvisoPages;
 use OCA\IntraVox\Service\Site\InicioHome;
 use OCA\IntraVox\Service\Site\InicioPage;
 use OCA\IntraVox\Service\Site\SiteService;
@@ -184,6 +185,7 @@ class SiteServiceTest extends TestCase {
             unset($this->nodes[$path]);
             $this->events[] = 'delete ' . $path;
         });
+        $file->method('move')->willReturnCallback(fn (string $to): File => $this->relocate($path, $to));
         $this->nodes[$path] = $file;
         $this->contents[$path] = $content;
         return $file;
@@ -222,8 +224,26 @@ class SiteServiceTest extends TestCase {
             fn (string $p): bool => dirname($p) === $path,
             ARRAY_FILTER_USE_KEY
         )));
+        $folder->method('move')->willReturnCallback(fn (string $to): Folder => $this->relocate($path, $to));
         $this->nodes[$path] = $folder;
         return $folder;
+    }
+
+    /** Moves the node at $from, and everything under it, to $to; a move onto a node would overwrite it. */
+    private function relocate(string $from, string $to): File|Folder {
+        $this->assertArrayNotHasKey($to, $this->nodes, 'a move overwrote ' . $to);
+        $moving = array_filter($this->nodes, fn (string $p): bool => $p === $from || str_starts_with($p, $from . '/'), ARRAY_FILTER_USE_KEY);
+        foreach ($moving as $path => $node) {
+            $target = $to . substr($path, strlen($from));
+            if ($node instanceof File) {
+                $this->file($target, $this->contents[$path]);
+            } else {
+                $this->dir($target);
+            }
+            unset($this->nodes[$path], $this->contents[$path]);
+        }
+        $this->events[] = 'move ' . $from . ' ' . $to;
+        return $this->nodes[$to];
     }
 
     /** The service over the Spanish language folder, with $looseHome at its root when given. */
@@ -288,7 +308,7 @@ class SiteServiceTest extends TestCase {
             $this->mediaCopies[] = [$source->getPath(), $target->getPath()];
         });
 
-        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), new AvisoPages($navigation, $this->fakeCacheInvalidator($cache)), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
     }
 
     /** A page index that holds $indexRows and records each indexPage() call. */
@@ -472,12 +492,12 @@ class SiteServiceTest extends TestCase {
         $this->assertArrayHasKey('/IntraVox/es/footer.json', $this->nodes, 'another file at the language root was removed');
         $this->assertSame(
             ['create /IntraVox/es/inicio/inicio.json', 'baseline', 'delete ' . self::LOOSE_PATH, 'invalidate'],
-            array_values(array_filter($this->events, fn (string $event): bool => !str_contains($event, 'page-equipo'))),
+            array_slice($this->events, 0, 4),
             'not: new page, then baseline, then removal of the loose Inicio'
         );
         $this->assertContains(['inicio_baseline', self::LOOSE_HOME], $this->configWrites, 'the loose content is not the first baseline');
         $this->assertSame([['page-inicio', 'es']], $this->pointerWrites, 'the homepage is not «Inicio»');
-        $this->assertSame(1, $this->navigationSaves, 'a menu with no entry of the loose file was saved for it');
+        $this->assertSame(2, $this->navigationSaves, 'the menu was saved for more than «Avisos» and the teams');
     }
 
     public function testTheMenuEntriesOfTheLooseInicioOpenTheNewPage(): void {
@@ -554,8 +574,8 @@ class SiteServiceTest extends TestCase {
     public function testTheTeamsAreListedUnderEquiposByKind(): void {
         $this->service()->apply($this->writeFacts(self::FACTS));
 
-        $equipos = $this->navigationValue['items'][0] ?? [];
-        $this->assertSame('Equipos', $equipos['title'] ?? null);
+        $this->assertSame(['Avisos', 'Equipos'], array_column($this->navigationValue['items'], 'title'));
+        $equipos = $this->navigationValue['items'][1];
         $this->assertSame(['Sectores', 'Programas', 'Unidades'], array_column($equipos['children'], 'title'), 'the kinds are not Sectores, Programas, Unidades');
         $this->assertSame('page-equipo-12', $equipos['children'][0]['children'][0]['uniqueId'] ?? null, 'Sector Norte does not open its page');
         $this->assertSame(['Farmacia'], array_column($equipos['children'][2]['children'], 'title'), 'Unidades is not Farmacia alone');
@@ -568,19 +588,20 @@ class SiteServiceTest extends TestCase {
         $this->service()->apply($this->writeFacts(self::FACTS));
 
         $this->assertSame($inicio, $this->navigationValue['items'][0] ?? null, 'the existing entry changed');
-        $this->assertSame('Equipos', $this->navigationValue['items'][1]['title'] ?? null, 'Equipos is not appended');
+        $this->assertSame(['Inicio', 'Avisos', 'Equipos'], array_column($this->navigationValue['items'], 'title'), 'Avisos and Equipos are not appended');
     }
 
     public function testATeamPageEditedByStaffIsLeftAsItIs(): void {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
+        $saves = $this->navigationSaves;
         $this->contents[self::NORTE_PAGE] = '{"edited":true}';
 
         $service->apply($this->src . '/facts.json');
 
         $this->assertSame('{"edited":true}', $this->contents[self::NORTE_PAGE], 'the edited page was overwritten');
         $this->assertSame(1, $this->newFiles[self::NORTE_PAGE] ?? 0, 'the page was written again');
-        $this->assertSame(1, $this->navigationSaves, 'the second run saved the navigation');
+        $this->assertSame($saves, $this->navigationSaves, 'the second run saved the navigation');
     }
 
     public function testASecondRunWithTheSameFactsWritesNothing(): void {
@@ -592,7 +613,7 @@ class SiteServiceTest extends TestCase {
         $this->assertSame($first, [$this->events, $this->configWrites, $this->pointerWrites, $this->navigationSaves], 'the second run wrote something');
         $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the second run wrote the page again');
         $this->assertSame([], array_filter($this->writes), 'the second run overwrote content');
-        $this->assertSame(1, $this->newFolders['/IntraVox/es/inicio'] ?? 0, 'the second run created a folder');
+        $this->assertSame([1], array_values(array_unique($this->newFolders)), 'the second run created a folder');
     }
 
     public function testFactsChangedRewriteThePageAndItsFingerprint(): void {
@@ -703,7 +724,7 @@ class SiteServiceTest extends TestCase {
 
         $this->assertSame($edited, $this->contents[self::NORTE_PAGE]);
         $this->assertArrayNotHasKey(self::NORTE_PAGE, $this->writes);
-        $this->assertNotContains('invalidate', $this->events);
+        $this->assertCount(1, array_keys($this->events, 'invalidate', true), 'only the moved avisos folder invalidates the page caches');
     }
 
     public function testARenameKeepsWhatAnEditorChangedOnThePage(): void {
@@ -762,12 +783,12 @@ class SiteServiceTest extends TestCase {
     public function testATeamEntryAnEditorMovedIsRenamedWhereItIs(): void {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
-        $this->navigationValue['items'][] = $this->navigationValue['items'][0]['children'][0]['children'][0];
-        array_splice($this->navigationValue['items'][0]['children'][0]['children'], 0, 1);
+        $this->navigationValue['items'][] = $this->navigationValue['items'][1]['children'][0]['children'][0];
+        array_splice($this->navigationValue['items'][1]['children'][0]['children'], 0, 1);
 
         $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
 
-        $this->assertSame('Sector Oriente', $this->navigationValue['items'][1]['title']);
+        $this->assertSame('Sector Oriente', $this->navigationValue['items'][2]['title']);
     }
 
     public function testALockedPageIsStillRenamed(): void {
@@ -803,7 +824,7 @@ class SiteServiceTest extends TestCase {
     public function testEditorEntriesSurviveARemovalInTheirPlace(): void {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
-        $equipos = &$this->navigationValue['items'][0]['children'];
+        $equipos = &$this->navigationValue['items'][1]['children'];
         $equipos[] = $this->editorEntry('En Equipos');
         $equipos[2]['children'] = [
             $this->editorEntry('Antes'),
@@ -814,7 +835,7 @@ class SiteServiceTest extends TestCase {
         $service->apply($this->writeFacts($this->without(2)));
 
         $this->assertSame(
-            ['Equipos', 'Sectores', 'Sector Norte', 'Programas', 'Programa Cardiovascular', 'Unidades', 'Antes', 'Bajo el equipo', 'Después', 'En Equipos'],
+            ['Avisos', 'Equipos', 'Sectores', 'Sector Norte', 'Programas', 'Programa Cardiovascular', 'Unidades', 'Antes', 'Bajo el equipo', 'Después', 'En Equipos'],
             $this->titles()
         );
     }
@@ -822,25 +843,25 @@ class SiteServiceTest extends TestCase {
     public function testAnEditorEntryLeftWithoutTeamsStays(): void {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
-        $this->navigationValue['items'][] = $this->editorEntry('Atajos', [$this->navigationValue['items'][0]['children'][0]['children'][0]]);
+        $this->navigationValue['items'][] = $this->editorEntry('Atajos', [$this->navigationValue['items'][1]['children'][0]['children'][0]]);
 
         $service->apply($this->writeFacts($this->without(0)));
 
-        $this->assertSame($this->editorEntry('Atajos'), $this->navigationValue['items'][1] ?? null);
+        $this->assertSame($this->editorEntry('Atajos'), $this->navigationValue['items'][2] ?? null);
     }
 
     public function testATeamThatChangesKindLeavesTheEditorsEntriesUnderIt(): void {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
         // «Sectores» promoted to the top level, so the menu holds an entry under its team.
-        $sectores = array_shift($this->navigationValue['items'][0]['children']);
+        $sectores = array_shift($this->navigationValue['items'][1]['children']);
         $sectores['children'][0]['children'] = [$this->editorEntry('Bajo el equipo')];
         $this->navigationValue['items'][] = $sectores;
 
         $service->apply($this->writeFacts($this->norteBecomes(['kind' => 'programa'])));
 
         $this->assertSame(
-            ['Equipos', 'Programas', 'Programa Cardiovascular', 'Sector Norte', 'Unidades', 'Farmacia', 'Sectores', 'Bajo el equipo'],
+            ['Avisos', 'Equipos', 'Programas', 'Programa Cardiovascular', 'Sector Norte', 'Unidades', 'Farmacia', 'Sectores', 'Bajo el equipo'],
             $this->titles()
         );
     }
@@ -848,7 +869,7 @@ class SiteServiceTest extends TestCase {
     public function testATeamThatChangesKindMovesItsEntry(): void {
         $this->runs(self::FACTS, $this->norteBecomes(['kind' => 'programa']));
 
-        $programas = $this->navigationValue['items'][0]['children'][0];
+        $programas = $this->navigationValue['items'][1]['children'][0];
         $this->assertSame('Programas', $programas['title']);
         $this->assertSame(['Programa Cardiovascular', 'Sector Norte'], array_column($programas['children'], 'title'));
         $this->assertSame(1, count(array_keys($this->titles(), 'Sector Norte', true)), 'the entry is listed twice');
@@ -874,6 +895,186 @@ class SiteServiceTest extends TestCase {
         $service->apply($this->src . '/facts.json');
 
         $this->assertSame($first, [$this->events, $this->configWrites, $this->navigationSaves, $this->writes], 'the second run wrote something');
+    }
+
+    private const AVISOS = '/IntraVox/es/Avisos';
+
+    /** The page JSON at $path under the language folder, or null. */
+    private function written(string $path): ?array {
+        return json_decode($this->contents['/IntraVox/es/' . $path] ?? 'null', true);
+    }
+
+    /** An aviso a person posted in the team folder $team. */
+    private function aviso(string $team, string $name, string $content = 'Corte de agua'): string {
+        $path = self::AVISOS . "/{$team}/{$name}";
+        $this->dir($path);
+        $this->file($path . "/{$name}.json", $content);
+        return $path . "/{$name}.json";
+    }
+
+    public function testAvisosGetsAFolderForTheEstablishmentAndEachPublicTeam(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        foreach (['Avisos', 'Avisos/Establecimiento', 'Avisos/Sector Norte', 'Avisos/Programa Cardiovascular', 'Avisos/Farmacia'] as $folder) {
+            $page = $this->written($folder . '/' . basename($folder) . '.json');
+            $this->assertSame(basename($folder), $page['title'] ?? null, "{$folder} has no page");
+            $this->assertSame([true, false], [$page['settings']['allowReactions'], $page['settings']['allowComments']], "{$folder} does not take reactions and no comments");
+            $news = $page['layout']['rows'][0]['widgets'][0];
+            $this->assertSame([$folder, 'desc', 'modified'], [$news['sourcePath'], $news['sortOrder'], $news['sortBy']], "{$folder} does not list its avisos, newest first");
+        }
+        $this->assertNull($this->written('Avisos/Dirección/Dirección.json'), 'a private unidad got an avisos folder');
+        $this->assertSame('page-avisos', $this->navigationValue['items'][0]['uniqueId'] ?? null, 'the menu does not open Avisos');
+    }
+
+    public function testTheAvisoTemplateHasADateATextAndAnImage(): void {
+        $this->service()->apply($this->writeFacts(self::FACTS));
+
+        $template = $this->written('_templates/aviso/aviso.json');
+        $this->assertSame('Aviso', $template['title'] ?? null);
+        $this->assertSame(['text', 'text', 'image'], array_column($template['layout']['rows'][0]['widgets'], 'type'));
+        $this->assertStringStartsWith('Fecha:', $template['layout']['rows'][0]['widgets'][0]['content']);
+        $this->assertSame([true, false], [$template['settings']['allowReactions'], $template['settings']['allowComments']]);
+    }
+
+    public function testATeamNameWithASlashIsOneFolder(): void {
+        $this->service()->apply($this->writeFacts($this->norteBecomes(['name' => 'SOME/OIRS'])));
+
+        $this->assertSame('Avisos/SOME-OIRS', $this->written('Avisos/SOME-OIRS/SOME-OIRS.json')['layout']['rows'][0]['widgets'][0]['sourcePath'] ?? null);
+        $this->assertSame('Avisos/SOME-OIRS', $this->written('page-equipo-12/page-equipo-12.json')['layout']['rows'][0]['widgets'][1]['sourcePath'], 'the Team page reads another folder');
+    }
+
+    public function testEditedAvisoPagesAreKeptAndARemovedMenuEntryStaysRemoved(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->contents[self::AVISOS . '/Avisos.json'] = '{"edited":true}';
+        $this->contents['/IntraVox/es/_templates/aviso/aviso.json'] = '{"edited":true}';
+        array_shift($this->navigationValue['items']);
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame('{"edited":true}', $this->contents[self::AVISOS . '/Avisos.json']);
+        $this->assertSame('{"edited":true}', $this->contents['/IntraVox/es/_templates/aviso/aviso.json']);
+        $this->assertNotContains('Avisos', $this->titles(), 'the entry the editor removed came back');
+    }
+
+    public function testARenamedTeamsAvisosMoveWithItsFolder(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->aviso('Sector Norte', 'corte');
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame('Corte de agua', $this->contents[self::AVISOS . '/Sector Oriente/corte/corte.json'] ?? null, 'the aviso did not move');
+        $this->assertSame('Sector Oriente', $this->written('Avisos/Sector Oriente/Sector Oriente.json')['title'] ?? null);
+        $this->assertSame('Avisos/Sector Oriente', $this->written('Avisos/Sector Oriente/Sector Oriente.json')['layout']['rows'][0]['widgets'][0]['sourcePath']);
+        $this->assertArrayNotHasKey(self::AVISOS . '/Sector Norte', $this->nodes, 'the old folder is left');
+    }
+
+    public function testARenameIntoAFolderThatExistsLosesAndOverwritesNoAviso(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->dir(self::AVISOS . '/Sector Oriente');
+        $this->file(self::AVISOS . '/Sector Oriente/Sector Oriente.json', '{"edited":true}');
+        $this->aviso('Sector Oriente', 'corte', 'el que ya estaba');
+        $this->aviso('Sector Norte', 'corte');
+        foreach (['Sector Norte', 'Sector Oriente'] as $team) {
+            $this->file(self::AVISOS . "/{$team}/nota.txt", "nota de {$team}");
+            $this->dir(self::AVISOS . "/{$team}/images");
+        }
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame('nota de Sector Oriente', $this->contents[self::AVISOS . '/Sector Oriente/nota.txt']);
+        $this->assertSame('nota de Sector Norte', $this->contents[self::AVISOS . '/Sector Oriente/nota.txt-2'] ?? null);
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Norte/images', $this->nodes, 'the old folder page lost its images');
+        $this->assertSame('el que ya estaba', $this->contents[self::AVISOS . '/Sector Oriente/corte/corte.json']);
+        $this->assertSame('Corte de agua', $this->contents[self::AVISOS . '/Sector Oriente/corte-2/corte-2.json'] ?? null, 'the moved aviso is not listed beside it');
+        $this->assertSame('{"edited":true}', $this->contents[self::AVISOS . '/Sector Oriente/Sector Oriente.json']);
+        $this->assertSame('Sector Norte', $this->written('Avisos/Sector Norte/Sector Norte.json')['title'] ?? null, 'the old folder page is gone');
+    }
+
+    public function testTeamsThatSwapNamesSwapTheirAvisos(): void {
+        $facts = $this->norteBecomes([]);
+        $facts['teams'][1]['name'] = 'Sector Sur';
+        $swapped = $this->norteBecomes(['name' => 'Sector Sur']);
+        $swapped['teams'][1]['name'] = 'Sector Norte';
+        $service = $this->service();
+        $service->apply($this->writeFacts($facts));
+        $this->aviso('Sector Norte', 'del-norte');
+        $this->aviso('Sector Sur', 'del-sur');
+
+        $service->apply($this->writeFacts($swapped));
+
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Sur/del-norte/del-norte.json', $this->nodes);
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Norte/del-sur/del-sur.json', $this->nodes);
+        $this->assertArrayNotHasKey(self::AVISOS . '/Sector Norte/del-norte/del-norte.json', $this->nodes);
+    }
+
+    public function testALeftoverFolderPageNeverMovesOntoTheFolderOfAnotherRenamedTeam(): void {
+        $facts = $this->norteBecomes(self::ORIENTE);
+        $facts['teams'][1]['name'] = 'Sector Norte';
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->dir(self::AVISOS . '/Sector Oriente');
+        $this->aviso('Sector Norte', 'del-norte');
+        $this->aviso('Programa Cardiovascular', 'del-programa');
+        // The programme takes «Sector Norte» first, then the sector merges into «Sector Oriente».
+        $facts['teams'] = [$facts['teams'][1], $facts['teams'][0]];
+
+        $service->apply($this->writeFacts($facts));
+
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Oriente/del-norte/del-norte.json', $this->nodes);
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Norte/del-programa/del-programa.json', $this->nodes);
+    }
+
+    public function testARenamedTeamWhoseFolderOrPageStaffRemovedStillGetsItsAvisos(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        unset($this->nodes[self::AVISOS . '/Sector Norte/Sector Norte.json'], $this->nodes[self::AVISOS . '/Programa Cardiovascular']);
+        $this->aviso('Sector Norte', 'corte');
+        $facts = $this->norteBecomes(self::ORIENTE);
+        $facts['teams'][1]['name'] = 'Programa Respiratorio';
+
+        $service->apply($this->writeFacts($facts));
+
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Oriente/corte/corte.json', $this->nodes);
+        $this->assertSame('Sector Oriente', $this->written('Avisos/Sector Oriente/Sector Oriente.json')['title'] ?? null);
+        $this->assertSame('Programa Respiratorio', $this->written('Avisos/Programa Respiratorio/Programa Respiratorio.json')['title'] ?? null);
+    }
+
+    public function testFilesUnderTheCommandsFolderNamesAreLeftAlone(): void {
+        $service = $this->service();
+        $this->file(self::AVISOS, 'un archivo');
+        $this->file('/IntraVox/es/_templates', 'otro');
+
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame(['un archivo', 'otro'], [$this->contents[self::AVISOS], $this->contents['/IntraVox/es/_templates']]);
+    }
+
+    public function testAnUpgradeAddsAvisosBeforeEquiposOnce(): void {
+        $equipos = ['id' => 'site-equipos', 'title' => 'Equipos', 'uniqueId' => null, 'url' => null, 'target' => null, 'children' => []];
+        $this->navigationValue = ['items' => [$equipos]];
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        unset($this->nodes[self::AVISOS . '/Avisos.json']);
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame(['Avisos', 'Equipos'], array_column($this->navigationValue['items'], 'title'));
+    }
+
+    public function testARemovedTeamsAvisosFolderStaysAndANewTeamGetsOne(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->aviso('Sector Norte', 'corte');
+        $facts = $this->without(0);
+        $facts['teams'][] = ['id' => '77', 'kind' => 'unidad', 'name' => 'OIRS', 'jefatura' => 'Jefe/a de OIRS'];
+
+        $service->apply($this->writeFacts($facts));
+
+        $this->assertArrayHasKey(self::AVISOS . '/Sector Norte/corte/corte.json', $this->nodes);
+        $this->assertSame('OIRS', $this->written('Avisos/OIRS/OIRS.json')['title'] ?? null);
     }
 
     /**

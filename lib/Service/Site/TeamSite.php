@@ -12,8 +12,8 @@ use OCP\IConfig;
 
 /**
  * The site command's teams (spec IntraVox#34, «The site command»): each declared
- * team, but the private unidades, gets a Team page (TeamPage) and an entry under
- * «Equipos» (TeamMenu). «team_pages» holds the name and jefatura the command
+ * team, but the private unidades, gets a Team page (TeamPage), an entry under
+ * «Equipos» (TeamMenu) and an avisos folder (AvisoPages). «team_pages» holds the name and jefatura the command
  * last wrote for each stable id, so a page can follow a change of them.
  */
 final class TeamSite {
@@ -24,18 +24,18 @@ final class TeamSite {
     public function __construct(
         private TeamPage $pages,
         private TeamMenu $menu,
+        private AvisoPages $avisos,
         private IConfig $config,
     ) {
     }
 
-    /**
-     * @param Folder $root the language folder
-     * @param array $teams the facts' validated teams
-     */
+    /** Writes each public team's avisos folder, Team page and menu entry into $root,
+     *  the language folder, from the facts' validated $teams. */
     public function apply(Folder $root, array $teams): void {
         $teams = array_filter($teams, fn (array $team): bool => !($team['kind'] === 'unidad' && in_array($team['name'], self::PRIVATE_UNIDADES, true)));
         $stored = $this->config->getAppValue(Application::APP_ID, 'team_pages', '[]');
         $written = json_decode($stored, true);
+        $this->avisos->apply($root, $teams, $written);
         foreach ($teams as $team) {
             $this->pages->write($root, $team, $written[$team['id']] ?? null);
             $written[$team['id']] = ['name' => $team['name'], 'jefatura' => $team['jefatura']];

@@ -65,7 +65,8 @@ new one is waiting. Local to this fork.
 **Aviso** — a page under «Avisos/Establecimiento» (the establishment's) or «Avisos/<equipo>» (a
 team's), shown by the news widget with the team that posted it. Avisos take reactions and no
 comments. An establishment aviso notifies the storage root's readers; a team aviso notifies
-nobody. Local to this fork.
+nobody. The site command writes these folders, the «Avisos» page that lists them and the «Aviso»
+template. Local to this fork.
 
 **Team page** — the page the site command writes for a team declared in «Equipos» (sector,
 programa or unidad): its recent files, its avisos and its jefatura. A new team adds the page and

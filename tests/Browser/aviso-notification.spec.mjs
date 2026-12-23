@@ -12,6 +12,7 @@ import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, sessionHeaders } from './support/accounts.mjs'
 import { notificationsOf } from './support/dav.mjs'
 import { importSeed } from './support/instance.mjs'
+import { createAviso, PAGES_API } from './support/avisos.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -21,7 +22,6 @@ test.beforeAll(() => {
 /** The parent paths an aviso is created under: the language folder, then its place in «Avisos». */
 const ESTABLECIMIENTO = 'es/Avisos/Establecimiento'
 const SECTOR_NORTE = 'es/Avisos/Sector Norte'
-const PAGES_API = '/index.php/apps/intravox/api/pages'
 
 /** A title unique to this run, so a notification found is this test's. */
 const runTitle = (label) => `${label} ${Date.now()}`
@@ -39,18 +39,9 @@ test.afterEach(async ({ browser }) => {
 	await adminPage.close()
 })
 
-/** A page id unique to this run, so a later create never meets an earlier test's page file (or its lock). */
-let pageCount = 0
-const runPageId = () => `aviso-${Date.now()}-${pageCount++}`
-
-/** Creates a page titled $title under $parentPath as the jefatura; answers the created page. */
-async function createAviso(page, headers, title, parentPath) {
-	const response = await page.request.post(PAGES_API, {
-		headers,
-		data: { id: runPageId(), title, parentPath, layout: { rows: [] } },
-	})
-	expect(response.status(), await response.text()).toBe(201)
-	const aviso = await response.json()
+/** createAviso(), its page recorded for the afterEach. */
+async function postAviso(page, headers, title, parentPath) {
+	const aviso = await createAviso(page, headers, title, parentPath)
 	created.push(aviso.id)
 	return aviso
 }
@@ -61,7 +52,7 @@ test('an establishment aviso notifies the staff, linking to it, and not the serv
 	const headers = await sessionHeaders(page, accounts.jefatura)
 	const title = runTitle('Corte de agua')
 
-	const aviso = await createAviso(page, headers, title, ESTABLECIMIENTO)
+	const aviso = await postAviso(page, headers, title, ESTABLECIMIENTO)
 
 	const [notification, ...rest] = titled(await notificationsOf(request, accounts.staff), title)
 	expect(rest).toEqual([])
@@ -76,7 +67,7 @@ test('a team aviso notifies nobody', async ({ page, request }) => {
 	const headers = await sessionHeaders(page, accounts.jefatura)
 	const title = runTitle('Mantención de la bodega')
 
-	await createAviso(page, headers, title, SECTOR_NORTE)
+	await postAviso(page, headers, title, SECTOR_NORTE)
 
 	expect(titled(await notificationsOf(request, accounts.staff), title)).toEqual([])
 })
@@ -84,7 +75,7 @@ test('a team aviso notifies nobody', async ({ page, request }) => {
 test('editing an establishment aviso notifies nobody', async ({ page, request }) => {
 	const headers = await sessionHeaders(page, accounts.jefatura)
 	const title = runTitle('Vacunación rezagados')
-	const aviso = await createAviso(page, headers, title, ESTABLECIMIENTO)
+	const aviso = await postAviso(page, headers, title, ESTABLECIMIENTO)
 	const before = titled(await notificationsOf(request, accounts.staff), title)
 	expect(before).toHaveLength(1)
 

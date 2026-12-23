@@ -58,7 +58,7 @@ final class TeamPage {
     private function follow(string $language, Folder $folder, File $file, array $was, array $team): void {
         $moves = [
             'folderPath' => [$was['name'], $team['name']],
-            'sourcePath' => ['Avisos/' . $was['name'], 'Avisos/' . $team['name']],
+            'sourcePath' => ['Avisos/' . AvisoPages::folderName($was['name']), 'Avisos/' . AvisoPages::folderName($team['name'])],
             'value' => [$was['jefatura'], $team['jefatura']],
         ];
         // Read on each try: an editor can save while a lock makes the write wait.
@@ -72,7 +72,7 @@ final class TeamPage {
             if (($page->title ?? null) === $was['name']) {
                 $page->title = $team['name'];
             }
-            $this->move($page, $moves);
+            self::move($page, $moves);
             if (json_encode($page) !== $before) {
                 $file->putContent(json_encode($page, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
                 // indexPage() would also add a row, so only a page that has one is indexed.
@@ -90,10 +90,10 @@ final class TeamPage {
      * @param array<string,array{string,string}> $moves [old, new] by key
      * @param-out object|array<mixed> $node
      */
-    private function move(object|array &$node, array $moves): void {
+    public static function move(object|array &$node, array $moves): void {
         foreach ($node as $key => &$value) {
             if (is_object($value) || is_array($value)) {
-                $this->move($value, $moves);
+                self::move($value, $moves);
             } elseif (isset($moves[$key]) && $value === $moves[$key][0] && ($key !== 'value' || ($node->fieldName ?? null) === 'role')) {
                 $value = $moves[$key][1];
             }
@@ -109,7 +109,7 @@ final class TeamPage {
                 'columns' => 1,
                 'widgets' => [
                     ['type' => 'file-story', 'column' => 1, 'order' => 1, 'config' => ['folderPath' => $team['name'], 'mode' => 'list']],
-                    ['type' => 'news', 'column' => 1, 'order' => 2, 'title' => 'Avisos del equipo', 'sourcePath' => 'Avisos/' . $team['name']],
+                    ['type' => 'news', 'column' => 1, 'order' => 2, 'title' => 'Avisos del equipo', 'sourcePath' => 'Avisos/' . AvisoPages::folderName($team['name'])],
                     ['type' => 'people', 'column' => 1, 'order' => 3, 'title' => 'Jefatura', 'selectionMode' => 'filter', 'filters' => [
                         ['fieldName' => 'role', 'operator' => 'equals', 'value' => $team['jefatura']],
                     ]],

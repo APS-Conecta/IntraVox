@@ -1,0 +1,13 @@
+{
+  "establishment": {
+    "name": "SUR Chanavayita",
+    "comuna": "Iquique",
+    "servicio": "Servicio de Salud Tarapacá"
+  },
+  "teams": [
+    {"id": "960", "kind": "sector", "name": "Sector Litoral", "jefatura": "Jefe/a de Sector Litoral"},
+    {"id": "961", "kind": "unidad", "name": "Vacunatorio Móvil", "jefatura": "Jefe/a del Vacunatorio Móvil"},
+    {"id": "963", "kind": "unidad", "name": "Dirección", "jefatura": "Director/a"}
+  ],
+  "apps": ["files"]
+}
