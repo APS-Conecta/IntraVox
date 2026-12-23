@@ -14,13 +14,11 @@ use OCP\IConfig;
  * The site command's engine (spec IntraVox#34, «The site command»): what
  * gestion-aio's welcome step used to write by hand into the storage root,
  * written by the app that owns the pages. It reads the whole facts shape,
- * writes «Inicio» into its own page folder and hands the teams to TeamSite;
- * ticket #42 reads «inicio_fingerprint» to tell an untouched «Inicio» from
- * an edited one. A run with the same facts writes nothing:
- * the page's content is compared and the fingerprint is only stored when
- * it changes. The command runs under an occ user whose language is the
- * content language (es, suite ADR-0014), so the page lands in the same
- * language folder.
+ * writes «Inicio» into its own page folder, hands the homepage to InicioHome
+ * and the teams to TeamSite; ticket #42 reads «inicio_fingerprint» to tell an
+ * untouched «Inicio» from an edited one. A run with the same facts writes
+ * nothing. The command runs under an occ user whose language is the content
+ * language (es, suite ADR-0014), so the page lands in that language folder.
  */
 final class SiteService {
 
@@ -30,6 +28,7 @@ final class SiteService {
         private FolderContext $folders,
         private IConfig $config,
         private TeamSite $teams,
+        private InicioHome $home,
     ) {
     }
 
@@ -48,6 +47,7 @@ final class SiteService {
             $existing->putContent($json);
         }
         $this->record('inicio_fingerprint', $json);
+        $this->home->apply($root, self::INICIO_ID);
         $this->teams->apply($root, $facts['teams']);
     }
 
