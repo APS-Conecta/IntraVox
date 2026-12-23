@@ -11,6 +11,7 @@
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ, SEAM } from './support/instance.mjs'
+import { openGroup, teamLink } from './support/menu.mjs'
 
 const FACTS = `${SEAM}/support/seeds/site-teams/facts.json`
 
@@ -28,19 +29,6 @@ test.beforeAll(() => {
 	importSeed('site-inicio')
 	occ(['intravox:site', FACTS])
 })
-
-/** The link of a team in the open menu. */
-const teamLink = (page, name) => page.locator('.dropdown-menu').getByRole('link', { name, exact: true })
-
-/** Opens the «Equipos» menu and unfolds its group $kind, which the menu folds until asked. */
-async function openGroup(page, kind) {
-	await page.locator('a.dropdown-trigger', { hasText: 'Equipos' }).hover()
-	const header = page.locator('.dropdown-section-header', { hasText: kind })
-	await expect(header).toBeVisible()
-	if ((await header.locator('xpath=ancestor::div[contains(@class,"dropdown-section")][1]').locator('.dropdown-section-item').count()) === 0) {
-		await header.click()
-	}
-}
 
 test('the menu lists each team under its kind and each entry opens its page', async ({ page }) => {
 	await login(page, accounts.staff, '/apps/intravox/#page-inicio')

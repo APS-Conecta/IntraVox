@@ -16,6 +16,8 @@ use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Site\InicioHome;
 use OCA\IntraVox\Service\Site\InicioPage;
 use OCA\IntraVox\Service\Site\SiteService;
+use OCA\IntraVox\Service\Site\TeamMenu;
+use OCA\IntraVox\Service\Site\TeamPage;
 use OCA\IntraVox\Service\Site\TeamSite;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsCacheFixtures;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsFolderFixtures;
@@ -103,6 +105,10 @@ class SiteServiceTest extends TestCase {
     private array $navigationValue = ['items' => []];
     /** @var int saveNavigation() calls */
     private int $navigationSaves = 0;
+    /** @var array<string,array<string,array>> the page index rows, by language and uniqueId */
+    private array $indexRows = [];
+    /** @var array<int,array{string,string,string,string,?int,?int}> indexPage() calls, as [uniqueId, title, language, path, file id, folder id] */
+    private array $indexed = [];
 
     protected function setUp(): void {
         $this->src = sys_get_temp_dir() . '/site-' . bin2hex(random_bytes(4));
@@ -115,6 +121,8 @@ class SiteServiceTest extends TestCase {
         $this->configValues = [];
         $this->navigationValue = ['items' => []];
         $this->navigationSaves = 0;
+        $this->indexRows = [];
+        $this->indexed = [];
         $this->events = [];
         $this->pointerWrites = [];
         $this->pointer = null;
@@ -159,6 +167,7 @@ class SiteServiceTest extends TestCase {
         $file->method('getName')->willReturn(basename($path));
         $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
         $file->method('getPath')->willReturn($path);
+        $file->method('getId')->willReturn(crc32($path));
         $file->method('getContent')->willReturnCallback(fn (): string => $this->contents[$path] ?? '');
         $file->method('putContent')->willReturnCallback(function (string $new) use ($path): void {
             if ($this->lockedWrites-- > 0) {
@@ -188,6 +197,7 @@ class SiteServiceTest extends TestCase {
         $folder->method('getName')->willReturn(basename($path));
         $folder->method('getType')->willReturn(FileInfo::TYPE_FOLDER);
         $folder->method('getPath')->willReturn($path);
+        $folder->method('getId')->willReturn(crc32($path));
         $folder->method('isCreatable')->willReturn(true);
         $folder->method('nodeExists')->willReturnCallback(fn ($n): bool => isset($this->nodes[$path . '/' . $n]));
         $folder->method('get')->willReturnCallback(function ($n) use ($path) {
@@ -278,7 +288,17 @@ class SiteServiceTest extends TestCase {
             $this->mediaCopies[] = [$source->getPath(), $target->getPath()];
         });
 
-        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite($navigation), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+        return new SiteService($folders, new InicioPage($config, $groups, $this->notifications(), $media), new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache), $this->pageIndex()), new TeamMenu($navigation), $config), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)));
+    }
+
+    /** A page index that holds $indexRows and records each indexPage() call. */
+    private function pageIndex(): PageIndexService {
+        $index = $this->createMock(PageIndexService::class);
+        $index->method('getPage')->willReturnCallback(fn (string $uniqueId, string $language): ?array => $this->indexRows[$language][$uniqueId] ?? null);
+        $index->method('indexPage')->willReturnCallback(function (array $page, string $language, string $path, ?int $fileId = null, ?int $folderId = null): void {
+            $this->indexed[] = [$page['uniqueId'], $page['title'], $language, $path, $fileId, $folderId];
+        });
+        return $index;
     }
 
     /** A notification manager that keeps each notification sent as the values set on it. */
@@ -430,7 +450,7 @@ class SiteServiceTest extends TestCase {
         $this->assertSame($this->expectedInicio(), $this->contents['/IntraVox/es/inicio/inicio.json'] ?? '', 'the page is not the spec\'s Inicio');
         $this->assertSame(
             [['inicio_fingerprint', hash('sha256', $this->expectedInicio())]],
-            $this->configWrites,
+            $this->inicioWrites(),
             'the written page\'s fingerprint is not recorded'
         );
     }
@@ -589,9 +609,271 @@ class SiteServiceTest extends TestCase {
         $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents['/IntraVox/es/inicio/inicio.json'] ?? '', 'the page kept the old establishment');
         $this->assertSame(
             [['inicio_fingerprint', hash('sha256', $this->expectedInicio())], ['inicio_fingerprint', hash('sha256', $this->contents['/IntraVox/es/inicio/inicio.json'])]],
-            $this->configWrites,
+            $this->inicioWrites(),
             'the rewritten page\'s fingerprint was not recorded'
         );
+    }
+
+    /** The facts with the Sector Norte team (stable id 12) changed by $changes. */
+    private function norteBecomes(array $changes): array {
+        $facts = self::FACTS;
+        $facts['teams'][0] = $changes + $facts['teams'][0];
+        return $facts;
+    }
+
+    private const ORIENTE = ['name' => 'Sector Oriente', 'jefatura' => 'Jefe/a de Sector Oriente'];
+
+    /** The facts without the team at $index. */
+    private function without(int $index): array {
+        $facts = self::FACTS;
+        array_splice($facts['teams'], $index, 1);
+        return $facts;
+    }
+
+    /** Runs the command with each of $facts in turn. */
+    private function runs(array ...$facts): void {
+        $service = $this->service();
+        foreach ($facts as $run) {
+            $service->apply($this->writeFacts($run));
+        }
+    }
+
+    /** The setAppValue() calls that record «Inicio». */
+    private function inicioWrites(): array {
+        return array_values(array_filter($this->configWrites, fn (array $write): bool => str_starts_with($write[0], 'inicio_')));
+    }
+
+    /** The titles of every navigation entry, depth first. */
+    private function titles(?array $entries = null): array {
+        $titles = [];
+        foreach ($entries ?? $this->navigationValue['items'] as $entry) {
+            array_push($titles, $entry['title'], ...$this->titles($entry['children'] ?? []));
+        }
+        return $titles;
+    }
+
+    /** An entry as an editor adds it to the menu. */
+    private function editorEntry(string $title, array $children = []): array {
+        return ['id' => 'nav_' . $title, 'title' => $title, 'uniqueId' => null, 'url' => 'https://example.org/', 'target' => null, 'children' => $children];
+    }
+
+    public function testARenamedTeamRenamesItsPageAndEntry(): void {
+        $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
+
+        $page = json_decode($this->contents[self::NORTE_PAGE], true);
+        [$files, $avisos, $jefatura] = $page['layout']['rows'][0]['widgets'];
+        $this->assertSame('Sector Oriente', $page['title'], 'the page keeps the old title');
+        $this->assertSame('Sector Oriente', $files['config']['folderPath'], 'the file story keeps the old folder');
+        $this->assertSame('Avisos/Sector Oriente', $avisos['sourcePath'], 'the avisos block keeps the old folder');
+        $this->assertSame('Jefe/a de Sector Oriente', $jefatura['filters'][0]['value'], 'the jefatura block keeps the old cargo');
+        $this->assertContains('Sector Oriente', $this->titles());
+        $this->assertNotContains('Sector Norte', $this->titles(), 'the old entry is still listed');
+    }
+
+    public function testARenamedTeamIsRenamedInThePageIndex(): void {
+        $this->indexRows['es']['page-equipo-12'] = ['unique_id' => 'page-equipo-12', 'title' => 'Sector Norte'];
+
+        $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
+
+        $this->assertSame([[
+            'page-equipo-12', 'Sector Oriente', 'es', '/IntraVox/es/page-equipo-12',
+            crc32(self::NORTE_PAGE), crc32('/IntraVox/es/page-equipo-12'),
+        ]], $this->indexed);
+    }
+
+    public function testARenameAddsNoPageIndexRow(): void {
+        $this->runs(self::FACTS, $this->norteBecomes(self::ORIENTE));
+
+        $this->assertSame([], $this->indexed);
+    }
+
+    public function testAPageWithEveryValueEditedIsNotWritten(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $page = json_decode($this->contents[self::NORTE_PAGE]);
+        $page->title = 'Nuestro sector';
+        $widgets = &$page->layout->rows[0]->widgets;
+        $widgets[0]->config->folderPath = 'Actas';
+        $widgets[1]->sourcePath = 'Avisos/Actas';
+        $widgets[2]->filters[0]->value = 'Encargado/a';
+        $this->contents[self::NORTE_PAGE] = $edited = json_encode($page);
+        $this->events = [];
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame($edited, $this->contents[self::NORTE_PAGE]);
+        $this->assertArrayNotHasKey(self::NORTE_PAGE, $this->writes);
+        $this->assertNotContains('invalidate', $this->events);
+    }
+
+    public function testARenameKeepsWhatAnEditorChangedOnThePage(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $page = json_decode($this->contents[self::NORTE_PAGE]);
+        $page->title = 'Nuestro sector';
+        $page->settings = new \stdClass();
+        $widgets = &$page->layout->rows[0]->widgets;
+        $widgets[0]->config->folderPath = 'Sector Norte/Actas';
+        $widgets[] = (object)['type' => 'text', 'content' => 'Sector Norte'];
+        $widgets[2]->filters[] = (object)['fieldName' => 'organisation', 'operator' => 'equals', 'value' => 'Jefe/a de Sector Norte'];
+        $this->contents[self::NORTE_PAGE] = json_encode($page);
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $widgets[1]->sourcePath = 'Avisos/Sector Oriente';
+        $widgets[2]->filters[0]->value = 'Jefe/a de Sector Oriente';
+        $this->assertEquals($page, json_decode($this->contents[self::NORTE_PAGE]), 'the rename changed more than the values the command wrote');
+        $this->assertStringContainsString('"settings": {}', $this->contents[self::NORTE_PAGE], 'an empty object became a list');
+    }
+
+    public function testAChangedJefaturaAloneIsFollowed(): void {
+        $this->runs(self::FACTS, $this->norteBecomes(['jefatura' => 'Encargado/a de Sector Norte']));
+
+        $page = json_decode($this->contents[self::NORTE_PAGE], true);
+        $this->assertSame('Encargado/a de Sector Norte', $page['layout']['rows'][0]['widgets'][2]['filters'][0]['value']);
+        $this->assertSame('Sector Norte', $page['title']);
+    }
+
+    /**
+     * @dataProvider pagesTheRenameLeavesProvider
+     */
+    public function testAPageTheCommandCannotTellApartIsLeft(bool $written, string $content): void {
+        $service = $this->service();
+        if ($written) {
+            $service->apply($this->writeFacts(self::FACTS));
+        } else {
+            $this->dir('/IntraVox/es/page-equipo-12');
+            $this->file(self::NORTE_PAGE, '');
+        }
+        $this->contents[self::NORTE_PAGE] = $content;
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame($content, $this->contents[self::NORTE_PAGE]);
+    }
+
+    public static function pagesTheRenameLeavesProvider(): array {
+        return [
+            'no record of what the command wrote' => [false, '{"title":"Sector Norte"}'],
+            'not a page' => [true, 'not JSON'],
+        ];
+    }
+
+    public function testATeamEntryAnEditorMovedIsRenamedWhereItIs(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->navigationValue['items'][] = $this->navigationValue['items'][0]['children'][0]['children'][0];
+        array_splice($this->navigationValue['items'][0]['children'][0]['children'], 0, 1);
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame('Sector Oriente', $this->navigationValue['items'][1]['title']);
+    }
+
+    public function testALockedPageIsStillRenamed(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->lockedWrites = 1;
+
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+
+        $this->assertSame('Sector Oriente', json_decode($this->contents[self::NORTE_PAGE], true)['title']);
+        $this->assertContains('invalidate', $this->events, 'the page caches were not invalidated after the rewrite');
+    }
+
+    public function testARemovedTeamLosesItsEntryAndKeepsItsPage(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $page = $this->contents[self::NORTE_PAGE];
+
+        $service->apply($this->writeFacts($this->without(0)));
+
+        $this->assertNotContains('Sector Norte', $this->titles(), 'the removed team is still listed');
+        $this->assertNotContains('Sectores', $this->titles(), 'an empty group is left');
+        $this->assertSame($page, $this->contents[self::NORTE_PAGE] ?? null, 'the removed team\'s page changed');
+    }
+
+    public function testATeamThatComesBackRenamedRenamesItsKeptPage(): void {
+        $this->runs(self::FACTS, $this->without(0), $this->norteBecomes(self::ORIENTE));
+
+        $this->assertSame('Sector Oriente', json_decode($this->contents[self::NORTE_PAGE], true)['title']);
+        $this->assertContains('Sector Oriente', $this->titles());
+    }
+
+    public function testEditorEntriesSurviveARemovalInTheirPlace(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $equipos = &$this->navigationValue['items'][0]['children'];
+        $equipos[] = $this->editorEntry('En Equipos');
+        $equipos[2]['children'] = [
+            $this->editorEntry('Antes'),
+            ['children' => [$this->editorEntry('Bajo el equipo')]] + $equipos[2]['children'][0],
+            $this->editorEntry('Después'),
+        ];
+
+        $service->apply($this->writeFacts($this->without(2)));
+
+        $this->assertSame(
+            ['Equipos', 'Sectores', 'Sector Norte', 'Programas', 'Programa Cardiovascular', 'Unidades', 'Antes', 'Bajo el equipo', 'Después', 'En Equipos'],
+            $this->titles()
+        );
+    }
+
+    public function testAnEditorEntryLeftWithoutTeamsStays(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->navigationValue['items'][] = $this->editorEntry('Atajos', [$this->navigationValue['items'][0]['children'][0]['children'][0]]);
+
+        $service->apply($this->writeFacts($this->without(0)));
+
+        $this->assertSame($this->editorEntry('Atajos'), $this->navigationValue['items'][1] ?? null);
+    }
+
+    public function testATeamThatChangesKindLeavesTheEditorsEntriesUnderIt(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        // «Sectores» promoted to the top level, so the menu holds an entry under its team.
+        $sectores = array_shift($this->navigationValue['items'][0]['children']);
+        $sectores['children'][0]['children'] = [$this->editorEntry('Bajo el equipo')];
+        $this->navigationValue['items'][] = $sectores;
+
+        $service->apply($this->writeFacts($this->norteBecomes(['kind' => 'programa'])));
+
+        $this->assertSame(
+            ['Equipos', 'Programas', 'Programa Cardiovascular', 'Sector Norte', 'Unidades', 'Farmacia', 'Sectores', 'Bajo el equipo'],
+            $this->titles()
+        );
+    }
+
+    public function testATeamThatChangesKindMovesItsEntry(): void {
+        $this->runs(self::FACTS, $this->norteBecomes(['kind' => 'programa']));
+
+        $programas = $this->navigationValue['items'][0]['children'][0];
+        $this->assertSame('Programas', $programas['title']);
+        $this->assertSame(['Programa Cardiovascular', 'Sector Norte'], array_column($programas['children'], 'title'));
+        $this->assertSame(1, count(array_keys($this->titles(), 'Sector Norte', true)), 'the entry is listed twice');
+    }
+
+    public function testAUnidadThatTurnsPrivateLosesItsEntryAndKeepsItsPage(): void {
+        $facts = self::FACTS;
+        $facts['teams'][2]['name'] = 'Recursos Humanos';
+
+        $this->runs(self::FACTS, $facts);
+
+        $this->assertNotContains('Farmacia', $this->titles());
+        $this->assertNotContains('Recursos Humanos', $this->titles());
+        $this->assertSame('Farmacia', json_decode($this->contents['/IntraVox/es/page-equipo-41/page-equipo-41.json'], true)['title']);
+    }
+
+    public function testASecondRunAfterARenameWritesNothing(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $service->apply($this->writeFacts($this->norteBecomes(self::ORIENTE)));
+        $first = [$this->events, $this->configWrites, $this->navigationSaves, $this->writes];
+
+        $service->apply($this->src . '/facts.json');
+
+        $this->assertSame($first, [$this->events, $this->configWrites, $this->navigationSaves, $this->writes], 'the second run wrote something');
     }
 
     /**

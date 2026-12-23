@@ -17,8 +17,12 @@ IntraVox is a Nextcloud intranet page builder.
   and edits notify nobody (APS-Conecta/IntraVox#84).
 - `occ intravox:site` writes a Team page and an «Equipos» menu entry (under Sectores, Programas
   or Unidades) for each declared team except the private unidades Dirección, Subdirección and
-  Recursos Humanos; an existing Team page and every other menu entry stay as they are
-  (APS-Conecta/IntraVox#38).
+  Recursos Humanos; every other menu entry stays as it is (APS-Conecta/IntraVox#38).
+- A later run of `occ intravox:site` follows the teams: a team that keeps its id under a new
+  name renames its menu entry and, on its Team page, the title, the folders the blocks read and
+  the jefatura cargo, each only while the page still holds what the command wrote; a team
+  missing from the facts, or turned into a private unidad, loses its entry and keeps its page;
+  a team that changes kind moves to that kind's group (APS-Conecta/IntraVox#39).
 - The first run of `occ intravox:site` makes «Inicio» the homepage and removes the loose
   `home.json` at the language root, keeps its content as the first baseline and points its
   menu entries at «Inicio»; a homepage chosen afterwards is kept (APS-Conecta/IntraVox#95).

@@ -1,0 +1,11 @@
+{
+  "establishment": {
+    "name": "SUR Chanavayita",
+    "comuna": "Iquique",
+    "servicio": "Servicio de Salud Tarapacá"
+  },
+  "teams": [
+    {"id": "950", "kind": "sector", "name": "Sector Oriente", "jefatura": "Jefe/a de Sector Oriente"}
+  ],
+  "apps": ["files"]
+}
