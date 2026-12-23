@@ -3,10 +3,10 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-  <div v-if="items.length" class="app-block-widget">
+  <div v-if="items.length || emptyText || url" class="app-block-widget">
     <h3 v-if="widget.title" class="app-block-title">{{ widget.title }}</h3>
 
-    <ul class="app-block-list">
+    <ul v-if="items.length" class="app-block-list">
       <li v-for="item in items" :key="`${item.link} ${item.title}`" class="app-block-item">
         <component :is="item.link ? 'a' : 'div'" :href="item.link || undefined" class="app-block-item-link">
           <img v-if="item.iconUrl" :src="item.iconUrl" alt="" class="app-block-item-icon" loading="lazy" decoding="async">
@@ -15,11 +15,15 @@
         <span v-if="item.subtitle" class="app-block-item-subtitle">{{ item.subtitle }}</span>
       </li>
     </ul>
+    <p v-else-if="emptyText" class="app-block-empty">{{ emptyText }}</p>
+
+    <a v-if="url" :href="url" class="app-block-open">{{ openLabel }}</a>
   </div>
 </template>
 
 <script>
 import { generateUrl } from '@nextcloud/router';
+import { translate as t } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
 
 export default {
@@ -32,10 +36,19 @@ export default {
   },
   data() {
     return {
-      // The widget's items, as the server answered them; empty until its own
-      // request settles, which keeps the block off the page until then.
+      // What the server answered for the widget; empty until its own request
+      // settles, which keeps the block off the page until then.
       items: [],
+      emptyText: '',
+      title: '',
+      url: '',
     };
+  },
+  computed: {
+    openLabel() {
+      // Vue escapes the text itself, so the title goes in unescaped.
+      return t('intravox', 'Open {name}', { name: this.title }, undefined, { escape: false });
+    },
   },
   mounted() {
     // The page renders first; the app block loads its items on its own
@@ -54,11 +67,11 @@ export default {
           generateUrl(`/apps/intravox/api/app-block/${encodeURIComponent(this.widget.widgetId)}`),
           { params: { count: this.widget.count } },
         );
-        this.items = response.data.items || [];
+        const { items = [], emptyText = '', title = '', url = '' } = response.data;
+        Object.assign(this, { items, emptyText, title, url });
       } catch {
-        // A block that cannot load stays hidden: the page never shows an
-        // error frame for an app block (spec IntraVox#34, story 8).
-        this.items = [];
+        // A block that cannot load stays hidden: nothing is set, so the page
+        // never shows an error frame for an app block (spec IntraVox#34, story 8).
       }
     },
   },
@@ -124,5 +137,20 @@ a.app-block-item-link:focus-visible .app-block-item-title {
 .app-block-item-subtitle {
   padding-left: 40px;
   color: var(--color-text-maxcontrast);
+}
+
+.app-block-empty {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--color-text-maxcontrast);
+}
+
+.app-block-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-main-text);
+  text-decoration: underline;
 }
 </style>

@@ -34,8 +34,9 @@ class AppBlockController extends Controller {
 	/**
 	 * Get the items of one dashboard widget for the current user
 	 *
-	 * Answers `{items: [...]}` with the widget's items for the viewer — empty when
-	 * nothing serves this viewer — or 401 when no session asked.
+	 * Answers `{items, emptyText, title, url}` with what the widget shows the
+	 * viewer, `{items: []}` alone when nothing serves this viewer, or 401 when
+	 * no session asked.
 	 *
 	 * @param string $widgetId the dashboard widget's id (OCP\Dashboard\IWidget::getId())
 	 * @return DataResponse
@@ -52,8 +53,8 @@ class AppBlockController extends Controller {
 
 		$count = max(1, min((int) $this->request->getParam('count', 3), 20));
 
-		return new DataResponse([
-			'items' => $this->appBlockService->getItems($this->userId, $widgetId, $count),
-		]);
+		return new DataResponse(
+			$this->appBlockService->getBlock($this->userId, $widgetId, $count) ?? ['items' => []]
+		);
 	}
 }

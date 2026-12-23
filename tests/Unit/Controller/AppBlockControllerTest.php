@@ -36,7 +36,7 @@ class AppBlockControllerTest extends TestCase {
 
 	/** A request with no session behind it answers 401 and reads no widget. */
 	public function testNoSessionAnswers401(): void {
-		$this->service->expects($this->never())->method('getItems');
+		$this->service->expects($this->never())->method('getBlock');
 
 		$response = $this->controller(null)->getItems('files-favorites');
 
@@ -56,9 +56,9 @@ class AppBlockControllerTest extends TestCase {
 			static fn (string $key, $default = null) => $key === 'count' ? ($raw ?? $default) : $default
 		);
 		$this->service->expects($this->once())
-			->method('getItems')
+			->method('getBlock')
 			->with('sample-staff', 'files-favorites', $sent)
-			->willReturn([]);
+			->willReturn(null);
 		$this->controller('sample-staff')->getItems('files-favorites');
 	}
 
@@ -71,17 +71,26 @@ class AppBlockControllerTest extends TestCase {
 		];
 	}
 
-	/** The viewer's items answer as the items the block renders. */
-	public function testTheItemsAnswerAsTheyWereRead(): void {
+	/** The viewer's block answers as it was read. */
+	public function testTheBlockAnswersAsItWasRead(): void {
 		$this->request->method('getParam')->willReturnCallback(
 			static fn (string $key, $default = null) => $key === 'count' ? '3' : $default
 		);
-		$items = [['subtitle' => '', 'title' => 'acta-a.txt']];
-		$this->service->method('getItems')->willReturn($items);
+		$block = ['items' => [], 'emptyText' => 'No hay favoritos', 'title' => 'Archivos favoritos', 'url' => ''];
+		$this->service->method('getBlock')->willReturn($block);
 
 		$response = $this->controller('sample-staff')->getItems('files-favorites');
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame(['items' => $items], $response->getData());
+		$this->assertSame($block, $response->getData());
+	}
+
+	/** A widget nothing serves answers no empty text and no URL: the block hides. */
+	public function testAWidgetNothingServesAnswersNoItemsAlone(): void {
+		$this->service->method('getBlock')->willReturn(null);
+
+		$response = $this->controller('sample-staff')->getItems('no-such-widget');
+
+		$this->assertSame(['items' => []], $response->getData());
 	}
 }
