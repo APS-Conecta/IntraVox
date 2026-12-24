@@ -6,6 +6,17 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.4.3] - 2026-12-24 — A person reads the intranet in the language the server gives them
+
+### Fixed
+
+- A person reads the intranet in the language Nextcloud gives them: the forced one, else their
+  own, else their browser's, else the server's default. Before, the menu, footer and breadcrumb
+  showed a person with no language of their own English and an empty menu on a Spanish server.
+  (#152)
+- The site command writes its pages, menu and homepage in Spanish, whatever language the `admin`
+  account has, and creates the Spanish folder when it is missing. (#152)
+
 ## [3.4.2] - 2026-12-24 — A Team page lists its team's own files
 
 ### Fixed
