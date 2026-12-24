@@ -86,9 +86,9 @@ IntraVox is a Nextcloud intranet page builder.
   folder are unchanged (APS-Conecta/IntraVox#74).
 - A link with a stored target opens in it (APS-Conecta/IntraVox#53).
 - CI, tests and docs: the browser suite runs in parallel jobs, `ci.yml` has a read-only token and
-  time limits, the browser tests are steadier, and ADR-0001, the glossary and the testing docs
-  record the local features (APS-Conecta/IntraVox#29, #31, #35, #67, #81, #86, #121, #123):
-  nothing changes in the app or its installs.
+  time limits, the browser tests are steadier, ADR-0001 and the glossary record the local
+  features, and the testing docs say when `ci.yml` runs (APS-Conecta/IntraVox#29, #31, #35, #67,
+  #81, #86, #121, #123): nothing changes in the app or its installs.
 
 ### Fixed
 
