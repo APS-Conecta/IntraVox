@@ -25,6 +25,7 @@ use Psr\Log\LoggerInterface;
  * after the tree is readable.
  */
 class PageMaintenanceServiceTest extends TestCase {
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsLockedFiles;
 
     private array $written = [];
 
@@ -182,13 +183,15 @@ class PageMaintenanceServiceTest extends TestCase {
         $en = $this->folder('/IntraVox/en', [
             'a.json' => $changing,
             'b.json' => $clean,
+            'untitled.json' => $this->file('/IntraVox/en/untitled.json', ['items' => []]),
         ]);
         $root = $this->folder('/IntraVox', ['en' => $en]);
 
         $stats = $this->service()->repairEntities($root, dryRun: false);
 
-        $this->assertSame(2, $stats['scanned']);
+        $this->assertSame(3, $stats['scanned']);
         $this->assertSame(1, $stats['changed']);
+        $this->assertArrayNotHasKey('/IntraVox/en/untitled.json', $this->written, 'a JSON with no title is not a page');
         $this->assertArrayHasKey('/IntraVox/en/a.json', $this->written, 'the changed file is written');
         $this->assertArrayNotHasKey('/IntraVox/en/b.json', $this->written, 'an unchanged file is left alone');
     }
@@ -208,6 +211,22 @@ class PageMaintenanceServiceTest extends TestCase {
         $this->assertStringStartsWith('page-', $minted['uniqueId'], 'the mint matches the live paths\' idiom');
         $this->assertSame('Legacy page', $minted['title']);
         $this->assertArrayNotHasKey('/IntraVox/en/modern.json', $this->written, 'a page that already carries a uniqueId is left alone');
+    }
+
+    /** The retries of one page share one new uniqueId; two pages never do. */
+    public function testRepairMintsADifferentUniqueIdForEachPage(): void {
+        $en = $this->folder('/IntraVox/en', [
+            'first.json' => $this->file('/IntraVox/en/first.json', ['title' => 'First']),
+            'second.json' => $this->file('/IntraVox/en/second.json', ['title' => 'Second']),
+        ]);
+
+        $this->service()->repairEntities($this->folder('/IntraVox', ['en' => $en]));
+
+        $this->assertSame(['/IntraVox/en/first.json', '/IntraVox/en/second.json'], array_keys($this->written));
+        [$first, $second] = array_map(fn(string $json) => json_decode($json, true)['uniqueId'], array_values($this->written));
+        $this->assertStringStartsWith('page-', $first);
+        $this->assertStringStartsWith('page-', $second);
+        $this->assertNotSame($first, $second);
     }
 
     public function testRepairDryRunMintsNothing(): void {
@@ -354,5 +373,24 @@ class PageMaintenanceServiceTest extends TestCase {
 
         $this->assertSame(2, $stats['scanned']);
         $this->assertSame(1, $stats['indexed']);
+    }
+
+    /** The repair is computed again from what each try reads: a save made while the page was locked is kept. */
+    public function testRepairOfALockedPageKeepsTheSaveMadeMeanwhile(): void {
+        [$page, $disk] = $this->lockedFile(
+            '/IntraVox/en/about.json',
+            ['title' => 'A &amp; B'],
+            2,
+            fn (\stdClass $disk) => $disk->page = ['title' => 'C &amp; D', 'saved' => true],
+        );
+        $root = $this->folder('/IntraVox', ['en' => $this->folder('/IntraVox/en', ['about.json' => $page])]);
+
+        $stats = $this->service()->repairEntities($root);
+
+        $this->assertSame('C & D', $disk->page['title']);
+        $this->assertTrue($disk->page['saved']);
+        $this->assertSame(1, $stats['changed'], 'the page counts once');
+        $this->assertSame(['/IntraVox/en/about.json'], $stats['files']);
+        $this->assertCount(1, array_unique(array_column($disk->tried, 'uniqueId')), 'one new uniqueId, not one per try');
     }
 }

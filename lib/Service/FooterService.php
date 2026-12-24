@@ -178,7 +178,7 @@ class FooterService {
                 if (!$footerFile instanceof File) {
                     throw new NotFoundException('footer.json is not a file');
                 }
-                $footerFile->putContent(json_encode($data, JSON_PRETTY_PRINT));
+                Write\PageFiles::retry(fn () => $footerFile->putContent(json_encode($data, JSON_PRETTY_PRINT)));
             } catch (NotFoundException $e) {
                 // Create new footer file
                 $languageFolder->newFile('footer.json', json_encode($data, JSON_PRETTY_PRINT));
