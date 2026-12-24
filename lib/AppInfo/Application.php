@@ -172,6 +172,8 @@ class Application extends App implements IBootstrap {
                 // the session only when that captured value is empty.
                 $c->get(\OCP\IUserSession::class),
                 $c->get(\OCP\IL10N::class),
+                $c->get(\OCP\L10N\IFactory::class),
+                $c->get(\OCP\IUserManager::class),
             );
         });
 

@@ -16,9 +16,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * The site command gestion-aio calls on install and every upgrade (spec
- * IntraVox#34, «The site command»). Runs as the Nextcloud admin, whose
- * language must be the content language (es, suite ADR-0014) so the pages
- * land in the Spanish folder. A missing or malformed field exits non-zero
+ * IntraVox#34, «The site command»). Runs as the Nextcloud admin; the pages
+ * are written in Spanish (suite ADR-0014) whatever language that account has. A missing or malformed field exits non-zero
  * naming it, having written nothing.
  *
  * The facts are one JSON object: «establishment» (name, comuna, servicio), «teams» (each id,

@@ -163,7 +163,7 @@
     "lib/Service/SetupService.php": 1024,
     "lib/Service/Site/AvisoPages.php": 238,
     "lib/Service/Site/FixedPages.php": 118,
-    "lib/Service/Site/InicioHome.php": 74,
+    "lib/Service/Site/InicioHome.php": 72,
     "lib/Service/Site/InicioLayout.php": 110,
     "lib/Service/Site/InicioPage.php": 223,
     "lib/Service/Site/SitePages.php": 57,

@@ -168,9 +168,9 @@ final class HomepageResolverService {
      *
      * @throws \InvalidArgumentException when the page is missing or not root-level
      */
-    public function setHomepage(string $uniqueId): void {
-        $lang = $this->folders->userLanguage();
-        $languageFolder = $this->folders->languageFolder();
+    public function setHomepage(string $uniqueId, ?string $language = null): void {
+        $lang = $language ?? $this->folders->userLanguage();
+        $languageFolder = $language === null ? $this->folders->languageFolder() : $this->folders->writeLanguageFolder($language);
 
         // Resolve the target and require it to be a real page.
         $target = $this->locator->findPageByUniqueId($languageFolder, $uniqueId);
