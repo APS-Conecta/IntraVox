@@ -10,7 +10,7 @@
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { BASE, importSeed, occ } from './support/instance.mjs'
-import { expectWcag21Aa } from './support/axe.mjs'
+import { AXE_VIEWPORT, expectWcag21Aa } from './support/axe.mjs'
 import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
 
 test.beforeAll(() => {
@@ -23,7 +23,6 @@ test.beforeAll(() => {
 
 const PAGE = '/index.php/apps/intravox/p/page-app-block-editor'
 const BLOCK_TITLE = 'Mis favoritos del equipo'
-const TALL = { width: 1280, height: 2000 }
 
 /** Tabs until $locator holds the focus: the element is reachable with the keyboard alone. */
 async function tabTo(page, locator) {
@@ -93,9 +92,8 @@ test('an editor adds an app block with the keyboard and the viewer sees its item
 	await press(page, dialog.getByRole('button', { name: 'Guardar', exact: true }))
 	await expect(dialog).toHaveCount(0)
 	// The whole page in edit mode, with the publication toggle in both states: its name is the
-	// visible status, and what a click does stays as its description. axe judges the contrast
-	// only of what the viewport shows, so the viewport holds the page down to «Insertar fila».
-	await page.setViewportSize(TALL)
+	// visible status, and what a click does stays as its description.
+	await page.setViewportSize(AXE_VIEWPORT)
 	const published = page.getByRole('button', { name: 'Publicado', exact: true })
 	await expect(published).toHaveAttribute('title', 'Publicada — haz clic para despublicar')
 	await expectWcag21Aa(page)

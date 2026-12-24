@@ -12,7 +12,7 @@
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ } from './support/instance.mjs'
-import { expectWcag21Aa } from './support/axe.mjs'
+import { AXE_VIEWPORT, expectWcag21Aa } from './support/axe.mjs'
 import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
 
 test.beforeAll(() => {
@@ -78,8 +78,7 @@ for (const account of [accounts.jefatura, accounts.staff]) {
 			// An editor's page header: the button is named by the text it shows.
 			await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeVisible()
 		}
-		// axe judges the contrast only of what the viewport shows.
-		await page.setViewportSize({ width: 1280, height: 2000 })
+		await page.setViewportSize(AXE_VIEWPORT)
 		await expectWcag21Aa(page)
 	})
 }

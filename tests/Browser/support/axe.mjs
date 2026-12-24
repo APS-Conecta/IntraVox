@@ -16,6 +16,9 @@ const WCAG21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 /** The region Nextcloud renders an app's pages in. */
 const CONTENT = '#content'
 
+/** The viewport of a whole-page gate: axe judges contrast only for what the viewport shows, so it is tall enough to hold the whole page. */
+export const AXE_VIEWPORT = { width: 1280, height: 2000 }
+
 /** Nextcloud's loading spinner: a role="img" without alt text, so axe reports it while it is still in the DOM. */
 const LOADING_ICON = `${CONTENT} .loading-icon`
 
