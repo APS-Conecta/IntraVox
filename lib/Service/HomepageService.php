@@ -110,7 +110,7 @@ class HomepageService {
             if (!$file instanceof File) {
                 throw new NotFoundException(self::CONFIG_FILE . ' is not a file');
             }
-            $file->putContent($content);
+            Write\PageFiles::retry(fn () => $file->putContent($content));
         } else {
             $folder->newFile(self::CONFIG_FILE, $content);
         }
@@ -127,7 +127,7 @@ class HomepageService {
         try {
             $folder = $this->readLanguageFolder($lang);
             if ($folder->nodeExists(self::CONFIG_FILE)) {
-                $folder->get(self::CONFIG_FILE)->delete();
+                Write\PageFiles::retry(fn () => $folder->get(self::CONFIG_FILE)->delete());
             }
         } catch (\Exception $e) {
             // Nothing to clear.

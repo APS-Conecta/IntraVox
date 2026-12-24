@@ -184,7 +184,7 @@ class NavigationService {
                 if (!$file instanceof File) {
                     throw new NotFoundException($navigationFile . ' is not a file');
                 }
-                $file->putContent($content);
+                Write\PageFiles::retry(fn () => $file->putContent($content));
             } else {
                 $folder->newFile($navigationFile, $content);
             }

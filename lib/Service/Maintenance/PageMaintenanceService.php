@@ -73,29 +73,29 @@ class PageMaintenanceService {
                 }
                 $stats['scanned']++;
                 try {
-                    $data = json_decode($node->getContent(), true);
-                    if (!is_array($data) || !isset($data['title'])) {
-                        continue;
-                    }
-                    $before = json_encode($data);
-                    $this->decodePlainTextFields($data);
-                    // L3-02: legacy pages without a uniqueId get one minted in
-                    // the repair walk — the tree-fixing home (the read path's
-                    // old backfill was a write inside getPage, the exact
-                    // reads-never-mutate violation). The mint matches the live
-                    // paths' idiom (PageIdUtils::generateUUID, like
-                    // createPage), and `empty()` matches rebuildIndex's gate
-                    // so a repaired page is immediately indexable.
-                    if (empty($data['uniqueId'])) {
-                        $data['uniqueId'] = 'page-' . $this->idUtils->generateUUID();
-                    }
-                    $after = json_encode($data);
-                    if ($before !== $after) {
+                    // $mintedId: one id per page, however many tries the write takes.
+                    $repair = function (array $data) use (&$mintedId): ?array {
+                        if (!isset($data['title'])) {
+                            return null;
+                        }
+                        $before = json_encode($data);
+                        $this->decodePlainTextFields($data);
+                        // L3-02: legacy pages without a uniqueId get one minted in
+                        // the repair walk — the tree-fixing home (the read path's
+                        // old backfill was a write inside getPage, the exact
+                        // reads-never-mutate violation). The mint matches the live
+                        // paths' idiom (PageIdUtils::generateUUID, like
+                        // createPage), and `empty()` matches rebuildIndex's gate
+                        // so a repaired page is immediately indexable.
+                        if (empty($data['uniqueId'])) {
+                            $data['uniqueId'] = $mintedId ??= 'page-' . $this->idUtils->generateUUID();
+                        }
+                        return $before !== json_encode($data) ? $data : null;
+                    };
+                    $repaired = $dryRun ? $repair((array) json_decode($node->getContent(), true)) : \OCA\IntraVox\Service\Write\PageFiles::rewrite($node, $repair);
+                    if ($repaired !== null) {
                         $stats['changed']++;
                         $stats['files'][] = $node->getPath();
-                        if (!$dryRun) {
-                            $node->putContent(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-                        }
                     }
                 } catch (\Throwable $e) {
                     $this->logger->warning('[PageService] repairEntities skipped ' . $node->getPath() . ': ' . $e->getMessage());
