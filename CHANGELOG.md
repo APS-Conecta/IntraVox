@@ -6,8 +6,23 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-24 — The site command writes the intranet, app blocks show each person's items, and one site header carries the menu
+
 ### Added
 
+- `occ intravox:site <facts.json>` writes the intranet from the establishment's facts, a JSON
+  object with `establishment` (`name`, `comuna`, `servicio`), `teams` (each `id`, `kind`
+  `sector`, `programa` or `unidad`, `name`, `jefatura`), `apps` (the installed app ids),
+  `directory` (`categories`, the groups the Directorio's «Categoría» filter offers, and
+  `serviceAccounts`, the group it leaves out) and, optionally, `efemerides` (the ICS link of the
+  Efemérides de salud calendar); a missing or malformed field exits non-zero naming it, with
+  nothing written (APS-Conecta/IntraVox#37).
+- «Inicio» is written in full by the site command: the accesos to the installed apps in one row,
+  «Tu día» with each person's meetings, unread messages, recent activity and «Mis días», and
+  «Del establecimiento» with the avisos, the Boletines, the Efemérides de salud and the Metas
+  sanitarias. The establishment's name and line stay in the site header only
+  (APS-Conecta/IntraVox#53).
+- The Links widget has a one-row layout with a group per link (APS-Conecta/IntraVox#53).
 - The skip link «Saltar al contenido» is the app's first focusable element and moves the focus to
   the page title (the title field in edit mode) without changing the address. A focused element
   stays clear of the pinned header, the header, menu and title bar targets measure at least
@@ -17,8 +32,7 @@ IntraVox is a Nextcloud intranet page builder.
   servicio de salud» line and the menu, set by `occ intravox:site`. The menu marks the current
   page for screen readers (APS-Conecta/IntraVox#44).
 - `occ intravox:site` writes «Protocolos y normativa», «Directorio» and «Ayuda», each with its
-  menu entry, once. The facts carry `directory`: the category groups the Directorio's «Categoría»
-  filter offers and the service-account group it leaves out (APS-Conecta/IntraVox#41).
+  menu entry, once (APS-Conecta/IntraVox#41).
 - A facet of the People widget may name the only values it offers; a group is labelled with its
   display name (APS-Conecta/IntraVox#41).
 - The widget picker offers «Bloque de aplicación»: an editor picks a registered dashboard widget by its title and sets the block’s title and item count;
@@ -58,6 +72,23 @@ IntraVox is a Nextcloud intranet page builder.
   for one), is not
   rendered on a public share, and hides when its request takes more than 10 seconds
   (APS-Conecta/IntraVox#48).
+- An app block with no items shows the widget's own empty text, and a block with a widget link
+  ends in «Abrir …», which opens the app (APS-Conecta/IntraVox#47).
+- A news item on a public share carries its team's label, as it does for a signed-in reader
+  (APS-Conecta/IntraVox#61).
+- For developers: creating a page dispatches `PageCreatedEvent`, and saving it or restoring a
+  version dispatches `PageSavedEvent`, each with the page's parent path, title, uniqueId, acting
+  user and status (APS-Conecta/IntraVox#51, APS-Conecta/IntraVox#110).
+
+### Changed
+
+- The app is called «Inicio» in the top menu, the tab title and the app list; its id, routes and
+  folder are unchanged (APS-Conecta/IntraVox#74).
+- A link with a stored target opens in it (APS-Conecta/IntraVox#53).
+- CI, tests and docs: the browser suite runs in parallel jobs, `ci.yml` has a read-only token and
+  time limits, the browser tests are steadier, ADR-0001 and the glossary record the local
+  features, and the testing docs say when `ci.yml` runs (APS-Conecta/IntraVox#29, #31, #35, #67,
+  #81, #86, #121, #123): nothing changes in the app or its installs.
 
 ### Fixed
 
@@ -83,6 +114,11 @@ IntraVox is a Nextcloud intranet page builder.
   load holds it (APS-Conecta/IntraVox#94).
 - A calendar block with the Primary background draws its event times and locations at full
   opacity, so they meet WCAG 2.1 AA (APS-Conecta/IntraVox#69).
+- A page title with an `&` («Salud & Bienestar») is escaped once in the Open Graph, Twitter and
+  `<title>` tags (APS-Conecta/IntraVox#63).
+- The edit button and the publication toggle are announced by the text they show («Editar
+  página», «Borrador», «Publicado»), and «Insertar fila» is no longer faded below the contrast
+  minimum (APS-Conecta/IntraVox#96).
 
 ## [3.3.0] - 2026-12-19 — News items name their team, and calendar and page links reach what they point to
 
