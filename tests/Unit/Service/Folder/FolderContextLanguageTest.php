@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * A person's language is the one Nextcloud gives them (IFactory::getUserLanguage():
- * forced, else their own, else the server's default), as a base code.
+ * forced, else their own, else their browser's, else the server's default), as a base code.
  */
 class FolderContextLanguageTest extends TestCase {
 
@@ -96,25 +96,6 @@ class FolderContextLanguageTest extends TestCase {
                 if ($method === 'registerService') {
                     $this->services[$arguments[0]] = $arguments[1];
                 }
-            }
-
-            public function registerSearchProvider(): void {
-            }
-
-            public function registerEventListener(): void {
-            }
-
-            public function registerNotifierService(): void {
-            }
-
-            public function registerActivityProvider(): void {
-            }
-
-            public function registerActivitySetting(): void {
-            }
-
-            public function registerService(string $name, \Closure $factory): void {
-                $this->services[$name] = $factory;
             }
         };
         (new Application())->register($context);

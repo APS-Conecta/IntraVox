@@ -98,7 +98,8 @@ their owner, never restated.
     facet is labelled with group display names, and a «not in» group filter keeps that facet (the
     Directorio, IntraVox#41).
   - **The person's language:** `FolderContext::userLanguage()` answers the language Nextcloud
-    gives the account (the forced one, else its own, else the server's default), and the site
-    command writes in `es` (`InicioPage::LANGUAGE`) whatever language `admin` has (IntraVox#152).
+    gives the account (the forced one, else its own, else the browser's, else the server's
+    default), and the site command writes in `es` (`InicioPage::LANGUAGE`) whatever language
+    `admin` has (IntraVox#152).
   - **Browser test seam:** a CI job that runs a real Nextcloud with the site command and drives
     it with a browser, axe included.
