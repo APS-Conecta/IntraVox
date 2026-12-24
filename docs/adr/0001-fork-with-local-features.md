@@ -86,6 +86,9 @@ their owner, never restated.
     row is missing or stale, and the index walk, the reindex command's included, dates a row by the
     page's own modification time; a pull that rewrites PageMaintenanceService or PageIndexService
     keeps both (IntraVox#108).
+  - **One-row links:** the Links widget's «row» layout, a navigation landmark with a list per
+    link group that scrolls sideways; a link opens in its stored target, and a url under `/apps/`
+    is resolved below Nextcloud's own address. «Inicio»'s accesos use it (IntraVox#53).
   - **Breadcrumb:** the first entry, on a public share of a whole language too, is the homepage
     `HomepageResolverService` names, never the menu's first item, and `HomeCrumbLabel` labels it.
     The resolver also reads a normalised `home/home.json`, and answers for a public share from the

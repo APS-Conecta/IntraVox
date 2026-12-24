@@ -1,6 +1,6 @@
 {
-    "count": 1566,
-    "sha256": "ce849fce174fe7190c6a11733f3ca89e86a235a94319f1420c4b56d4f81e5573",
+    "count": 1568,
+    "sha256": "036405005bed524baaba5ceacc9746186e230fe63f56df45e255310a0009d916",
     "strings": [
         "— Not configured —",
         "… and {n} more",
@@ -594,6 +594,7 @@
         "Group",
         "Group by",
         "Group by date",
+        "Group:",
         "Grouped",
         "H1 - Largest",
         "H2",
@@ -941,6 +942,7 @@
         "Oldest first",
         "On this day",
         "On this page",
+        "One row",
         "Only HTTPS URLs are allowed for security reasons",
         "Only HTTPS URLs are allowed for security reasons. Please use https://",
         "Only root-level pages can be the homepage",

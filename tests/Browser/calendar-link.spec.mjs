@@ -18,7 +18,8 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ, writeSeedPage } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { basicAuth, daysOutAt, mkcalendarBody, vevent } from './support/dav.mjs'
+import { basicAuth, daysOutAt } from './support/dav.mjs'
+import { publishCalendar } from './support/published-calendar.mjs'
 
 /** The instance's own origin: the address the container reaches itself at, `overwrite.cli.url`'s value. */
 const OWN_ORIGIN = 'http://localhost'
@@ -54,7 +55,13 @@ test.beforeAll(async ({ request }) => {
 	// The instance's own origin, the address the code under test reads through IConfig.
 	occ(['config:system:set', 'overwrite.cli.url', '--value', OWN_ORIGIN])
 
-	const link = await publishCalendar(request)
+	const link = await publishCalendar(request, {
+		owner: accounts.jefatura,
+		calendar: CALENDAR,
+		displayName: 'Efemérides de salud de muestra',
+		ownOrigin: OWN_ORIGIN,
+		event: { uid: 'efemerides-muestra-1@seam', start: EVENT_START, summary: EVENT_SUMMARY },
+	})
 	writeSeed(link)
 	importSeed('calendar-link')
 })
@@ -87,60 +94,6 @@ async function widgetItemTitles(context, headers = {}) {
 	const items = (await response.json())?.ocs?.data?.calendar?.items
 	expect(items, 'the Calendar dashboard widget is registered').toBeDefined()
 	return items.map((item) => item.title)
-}
-
-/**
- * Creates the calendar (idempotent: a re-run of the check reuses it), puts one event in the
- * next days, publishes it read-only and answers the public link the DAV server returns.
- */
-async function publishCalendar(request) {
-	const auth = basicAuth(accounts.jefatura)
-	// MKCALENDAR answers 405 when the calendar already exists; either way the calendar is there.
-	await request.fetch(CALENDAR, {
-		method: 'MKCALENDAR',
-		headers: { Authorization: auth, 'Content-Type': 'application/xml' },
-		data: mkcalendarBody('Efemérides de salud de muestra'),
-	})
-
-	const event = vevent({ uid: 'efemerides-muestra-1@seam', start: EVENT_START, summary: EVENT_SUMMARY })
-	const put = await request.fetch(`${CALENDAR}efemerides.ics`, {
-		method: 'PUT',
-		headers: { Authorization: auth, 'Content-Type': 'text/calendar' },
-		data: event,
-	})
-	expect(put.status(), 'the event was written to the published calendar').toBeLessThan(300)
-
-	// The publish link the DAV server answers: requested with the instance's own origin as
-	// the Host, so the link is the address the server itself can fetch.
-	let link = await publishedLink(request, auth)
-	if (!link) {
-		const publish = await request.fetch(CALENDAR, {
-			method: 'POST',
-			headers: { Authorization: auth, 'Content-Type': 'application/xml' },
-			data: '<x1:publish-calendar xmlns:x1="http://calendarserver.org/ns/"/>',
-		})
-		expect(publish.status(), 'the calendar was published read-only').toBe(202)
-		link = await publishedLink(request, auth)
-	}
-	expect(link, 'the calendar\u2019s public read-only link was answered').toBeTruthy()
-	return `${link}/?export`
-}
-
-/** The calendar's public link, or null while it is unpublished. */
-async function publishedLink(request, auth) {
-	const propfind = await request.fetch(CALENDAR, {
-		method: 'PROPFIND',
-		headers: {
-			Authorization: auth,
-			'Content-Type': 'application/xml',
-			Depth: '0',
-			Host: new URL(OWN_ORIGIN).host,
-		},
-		data: '<d:propfind xmlns:d="DAV:" xmlns:cs="http://calendarserver.org/ns/">'
-			+ '<d:prop><cs:publish-url/></d:prop></d:propfind>',
-	})
-	const href = (await propfind.text()).match(/<d:href>([^<]*public-calendars\/[^<]+)<\/d:href>/)
-	return href ? decodeURIComponent(href[1]) : null
 }
 
 /** Writes the page seed holding the calendar block that reads $link, under the seam's seed tree. */

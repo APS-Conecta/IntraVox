@@ -1,0 +1,259 @@
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The full «Inicio» (ticket APS-Conecta/IntraVox#53, spec APS-Conecta/IntraVox#34 «Inicio»): the
+// accesos of the installed apps, «Tu día» and «Del establecimiento», from the facts' apps and
+// Efemérides link. The APS apps are not in the instance: fixture apps register their widget ids
+// (support/apps), «Metas sanitarias» in one of its own, installed only once the page is there.
+// Calendar and Talk come from the app store. Afterwards the sample «Inicio» is written again and
+// what this spec installed is removed.
+
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { test, expect } from '@playwright/test'
+import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { expectWcag21Aa } from './support/axe.mjs'
+import { daysOutAt } from './support/dav.mjs'
+import { requestToken } from './support/favorites.mjs'
+import { FACTS, INICIO_API, readInicio, restoreInicio } from './support/inicio.mjs'
+import { importSeed, installFixtureApp, occ, removeFixtureApp, SEAM } from './support/instance.mjs'
+import { publishCalendar } from './support/published-calendar.mjs'
+
+/** The instance's own origin: the address the container reaches itself at. */
+const OWN_ORIGIN = 'http://localhost'
+const SEED = new URL('./support/seeds/site-inicio-full/', import.meta.url)
+const FULL = `${SEAM}/support/seeds/site-inicio-full/facts-efemerides.json`
+
+const INICIO = '/index.php/apps/intravox/#page-inicio'
+const EVENT = 'Día mundial de muestra'
+const STORE_APPS = ['calendar', 'spreed']
+
+/** The accesos the full facts give, by group. */
+const GROUPS = {
+	'Día a día': ['Archivos', 'Calendario', 'Talk', 'Contactos'],
+	'Clínica y gestión': ['Farmacia', 'Epidemiología', 'Estadística', 'Territorio'],
+	Personal: ['Recursos Humanos', 'IA'],
+}
+
+/** Every heading of the content under the full facts, «Metas sanitarias» apart, column by column. */
+const HEADINGS = [
+	'Tu día', 'Mis próximas reuniones', 'Mensajes sin leer', 'Actividad reciente', 'Mis días',
+	'Del establecimiento', 'Avisos', 'Boletines', 'Efemérides de salud',
+]
+
+// The page's own blocks: the reactions and comments below them are not part of it.
+const content = (page) => page.locator('.page-viewer')
+const headings = (page) => content(page).locator('h2, h3')
+const accesos = (page) => page.getByRole('navigation', { name: 'Accesos a las aplicaciones' })
+
+/** The store apps this spec added, to take away again. */
+const installed = []
+
+/** `overwrite.cli.url` as this spec found it; empty when unset. */
+let cliUrl = ''
+
+test.beforeAll(async ({ request }) => {
+	ensureSampleAccounts()
+	occ(['user:setting', 'admin', 'core', 'lang', 'es'])
+	importSeed('site-inicio')
+	for (const app of STORE_APPS) {
+		try {
+			occ(['app:enable', app])
+		} catch {
+			occ(['app:install', app])
+			installed.push(app)
+		}
+	}
+	installFixtureApp('seam_widgets')
+	try {
+		cliUrl = occ(['config:system:get', 'overwrite.cli.url']).trim()
+	} catch {
+		cliUrl = ''
+	}
+	occ(['config:system:set', 'overwrite.cli.url', '--value', OWN_ORIGIN])
+	const efemerides = await publishCalendar(request, {
+		owner: accounts.jefatura,
+		calendar: '/remote.php/dav/calendars/sample-jefatura/efemerides-inicio/',
+		displayName: 'Efemérides Salud de muestra',
+		ownOrigin: OWN_ORIGIN,
+		event: { uid: 'efemerides-inicio-1@seam', start: daysOutAt(3, 10), summary: EVENT },
+	})
+	const facts = JSON.parse(readFileSync(new URL('facts.json', SEED), 'utf8'))
+	writeFileSync(new URL('facts-efemerides.json', SEED), JSON.stringify({ ...facts, efemerides }))
+	occ(['intravox:site', FULL])
+})
+
+test.afterAll(() => {
+	// «Inicio» is untouched here, so the sample facts replace it.
+	occ(['intravox:site', FACTS])
+	removeFixtureApp('seam_widgets')
+	for (const app of installed) occ(['app:remove', app])
+	occ(cliUrl ? ['config:system:set', 'overwrite.cli.url', '--value', cliUrl] : ['config:system:delete', 'overwrite.cli.url'])
+	rmSync(new URL('facts-efemerides.json', SEED))
+})
+
+test('«Inicio» shows its accesos and each section, one heading per block', async ({ page }) => {
+	await login(page, accounts.staff, INICIO)
+
+	await expect(headings(page)).toHaveText(HEADINGS, { timeout: 30_000 })
+	await expect(content(page).getByText('Solo tú ves esta fila.')).toBeVisible()
+	await expect(content(page).getByText('Lo mismo para todo el personal.')).toBeVisible()
+	await expect(content(page).locator('.calendar-event .event-title')).toHaveText(EVENT)
+	await expect(content(page).getByRole('link', { name: 'Ver todos los avisos' })).toBeVisible()
+	await expect(page.getByRole('main')).toHaveCount(1)
+	for (const [group, names] of Object.entries(GROUPS)) {
+		await expect(accesos(page).getByRole('list', { name: group }).getByRole('listitem')).toHaveText(names)
+	}
+	for (const tile of await accesos(page).getByRole('link').all()) {
+		const { width, height } = await tile.boundingBox()
+		expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
+	}
+	await expectWcag21Aa(page)
+
+	// The page holds a path below Nextcloud's root; the link's address is written in the browser.
+	const files = accesos(page).getByRole('link', { name: 'Archivos' })
+	await expect(files).toHaveAttribute('href', '/apps/files/')
+	await expect(files).toHaveAttribute('target', '_self')
+	const headers = { requesttoken: await requestToken(page) }
+	const stored = await (await page.request.get(INICIO_API, { headers })).json()
+	expect(stored.layout.rows[0].widgets[0].items[0].url).toBe('/apps/files/')
+	await files.click()
+	await expect(page).toHaveURL(/\/apps\/files\//)
+	expect(page.context().pages()).toHaveLength(1)
+})
+
+test('the accesos work with Nextcloud below a path', async ({ page }) => {
+	await login(page, accounts.staff, INICIO)
+	const show = async (id, heading) => {
+		await page.evaluate((hash) => { window.location.hash = hash }, id)
+		await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible()
+	}
+	// Both pages loaded once, so that drawing them again asks the server for nothing.
+	await expect(accesos(page)).toBeVisible()
+	await show('page-ayuda', 'Ayuda')
+	await show('page-inicio', 'Inicio')
+	// The instance serves at the root: stand in for one below «/nube».
+	await page.evaluate(() => { window._oc_webroot = '/nube' })
+	await show('page-ayuda', 'Ayuda')
+	await show('page-inicio', 'Inicio')
+	await expect(accesos(page).getByRole('link', { name: 'Archivos' })).toHaveAttribute('href', '/nube/apps/files/')
+})
+
+test('on a phone «Inicio» is one column and the accesos scroll sideways', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 })
+	await login(page, accounts.staff, INICIO)
+	await expect(headings(page)).toHaveText(HEADINGS, { timeout: 30_000 })
+
+	const blocks = await content(page).locator('.app-block-widget').all()
+	const lefts = await Promise.all(blocks.map(async (block) => Math.round((await block.boundingBox()).x)))
+	expect(lefts).toHaveLength(5)
+	expect(new Set(lefts).size, 'the blocks share one column').toBe(1)
+
+	const sideways = (el) => el.scrollWidth - el.clientWidth
+	expect(await accesos(page).evaluate(sideways)).toBeGreaterThan(0)
+	expect(await page.locator('html').evaluate(sideways)).toBe(0)
+	expect(await content(page).evaluate(sideways)).toBe(0)
+	const row = await accesos(page).boundingBox()
+	expect(row.x + row.width, 'the row stays on the screen').toBeLessThanOrEqual(390)
+	// The keyboard alone reaches the last tile, which the row scrolls into view.
+	const links = accesos(page).getByRole('link')
+	await links.first().focus()
+	for (let i = 1; i < 10; i++) await page.keyboard.press('Tab')
+	await expect(links.last()).toBeFocused()
+	await expect(links.last()).toBeInViewport({ ratio: 0.8 })
+	expect(await accesos(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+	await expectWcag21Aa(page)
+})
+
+test('«Metas sanitarias» shows once its widget is registered, with no edit to the page', async ({ page, request }) => {
+	const before = await readInicio(request)
+	const answered = page.waitForResponse((r) => r.url().includes('/api/app-block/estadistica-metas'), { timeout: 30_000 })
+	await login(page, accounts.staff, INICIO)
+	await answered
+	await expect(headings(page)).toHaveText(HEADINGS)
+	await expect(content(page).getByText('Metas sanitarias')).toHaveCount(0)
+
+	installFixtureApp('seam_metas')
+	try {
+		// Nextcloud keeps the enabled apps cached for some seconds after an occ write.
+		await expect(async () => {
+			await page.reload()
+			await expect(headings(page)).toHaveText([...HEADINGS, 'Metas sanitarias'], { timeout: 5000 })
+		}).toPass({ timeout: 60_000 })
+		expect((await readInicio(request)).equals(before), 'the page was not edited').toBe(true)
+	} finally {
+		removeFixtureApp('seam_metas')
+	}
+})
+
+test('an app not in the facts has no tile and no block', async ({ page }) => {
+	// The sample facts name Archivos, Calendario and Talk, and no Efemérides link; the fixture
+	// widgets stay registered.
+	occ(['intravox:site', FACTS])
+	try {
+		await login(page, accounts.staff, INICIO)
+		await expect(headings(page)).toHaveText(
+			['Tu día', 'Mis próximas reuniones', 'Mensajes sin leer', 'Del establecimiento', 'Avisos'],
+			{ timeout: 30_000 },
+		)
+		await expect(accesos(page).getByRole('list')).toHaveCount(1)
+		await expect(accesos(page).getByRole('link')).toHaveText(['Archivos', 'Calendario', 'Talk'])
+		await expect(content(page).locator('.calendar-widget')).toHaveCount(0)
+		// The avisos end in a link to every one of them, inside the app.
+		const all = content(page).getByRole('link', { name: 'Ver todos los avisos' })
+		await expect(all).toHaveAttribute('target', '_self')
+		await all.click()
+		await expect(page.getByRole('heading', { level: 1, name: 'Avisos', exact: true })).toBeVisible()
+	} finally {
+		occ(['intravox:site', FULL])
+	}
+})
+
+test('the jefatura\'s save in the editor keeps the accesos\' groups', async ({ page, request }) => {
+	const written = await readInicio(request)
+	try {
+		page.setDefaultTimeout(20_000)
+		await login(page, accounts.jefatura, INICIO)
+		// The editor's buttons are reached with the keyboard: they move as the pointer nears.
+		const press = async (button) => {
+			await button.focus()
+			await page.keyboard.press('Enter')
+		}
+		await press(page.getByRole('button', { name: 'Editar esta página' }))
+		await press(page.locator('.widget-wrapper').filter({ has: accesos(page) }).getByRole('button', { name: 'Editar widget' }))
+		const dialog = page.getByRole('dialog', { name: 'Editar enlaces' })
+		await expect(dialog.getByRole('combobox', { name: 'Diseño:' })).toHaveValue('row')
+		const group = dialog.getByRole('textbox', { name: 'Grupo:' })
+		// Only the one-row layout asks for a group.
+		await dialog.getByRole('combobox', { name: 'Diseño:' }).selectOption('list')
+		await expect(group).toHaveCount(0)
+		await dialog.getByRole('combobox', { name: 'Diseño:' }).selectOption('row')
+		await expect(group).toHaveCount(10)
+		await expect(group.first()).toHaveValue('Día a día')
+		await group.first().fill('Cada día')
+		await dialog.getByRole('button', { name: 'Guardar' }).click()
+		const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/pages/page-inicio'))
+		await page.getByRole('button', { name: 'Guardar cambios' }).click()
+		expect((await saved).ok(), 'saving the page').toBe(true)
+
+		await expect(accesos(page).getByRole('list', { name: 'Cada día' }).getByRole('link')).toHaveText(['Archivos'])
+		await page.reload()
+		await expect(accesos(page).getByRole('list', { name: 'Cada día' }).getByRole('link')).toHaveText(['Archivos'])
+		await expect(accesos(page).getByRole('list', { name: 'Día a día' }).getByRole('link')).toHaveText(['Calendario', 'Talk', 'Contactos'])
+	} finally {
+		await restoreInicio(request, written)
+		occ(['intravox:site', FULL])
+	}
+})
+
+test('a links block keeps each link\'s target, and a row without a title or groups is named «Enlaces»', async ({ page }) => {
+	importSeed('inicio-links')
+	await login(page, accounts.staff, '/apps/intravox/#inicio-links-page')
+
+	const link = (name) => content(page).getByRole('link', { name, exact: true })
+	await expect(link('Sitio externo')).toHaveAttribute('target', '_blank')
+	await expect(link('Sitio externo')).toHaveAttribute('rel', 'noopener noreferrer')
+	await expect(link('Sitio en esta pestaña')).toHaveAttribute('target', '_self')
+	const row = page.getByRole('navigation', { name: 'Enlaces' })
+	await expect(row.getByRole('link', { name: 'Enlace sin grupo' })).toHaveAttribute('target', '_blank')
+	await expect(row.getByRole('list')).not.toHaveAttribute('aria-labelledby', /.*/)
+})

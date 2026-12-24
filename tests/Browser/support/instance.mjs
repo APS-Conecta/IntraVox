@@ -42,3 +42,18 @@ export function writeSeedPage(name, page) {
 	mkdirSync(dirname(pageJson), { recursive: true })
 	writeFileSync(pageJson, JSON.stringify(page, null, 2) + '\n')
 }
+
+/** Runs docker compose $args against the instance. */
+const compose = (args) => execFileSync('docker', ['compose', '-f', COMPOSE_FILE, ...args], { encoding: 'utf8' })
+
+/** Installs the fixture app $name (support/apps/$name) into the instance, enabled. */
+export function installFixtureApp(name) {
+	compose(['cp', path.join(here, 'apps', name), 'nextcloud:/var/www/html/custom_apps/'])
+	occ(['app:enable', name])
+}
+
+/** Removes the fixture app $name, so the instance is left as it was. */
+export function removeFixtureApp(name) {
+	occ(['app:disable', name])
+	compose(['exec', '-T', 'nextcloud', 'rm', '-rf', `/var/www/html/custom_apps/${name}`])
+}

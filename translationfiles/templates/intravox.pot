@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IntraVox 3.3.0\n"
 "Report-Msgid-Bugs-To: translations@nextcloud.com\n"
-"POT-Creation-Date: 2026-12-23 16:27+0000\n"
+"POT-Creation-Date: 2026-12-24 00:14+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -788,7 +788,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#. Verb: screen-reader label of the arrow button that folds a section, not
+#. Verb: screen-reader label of the arrow button that folds a page, not
 #. shown on screen
 msgid "Collapse"
 msgstr ""
@@ -1521,8 +1521,8 @@ msgstr ""
 msgid "Executable files not allowed"
 msgstr ""
 
-#. Verb: screen-reader label of the arrow button that unfolds a section,
-#. not shown on screen
+#. Verb: screen-reader label of the arrow button that unfolds a page, not
+#. shown on screen
 msgid "Expand"
 msgstr ""
 
@@ -1998,6 +1998,10 @@ msgid "Group by"
 msgstr ""
 
 msgid "Group by date"
+msgstr ""
+
+#. Label of the field naming the group a link is listed under
+msgid "Group:"
 msgstr ""
 
 #. Layout option: items grouped by a field
@@ -3136,6 +3140,10 @@ msgid "On this day"
 msgstr ""
 
 msgid "On this page"
+msgstr ""
+
+#. Layout choice of the Links widget: all links in one row, by group
+msgid "One row"
 msgstr ""
 
 msgid "Only HTTPS URLs are allowed for security reasons"

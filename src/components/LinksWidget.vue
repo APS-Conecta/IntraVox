@@ -1,30 +1,52 @@
 <template>
   <div class="links-widget" :style="getContainerStyle()">
-    <div v-if="widget.items && widget.items.length > 0" class="links-grid" :style="getGridStyle()">
-      <a
-        v-for="(link, index) in widget.items"
-        :key="link.uniqueId || link.url || `link-${index}`"
-        :href="getLinkUrl(link)"
-        :target="isInternalLink(link) ? '_self' : '_blank'"
-        :rel="isInternalLink(link) ? '' : 'noopener noreferrer'"
-        class="link-item"
-        :class="[getLinkItemClass(link), { 'link-item--tile': isTileLayout }]"
-        :style="getLinkStyle(link)"
-        @click="handleLinkClick($event, link)"
-      >
+    <!-- A one-row block is a navigation landmark with a list per group; in the grid
+         layouts the group and cell wrappers take no box of their own. -->
+    <component
+      :is="isRowLayout ? 'nav' : 'div'"
+      v-if="widget.items && widget.items.length > 0"
+      :class="isRowLayout ? 'links-row' : 'links-grid'"
+      :style="isRowLayout ? null : getGridStyle()"
+      :aria-label="isRowLayout ? widget.title || t('intravox', 'Links') : null"
+    >
+      <div v-for="(group, groupIndex) in groups" :key="groupIndex" class="links-group">
+        <span v-if="group.name" :id="`links-group-${$.uid}-${groupIndex}`" class="links-group-name">{{ group.name }}</span>
         <component
-          v-if="link.icon"
-          :is="getIconComponent(link.icon)"
-          :size="isTileLayout ? 36 : 24"
-          class="link-icon"
-        />
-        <span v-if="isTileLayout && link.title && link.text" class="link-tile-content">
-          <span class="link-tile-title" v-html="sanitizeHtml(link.title)"></span>
-          <span class="link-tile-subtitle" v-html="sanitizeHtml(link.text)"></span>
-        </span>
-        <span v-else class="link-text" v-html="sanitizeHtml(link.text || link.title)"></span>
-      </a>
-    </div>
+          :is="isRowLayout ? 'ul' : 'div'"
+          class="links-group-items"
+          :aria-labelledby="group.name ? `links-group-${$.uid}-${groupIndex}` : null"
+        >
+          <component
+            :is="isRowLayout ? 'li' : 'div'"
+            v-for="(link, index) in group.items"
+            :key="link.uniqueId || link.url || `link-${index}`"
+            class="links-cell"
+          >
+            <a
+              :href="getLinkUrl(link)"
+              :target="getLinkTarget(link)"
+              :rel="getLinkTarget(link) === '_blank' ? 'noopener noreferrer' : ''"
+              class="link-item"
+              :class="[getLinkItemClass(link), { 'link-item--tile': isTileLayout || isRowLayout }]"
+              :style="getLinkStyle(link)"
+              @click="handleLinkClick($event, link)"
+            >
+              <component
+                v-if="link.icon"
+                :is="linkIcon(link.icon)"
+                :size="isTileLayout || isRowLayout ? 36 : 24"
+                class="link-icon"
+              />
+              <span v-if="isTileLayout && link.title && link.text" class="link-tile-content">
+                <span class="link-tile-title" v-html="sanitizeHtml(link.title)"></span>
+                <span class="link-tile-subtitle" v-html="sanitizeHtml(link.text)"></span>
+              </span>
+              <span v-else class="link-text" v-html="sanitizeHtml(link.text || link.title)"></span>
+            </a>
+          </component>
+        </component>
+      </div>
+    </component>
     <div v-else class="empty-links-placeholder">
       <ViewGrid :size="32" />
       <p>{{ t('intravox', 'No links configured. Click the edit button to add links.') }}</p>
@@ -34,148 +56,17 @@
 
 <script>
 import { translate } from '@nextcloud/l10n';
+import { generateUrl } from '@nextcloud/router';
 import { markdownToHtml } from '../utils/markdownSerializer.js';
 import { isDarkBackground, getEffectiveBackgroundColor } from '../utils/colorUtils.js';
 
-// Import common Material Design Icons
 import ViewGrid from 'vue-material-design-icons/ViewGrid.vue';
-import Home from 'vue-material-design-icons/Home.vue';
-import Information from 'vue-material-design-icons/Information.vue';
-import Email from 'vue-material-design-icons/Email.vue';
-import Phone from 'vue-material-design-icons/Phone.vue';
-import Web from 'vue-material-design-icons/Web.vue';
-import FileDocument from 'vue-material-design-icons/FileDocument.vue';
-import Download from 'vue-material-design-icons/Download.vue';
-import Help from 'vue-material-design-icons/Help.vue';
-import Cog from 'vue-material-design-icons/Cog.vue';
-import Account from 'vue-material-design-icons/Account.vue';
-import AccountGroup from 'vue-material-design-icons/AccountGroup.vue';
-import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue';
-import AccountTie from 'vue-material-design-icons/AccountTie.vue';
-import Calendar from 'vue-material-design-icons/Calendar.vue';
-import ChartLine from 'vue-material-design-icons/ChartLine.vue';
-import Briefcase from 'vue-material-design-icons/Briefcase.vue';
-import School from 'vue-material-design-icons/School.vue';
-import Star from 'vue-material-design-icons/Star.vue';
-import Heart from 'vue-material-design-icons/Heart.vue';
-import LightbulbOn from 'vue-material-design-icons/LightbulbOn.vue';
-import Rocket from 'vue-material-design-icons/Rocket.vue';
-import RocketLaunch from 'vue-material-design-icons/RocketLaunch.vue';
-import Archive from 'vue-material-design-icons/Archive.vue';
-import OpenInNew from 'vue-material-design-icons/OpenInNew.vue';
-import BookOpen from 'vue-material-design-icons/BookOpen.vue';
-import HelpCircle from 'vue-material-design-icons/HelpCircle.vue';
-import HandOkay from 'vue-material-design-icons/HandOkay.vue';
-import ShieldCheck from 'vue-material-design-icons/ShieldCheck.vue';
-import OpenSourceInitiative from 'vue-material-design-icons/OpenSourceInitiative.vue';
-import Translate from 'vue-material-design-icons/Translate.vue';
-import Responsive from 'vue-material-design-icons/Responsive.vue';
-import OfficeBuilding from 'vue-material-design-icons/OfficeBuilding.vue';
-import Newspaper from 'vue-material-design-icons/Newspaper.vue';
-import Bullhorn from 'vue-material-design-icons/Bullhorn.vue';
-import Forum from 'vue-material-design-icons/Forum.vue';
-import Bug from 'vue-material-design-icons/Bug.vue';
-import Github from 'vue-material-design-icons/Github.vue';
-import Palette from 'vue-material-design-icons/Palette.vue';
-import CodeTags from 'vue-material-design-icons/CodeTags.vue';
-import Lifebuoy from 'vue-material-design-icons/Lifebuoy.vue';
-import CurrencyUsd from 'vue-material-design-icons/CurrencyUsd.vue';
-import Folder from 'vue-material-design-icons/Folder.vue';
-import FolderMultiple from 'vue-material-design-icons/FolderMultiple.vue';
-import Chat from 'vue-material-design-icons/Chat.vue';
-import ViewColumn from 'vue-material-design-icons/ViewColumn.vue';
-import FormSelect from 'vue-material-design-icons/FormSelect.vue';
-import ClipboardCheck from 'vue-material-design-icons/ClipboardCheck.vue';
-import ViewDashboard from 'vue-material-design-icons/ViewDashboard.vue';
-import ImageMultiple from 'vue-material-design-icons/ImageMultiple.vue';
-import Draw from 'vue-material-design-icons/Draw.vue';
-import Puzzle from 'vue-material-design-icons/Puzzle.vue';
-import Robot from 'vue-material-design-icons/Robot.vue';
-import TableLarge from 'vue-material-design-icons/TableLarge.vue';
-import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue';
-import Poll from 'vue-material-design-icons/Poll.vue';
-import CalendarClock from 'vue-material-design-icons/CalendarClock.vue';
-import Earth from 'vue-material-design-icons/Earth.vue';
-import ShieldAccount from 'vue-material-design-icons/ShieldAccount.vue';
-import Apps from 'vue-material-design-icons/Apps.vue';
-import Cloud from 'vue-material-design-icons/Cloud.vue';
-import InformationOutline from 'vue-material-design-icons/InformationOutline.vue';
-import LinkBoxVariant from 'vue-material-design-icons/LinkBoxVariant.vue';
-import FormatText from 'vue-material-design-icons/FormatText.vue';
-import Minus from 'vue-material-design-icons/Minus.vue';
-import Contacts from 'vue-material-design-icons/Contacts.vue';
-import MessageText from 'vue-material-design-icons/MessageText.vue';
+import { linkIcon } from './linkIcons.js';
 
 export default {
   name: 'LinksWidget',
   components: {
-    ViewGrid,
-    Home,
-    Information,
-    Email,
-    Phone,
-    Web,
-    FileDocument,
-    Download,
-    Help,
-    Cog,
-    Account,
-    AccountGroup,
-    AccountMultiple,
-    AccountTie,
-    Calendar,
-    ChartLine,
-    Briefcase,
-    School,
-    Star,
-    Heart,
-    LightbulbOn,
-    Rocket,
-    RocketLaunch,
-    Archive,
-    OpenInNew,
-    BookOpen,
-    HelpCircle,
-    HandOkay,
-    ShieldCheck,
-    OpenSourceInitiative,
-    Translate,
-    Responsive,
-    OfficeBuilding,
-    Newspaper,
-    Bullhorn,
-    Forum,
-    Bug,
-    Github,
-    Palette,
-    CodeTags,
-    Lifebuoy,
-    CurrencyUsd,
-    Folder,
-    FolderMultiple,
-    Chat,
-    ViewColumn,
-    FormSelect,
-    ClipboardCheck,
-    ViewDashboard,
-    ImageMultiple,
-    Draw,
-    Puzzle,
-    Robot,
-    TableLarge,
-    BookOpenVariant,
-    Poll,
-    CalendarClock,
-    Earth,
-    ShieldAccount,
-    Apps,
-    Cloud,
-    InformationOutline,
-    LinkBoxVariant,
-    FormatText,
-    Minus,
-    Contacts,
-    MessageText
+    ViewGrid
   },
   props: {
     widget: {
@@ -195,8 +86,25 @@ export default {
     isTileLayout() {
       return this.widget.layout === 'tiles';
     },
+    isRowLayout() {
+      return this.widget.layout === 'row';
+    },
+    // A one-row block's links by group, each group where its first link stands.
+    groups() {
+      if (!this.isRowLayout) {
+        return [{ name: '', items: this.widget.items }];
+      }
+      const groups = new Map();
+      for (const link of this.widget.items) {
+        const name = link.group || '';
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(link);
+      }
+      return [...groups].map(([name, items]) => ({ name, items }));
+    },
   },
   methods: {
+    linkIcon,
     t(app, text, vars) {
       return translate(app, text, vars);
     },
@@ -226,77 +134,6 @@ export default {
       // Default: transparent links that blend into their background
       return 'link-item--bg-transparent';
     },
-    getIconComponent(iconName) {
-      const iconMap = {
-        'home': 'Home',
-        'information': 'Information',
-        'email': 'Email',
-        'phone': 'Phone',
-        'web': 'Web',
-        'file-document': 'FileDocument',
-        'download': 'Download',
-        'help': 'Help',
-        'help-circle': 'HelpCircle',
-        'cog': 'Cog',
-        'account': 'Account',
-        'account-group': 'AccountGroup',
-        'account-multiple': 'AccountMultiple',
-        'account-tie': 'AccountTie',
-        'calendar': 'Calendar',
-        'chart-line': 'ChartLine',
-        'briefcase': 'Briefcase',
-        'school': 'School',
-        'star': 'Star',
-        'heart': 'Heart',
-        'lightbulb-on': 'LightbulbOn',
-        'rocket': 'Rocket',
-        'rocket-launch': 'RocketLaunch',
-        'archive': 'Archive',
-        'open-in-new': 'OpenInNew',
-        'book-open': 'BookOpen',
-        'hand-okay': 'HandOkay',
-        'shield-check': 'ShieldCheck',
-        'open-source-initiative': 'OpenSourceInitiative',
-        'translate': 'Translate',
-        'responsive': 'Responsive',
-        'office-building': 'OfficeBuilding',
-        'newspaper': 'Newspaper',
-        'bullhorn': 'Bullhorn',
-        'forum': 'Forum',
-        'bug': 'Bug',
-        'github': 'Github',
-        'palette': 'Palette',
-        'code-tags': 'CodeTags',
-        'lifebuoy': 'Lifebuoy',
-        'currency-usd': 'CurrencyUsd',
-        'folder': 'Folder',
-        'folder-multiple': 'FolderMultiple',
-        'chat': 'Chat',
-        'view-column': 'ViewColumn',
-        'form-select': 'FormSelect',
-        'clipboard-check': 'ClipboardCheck',
-        'view-dashboard': 'ViewDashboard',
-        'image-multiple': 'ImageMultiple',
-        'draw': 'Draw',
-        'puzzle': 'Puzzle',
-        'robot': 'Robot',
-        'table-large': 'TableLarge',
-        'book-open-variant': 'BookOpenVariant',
-        'poll': 'Poll',
-        'calendar-clock': 'CalendarClock',
-        'earth': 'Earth',
-        'shield-account': 'ShieldAccount',
-        'apps': 'Apps',
-        'cloud': 'Cloud',
-        'information-outline': 'InformationOutline',
-        'link-box-variant': 'LinkBoxVariant',
-        'format-text': 'FormatText',
-        'minus': 'Minus',
-        'contacts': 'Contacts',
-        'message-text': 'MessageText'
-      };
-      return iconMap[iconName] || 'OpenInNew';
-    },
     getContainerStyle() {
       const style = {};
       if (this.widget.backgroundColor) {
@@ -325,8 +162,18 @@ export default {
       if (link.uniqueId) {
         return `#${link.uniqueId}`;
       }
+      // A path to an app is written below Nextcloud's own address, wherever it lives
+      if (link.url?.startsWith('/apps/')) {
+        return generateUrl(link.url);
+      }
       // Otherwise return the external URL
       return link.url || '#';
+    },
+    getLinkTarget(link) {
+      if (this.isInternalLink(link)) {
+        return '_self';
+      }
+      return link.target || '_blank';
     },
     isInternalLink(link) {
       // Check if it's an internal navigation link (has uniqueId or URL starts with #)
@@ -344,7 +191,7 @@ export default {
         const pageId = link.uniqueId || link.url.substring(1);
         this.$emit('navigate', pageId);
       }
-      // For external links, the default behavior (open in new tab) will happen
+      // For other links, the default behavior (the link's target) will happen
     }
   }
 };
@@ -360,6 +207,53 @@ export default {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(2, 1fr);
+}
+
+/* Grid layouts: the wrappers of a link take no box */
+.links-grid .links-group,
+.links-grid .links-group-items,
+.links-grid .links-cell {
+  display: contents;
+}
+
+/* One row: the groups side by side, scrolling sideways inside the block when they do not fit */
+.links-row {
+  display: flex;
+  gap: 16px;
+  max-width: 100%;
+  overflow-x: auto;
+  /* Room for the focus outline, which the scroll box would otherwise cut */
+  padding: 4px;
+}
+
+.links-group-name {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-text-maxcontrast);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.links-row .links-group-items {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links-row .links-cell {
+  display: flex;
+}
+
+.links-row .link-item--tile {
+  min-width: 80px;
+  min-height: 80px;
+  padding: 12px 4px;
+}
+
+.links-row .link-text {
+  white-space: nowrap;
 }
 
 /* Base link-item styles */

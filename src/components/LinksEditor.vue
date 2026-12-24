@@ -25,6 +25,8 @@
           <select id="links-layout" v-model="localWidget.layout" class="widget-input">
             <option value="list">{{ t('intravox', 'List') }}</option>
             <option value="tiles">{{ t('intravox', 'Tiles') }}</option>
+            <!-- TRANSLATORS: Layout choice of the Links widget: all links in one row, by group -->
+            <option value="row">{{ t('intravox', 'One row') }}</option>
           </select>
         </div>
 
@@ -99,6 +101,18 @@
               </div>
 
               <div class="link-fields">
+                <div v-if="localWidget.layout === 'row'" class="form-row">
+                  <div class="form-group flex-1">
+                    <!-- TRANSLATORS: Label of the field naming the group a link is listed under -->
+                    <label :for="`link-group-${index}`">{{ t('intravox', 'Group:') }}</label>
+                    <input
+                      :id="`link-group-${index}`"
+                      v-model="link.group"
+                      type="text"
+                      class="widget-input"
+                    />
+                  </div>
+                </div>
                 <div v-if="localWidget.layout === 'tiles'" class="form-row">
                   <div class="form-group flex-1">
                     <!-- TRANSLATORS: Label of the title field -->
@@ -167,13 +181,13 @@
                     >
                       <template #selected-option="option">
                         <div class="icon-option">
-                          <component :is="getIconComponent(option.value)" :size="20" />
+                          <component :is="linkIcon(option.value)" :size="20" />
                           <span>{{ option.label }}</span>
                         </div>
                       </template>
                       <template #option="option">
                         <div class="icon-option">
-                          <component :is="getIconComponent(option.value)" :size="20" />
+                          <component :is="linkIcon(option.value)" :size="20" />
                           <span>{{ option.label }}</span>
                         </div>
                       </template>
@@ -255,63 +269,7 @@ import ViewGrid from 'vue-material-design-icons/ViewGrid.vue';
 import DragVertical from 'vue-material-design-icons/DragVertical.vue';
 import PageTreeSelect from './PageTreeSelect.vue';
 import draggable from 'vuedraggable';
-
-// Import all available icons
-import Home from 'vue-material-design-icons/Home.vue';
-import Information from 'vue-material-design-icons/Information.vue';
-import Email from 'vue-material-design-icons/Email.vue';
-import Phone from 'vue-material-design-icons/Phone.vue';
-import Web from 'vue-material-design-icons/Web.vue';
-import FileDocument from 'vue-material-design-icons/FileDocument.vue';
-import Download from 'vue-material-design-icons/Download.vue';
-import Help from 'vue-material-design-icons/Help.vue';
-import Cog from 'vue-material-design-icons/Cog.vue';
-import Account from 'vue-material-design-icons/Account.vue';
-import AccountGroup from 'vue-material-design-icons/AccountGroup.vue';
-import Calendar from 'vue-material-design-icons/Calendar.vue';
-import ChartLine from 'vue-material-design-icons/ChartLine.vue';
-import Briefcase from 'vue-material-design-icons/Briefcase.vue';
-import School from 'vue-material-design-icons/School.vue';
-import Star from 'vue-material-design-icons/Star.vue';
-import Heart from 'vue-material-design-icons/Heart.vue';
-import LightbulbOn from 'vue-material-design-icons/LightbulbOn.vue';
-import Rocket from 'vue-material-design-icons/Rocket.vue';
-import Archive from 'vue-material-design-icons/Archive.vue';
-import OpenInNew from 'vue-material-design-icons/OpenInNew.vue';
-import HelpCircle from 'vue-material-design-icons/HelpCircle.vue';
-import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue';
-import AccountTie from 'vue-material-design-icons/AccountTie.vue';
-import RocketLaunch from 'vue-material-design-icons/RocketLaunch.vue';
-import ShieldCheck from 'vue-material-design-icons/ShieldCheck.vue';
-import OfficeBuilding from 'vue-material-design-icons/OfficeBuilding.vue';
-import Newspaper from 'vue-material-design-icons/Newspaper.vue';
-import Bullhorn from 'vue-material-design-icons/Bullhorn.vue';
-import Forum from 'vue-material-design-icons/Forum.vue';
-import Palette from 'vue-material-design-icons/Palette.vue';
-import CodeTags from 'vue-material-design-icons/CodeTags.vue';
-import Lifebuoy from 'vue-material-design-icons/Lifebuoy.vue';
-import Folder from 'vue-material-design-icons/Folder.vue';
-import FolderMultiple from 'vue-material-design-icons/FolderMultiple.vue';
-import Chat from 'vue-material-design-icons/Chat.vue';
-import ViewColumn from 'vue-material-design-icons/ViewColumn.vue';
-import FormSelect from 'vue-material-design-icons/FormSelect.vue';
-import ClipboardCheck from 'vue-material-design-icons/ClipboardCheck.vue';
-import ViewDashboard from 'vue-material-design-icons/ViewDashboard.vue';
-import ImageMultiple from 'vue-material-design-icons/ImageMultiple.vue';
-import Draw from 'vue-material-design-icons/Draw.vue';
-import Puzzle from 'vue-material-design-icons/Puzzle.vue';
-import Robot from 'vue-material-design-icons/Robot.vue';
-import TableLarge from 'vue-material-design-icons/TableLarge.vue';
-import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue';
-import Poll from 'vue-material-design-icons/Poll.vue';
-import CalendarClock from 'vue-material-design-icons/CalendarClock.vue';
-import Earth from 'vue-material-design-icons/Earth.vue';
-import ShieldAccount from 'vue-material-design-icons/ShieldAccount.vue';
-import Apps from 'vue-material-design-icons/Apps.vue';
-import Cloud from 'vue-material-design-icons/Cloud.vue';
-import InformationOutline from 'vue-material-design-icons/InformationOutline.vue';
-import Contacts from 'vue-material-design-icons/Contacts.vue';
-import MessageText from 'vue-material-design-icons/MessageText.vue';
+import { linkIcon } from './linkIcons.js';
 
 export default {
   name: 'LinksEditor',
@@ -324,62 +282,7 @@ export default {
     ViewGrid,
     DragVertical,
     PageTreeSelect,
-    draggable,
-    Home,
-    Information,
-    Email,
-    Phone,
-    Web,
-    FileDocument,
-    Download,
-    Help,
-    Cog,
-    Account,
-    AccountGroup,
-    Calendar,
-    ChartLine,
-    Briefcase,
-    School,
-    Star,
-    Heart,
-    LightbulbOn,
-    Rocket,
-    Archive,
-    OpenInNew,
-    HelpCircle,
-    AccountMultiple,
-    AccountTie,
-    RocketLaunch,
-    ShieldCheck,
-    OfficeBuilding,
-    Newspaper,
-    Bullhorn,
-    Forum,
-    Palette,
-    CodeTags,
-    Lifebuoy,
-    Folder,
-    FolderMultiple,
-    Chat,
-    ViewColumn,
-    FormSelect,
-    ClipboardCheck,
-    ViewDashboard,
-    ImageMultiple,
-    Draw,
-    Puzzle,
-    Robot,
-    TableLarge,
-    BookOpenVariant,
-    Poll,
-    CalendarClock,
-    Earth,
-    ShieldAccount,
-    Apps,
-    Cloud,
-    InformationOutline,
-    Contacts,
-    MessageText
+    draggable
   },
   props: {
     widget: {
@@ -547,71 +450,12 @@ export default {
     }
   },
   methods: {
+    linkIcon,
     t(app, text, vars) {
       return translate(app, text, vars);
     },
     n(app, singular, plural, count, vars) {
       return translatePlural(app, singular, plural, count, vars);
-    },
-    getIconComponent(iconName) {
-      const iconMap = {
-        'home': 'Home',
-        'information': 'Information',
-        'email': 'Email',
-        'phone': 'Phone',
-        'web': 'Web',
-        'file-document': 'FileDocument',
-        'download': 'Download',
-        'help': 'Help',
-        'cog': 'Cog',
-        'account': 'Account',
-        'account-group': 'AccountGroup',
-        'calendar': 'Calendar',
-        'chart-line': 'ChartLine',
-        'briefcase': 'Briefcase',
-        'school': 'School',
-        'star': 'Star',
-        'heart': 'Heart',
-        'lightbulb-on': 'LightbulbOn',
-        'rocket': 'Rocket',
-        'rocket-launch': 'RocketLaunch',
-        'archive': 'Archive',
-        'open-in-new': 'OpenInNew',
-        'help-circle': 'HelpCircle',
-        'account-multiple': 'AccountMultiple',
-        'account-tie': 'AccountTie',
-        'shield-check': 'ShieldCheck',
-        'shield-account': 'ShieldAccount',
-        'office-building': 'OfficeBuilding',
-        'newspaper': 'Newspaper',
-        'bullhorn': 'Bullhorn',
-        'forum': 'Forum',
-        'palette': 'Palette',
-        'code-tags': 'CodeTags',
-        'lifebuoy': 'Lifebuoy',
-        'folder': 'Folder',
-        'folder-multiple': 'FolderMultiple',
-        'chat': 'Chat',
-        'message-text': 'MessageText',
-        'view-column': 'ViewColumn',
-        'form-select': 'FormSelect',
-        'clipboard-check': 'ClipboardCheck',
-        'view-dashboard': 'ViewDashboard',
-        'image-multiple': 'ImageMultiple',
-        'draw': 'Draw',
-        'puzzle': 'Puzzle',
-        'robot': 'Robot',
-        'table-large': 'TableLarge',
-        'book-open-variant': 'BookOpenVariant',
-        'poll': 'Poll',
-        'calendar-clock': 'CalendarClock',
-        'earth': 'Earth',
-        'apps': 'Apps',
-        'cloud': 'Cloud',
-        'information-outline': 'InformationOutline',
-        'contacts': 'Contacts'
-      };
-      return iconMap[iconName] || 'OpenInNew';
     },
     addLink() {
       if (!this.localWidget.items) {

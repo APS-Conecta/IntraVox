@@ -45,7 +45,7 @@ final class SiteService {
         $facts = $this->readFacts($factsPath);
         $root = $this->folders->languageFolder();
         $inicio = $root->nodeExists('inicio') ? $root->get('inicio') : $root->newFolder('inicio');
-        $json = json_encode($this->inicioPage($facts['establishment']), JSON_UNESCAPED_UNICODE);
+        $json = json_encode($this->inicioPage($facts), JSON_UNESCAPED_UNICODE);
         $this->page->write($inicio, $json, $root);
         $this->home->apply($root, InicioPage::ID);
         $this->teams->apply($root, $facts['teams']);
@@ -71,7 +71,8 @@ final class SiteService {
 
     /**
      * Read the facts and validate the whole shape, naming the first field
-     * that is missing or malformed; the apps wait for a later ticket.
+     * that is missing or malformed. «efemerides» alone is optional: the public
+     * ICS link of the Efemérides calendar, a string.
      * @return array the facts
      */
     private function readFacts(string $factsPath): array {
@@ -101,6 +102,9 @@ final class SiteService {
         if (array_filter($this->needArray($facts, 'apps', 'apps'), 'is_string') !== $this->needArray($facts, 'apps', 'apps')) {
             throw new \InvalidArgumentException('Invalid field: apps');
         }
+        if (array_key_exists('efemerides', $facts) && !is_string($facts['efemerides'])) {
+            throw new \InvalidArgumentException('Invalid field: efemerides');
+        }
         $directory = $this->needArray($facts, 'directory', 'directory');
         $categories = $this->needArray($directory, 'categories', 'directory.categories');
         if ($categories === [] || array_filter($categories, 'is_string') !== $categories) {
@@ -110,21 +114,12 @@ final class SiteService {
         return $facts;
     }
 
-    /**
-     * «Inicio» as the spec writes it: the title, the establishment's name as
-     * its heading, «comuna · servicio de salud» as the line under it.
-     */
-    private function inicioPage(array $establishment): array {
+    /** «Inicio»: its fixed id and title, and the blocks InicioLayout takes from the facts. */
+    private function inicioPage(array $facts): array {
         return [
             'uniqueId' => InicioPage::ID,
             'title' => 'Inicio',
-            'layout' => ['rows' => [[
-                'columns' => 1,
-                'widgets' => [
-                    ['type' => 'heading', 'column' => 1, 'order' => 1, 'level' => 2, 'content' => $establishment['name']],
-                    ['type' => 'text', 'column' => 1, 'order' => 2, 'content' => $this->line($establishment)],
-                ],
-            ]]],
+            'layout' => ['rows' => InicioLayout::rows($facts['apps'], $facts['efemerides'] ?? '')],
         ];
     }
 

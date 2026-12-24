@@ -20,6 +20,12 @@ use Symfony\Component\Console\Output\OutputInterface;
  * language must be the content language (es, suite ADR-0014) so the pages
  * land in the Spanish folder. A missing or malformed field exits non-zero
  * naming it, having written nothing.
+ *
+ * The facts are one JSON object: «establishment» (name, comuna, servicio), «teams» (each id,
+ * kind, name, jefatura), «apps» (the installed Nextcloud app ids; one the command does not know
+ * is ignored), «directory» (categories, serviceAccounts) and, optionally, «efemerides», the
+ * public ICS link of the Efemérides calendar as a string (empty or missing: «Inicio» has no
+ * Efemérides block).
  */
 class SiteCommand extends Command {
 

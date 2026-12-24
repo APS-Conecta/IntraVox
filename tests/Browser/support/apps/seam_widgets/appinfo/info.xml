@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+  - SPDX-FileCopyrightText: 2026 APS Conecta
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<info>
+	<id>seam_widgets</id>
+	<name>SeamWidgets</name>
+	<summary>Browser seam fixture: dashboard widgets under an APS app's ids</summary>
+	<description>Installed by a browser spec and removed by it.</description>
+	<version>1.0.0</version>
+	<licence>agpl</licence>
+	<author>APS Conecta</author>
+	<namespace>SeamWidgets</namespace>
+	<category>dashboard</category>
+	<dependencies>
+		<nextcloud min-version="34" max-version="34"/>
+	</dependencies>
+</info>
