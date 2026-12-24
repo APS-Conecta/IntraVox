@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCP\DB\Exception as DBException;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
@@ -563,8 +564,7 @@ class SetupService {
         $content = $this->getDefaultHomePageContent($lang);
 
         // Create file via Nextcloud Files API to ensure filecache is updated
-        $file = $folder->newFile('home.json');
-        $file->putContent(json_encode($content, JSON_PRETTY_PRINT));
+        PageFiles::create($folder, 'home.json', $content);
         $this->logger->info("Created default homepage for language: {$lang}");
     }
 

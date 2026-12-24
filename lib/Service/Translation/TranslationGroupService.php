@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Translation;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\PageIndexService;
@@ -68,12 +69,8 @@ class TranslationGroupService {
             throw new ForbiddenException($this->l10n->t('You do not have permission to edit this page'));
         }
 
-        $data = json_decode($file->getContent(), true);
-        if (!is_array($data)) {
-            throw new \InvalidArgumentException($this->l10n->t('The page data could not be read.'));
-        }
-        $data['translationGroup'] = $group;
-        $file->putContent(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        $data = PageFiles::rewrite($file, fn (array $stored): array => array_replace($stored, ['translationGroup' => $group]))
+            ?? throw new \InvalidArgumentException($this->l10n->t('The page data could not be read.'));
 
         // Keep the index in step; the file is already written, so a failure
         // here is non-blocking and `occ intravox:reindex` repairs it.

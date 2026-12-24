@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCP\Files\NotFoundException;
 use Psr\Log\LoggerInterface;
 
@@ -69,8 +70,7 @@ class LanguageHomepageService {
                 ];
             } catch (NotFoundException $e) {
                 $content = $this->setupService->getDefaultHomePageContent($lang);
-                $file = $langFolder->newFile('home.json');
-                $file->putContent(json_encode($content, JSON_PRETTY_PRINT));
+                PageFiles::create($langFolder, 'home.json', $content);
             }
 
             // The new folder is written via the Files API, but a user's mounted

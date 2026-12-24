@@ -43,6 +43,7 @@ class PageTemplateCompositionTest extends TestCase {
 
     use BuildsServiceDoubles;
     use BuildsPageRead;
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsLockedFiles;
     use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsL10n;
 
     /** A folder that records putContent() on files created via newFile(). */
@@ -61,7 +62,10 @@ class PageTemplateCompositionTest extends TestCase {
             }
             throw new \OCP\Files\NotFoundException($path . '/' . $p);
         });
-        $folder->method('newFile')->willReturnCallback(function (string $name) use ($path) {
+        $folder->method('newFile')->willReturnCallback(function (string $name, $content = null) use ($path) {
+            if ($content !== null) {
+                $this->written[$path . '/' . $name] = $content;
+            }
             $file = $this->createMock(File::class);
             $file->method('getName')->willReturn($name);
             $file->method('putContent')->willReturnCallback(function ($content) use ($path, $name) {
@@ -140,6 +144,18 @@ class PageTemplateCompositionTest extends TestCase {
         $this->assertSame('page-src', $written['sourcePageId'], 'the source page is remembered');
         $this->assertArrayNotHasKey('path', $written, 'page-specific path is stripped');
         $this->assertArrayNotHasKey('parentPath', $written, 'page-specific parentPath is stripped');
+    }
+
+    public function testATemplateIsCreatedWithItsContentSoNoReaderCanLockItEmpty(): void {
+        $created = [];
+        $templateFolder = $this->createMock(Folder::class);
+        $templateFolder->method('newFile')->willReturnCallback($this->lockedOnceCreated($created));
+        $templates = $this->createMock(PageTemplateService::class);
+        $templates->method('newTemplateFolder')->willReturn(['handbook', $templateFolder, $this->createMock(Folder::class)]);
+        $svc = $this->makeService($templates, pageRead: fn (string $id): array => ['uniqueId' => 'page-src']);
+
+        $this->assertTrue($svc->saveAsTemplate('page-src', 'Handbook', null)['success']);
+        $this->assertSame('Handbook', $created['handbook.json']['title'] ?? null);
     }
 
     public function testSaveAsTemplateReturnsErrorArrayWhenSourceIsMissing(): void {

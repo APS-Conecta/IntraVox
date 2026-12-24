@@ -34,6 +34,10 @@ use Psr\Log\LoggerInterface;
  */
 class SetupServiceBareModeTest extends TestCase {
 
+    use Harness\BuildsLockedFiles;
+
+    private array $written = [];
+
     private const MARKER = 'admin_access_provisioned';
 
     /**
@@ -113,9 +117,9 @@ class SetupServiceBareModeTest extends TestCase {
             }
         );
         $folder->method('newFile')->willReturnCallback(
-            function (string $name) use (&$files): File {
+            function (string $name, $content = null) use (&$files): File {
                 $files[] = $name;
-                return $this->createMock(File::class);
+                return $this->lockedOnceCreated($this->written)($name, $content);
             }
         );
         return $folder;
@@ -202,6 +206,7 @@ class SetupServiceBareModeTest extends TestCase {
         self::assertContains('es', $folders, 'full mode lands the boilerplate tree in es (L1-02), never en');
         self::assertNotContains('en', $folders);
         self::assertContains('home.json', $files);
+        self::assertSame($service->getDefaultHomePageContent('es')['title'], $this->written['home.json']['title'] ?? null);
         self::assertContains('_resources', $folders);
         self::assertContains('_templates', $folders);
     }

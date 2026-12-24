@@ -36,6 +36,12 @@ final class PageProtectionService {
         return ($pageData['protected'] ?? false) === true;
     }
 
+    /** $data with the marker set to $on, or null when it already reads so. */
+    public static function mark(array $data, bool $on): ?array {
+        $marked = $on ? array_replace($data, ['protected' => true]) : array_diff_key($data, ['protected' => null]);
+        return self::isProtected($data) === $on ? null : $marked;
+    }
+
     /**
      * @return array{uniqueId:string, path:string, protected:bool}
      * @throws PageNotFoundException when no language folder holds the id
@@ -60,18 +66,12 @@ final class PageProtectionService {
         if (self::isProtected($data) === $on) {
             return ['uniqueId' => $uniqueId, 'path' => $path, 'protected' => $on, 'changed' => false];
         }
-        if ($on) {
-            $data['protected'] = true;
-        } else {
-            unset($data['protected']);
-        }
-        $this->versions->createBeforeUpdate($file);
-        $file->putContent(json_encode($data, JSON_PRETTY_PRINT));
+        $written = PageFiles::rewrite($file, fn (array $stored): ?array => self::mark($stored, $on), $this->versions->createBeforeUpdate(...));
         // Same key discipline as updatePage(): the page cache is keyed by the id
         // it was read with — here always the uniqueId (a slug alias, if one was
         // ever read, ages out like it does after any other write).
         $this->cache->invalidate($uniqueId);
-        return ['uniqueId' => $uniqueId, 'path' => $path, 'protected' => $on, 'changed' => true];
+        return ['uniqueId' => $uniqueId, 'path' => $path, 'protected' => $on, 'changed' => $written !== null];
     }
 
     /**

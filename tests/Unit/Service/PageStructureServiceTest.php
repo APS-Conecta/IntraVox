@@ -45,6 +45,7 @@ use Psr\Log\LoggerInterface;
  * characterization tests (they build real collaborators, not PageService).
  */
 class PageStructureServiceTest extends TestCase {
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsLockedFiles;
 
     use BuildsCollaboratorFixtures;
     use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsL10n;
@@ -301,6 +302,35 @@ class PageStructureServiceTest extends TestCase {
             $this->moves['/IntraVox/en/news/about'],
             'a move to root must land in the page\'s OWN language root, never the user\'s'
         );
+    }
+
+    public function testAMoveResetsTheOrderOnceALockEndsAndKeepsTheSaveThatLanded(): void {
+        // The second page has no order to reset, so it is not written.
+        foreach ([['order' => 3], []] as $order) {
+            $this->moveOverALockedPage($order);
+        }
+    }
+
+    /** @param array<string,int> $order */
+    private function moveOverALockedPage(array $order): void {
+        [$file, $disk] = $this->lockedFile(
+            '/IntraVox/en/about/about.json',
+            ['uniqueId' => 'page-move4', 'title' => 'About'] + $order,
+            meanwhile: fn (\stdClass $disk) => $disk->page['title'] = 'Theirs'
+        );
+        $about = $this->moveFolder('/IntraVox/en/about', ['about.json' => $file]);
+        $en = $this->moveFolder('/IntraVox/en', [
+            'about' => $about,
+            'news.json' => $this->makeFile('/IntraVox/en/news.json', ['uniqueId' => 'page-entarget', 'title' => 'News']),
+            'news' => $this->moveFolder('/IntraVox/en/news', ['about' => $about]),
+        ]);
+        $folders = $this->fakeFolderContext(readLanguageFolder: $en, intraVox: $this->baseOver([$en]), languageFolder: $en);
+
+        $this->move($this->serviceOver($folders, $this->languageService()), 'page-move4', 'page-entarget');
+
+        $expected = ['uniqueId' => 'page-move4', 'title' => $order === [] ? 'About' : 'Theirs'];
+        $this->assertSame($expected, $disk->page);
+        $this->assertSame($order === [] ? 0 : 1, $disk->writes);
     }
 
     public function testMoveIntoAnotherLanguageIsRefused(): void {

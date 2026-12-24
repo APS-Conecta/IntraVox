@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Compose;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Exception\PageNotFoundException;
 use OCA\IntraVox\Service\Folder\FolderContext;
@@ -219,8 +220,7 @@ class PageCompositionService {
             }
 
             // Write template JSON
-            $jsonFile = $templateFolder->newFile($templateId . '.json');
-            $jsonFile->putContent(json_encode($templateData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            PageFiles::create($templateFolder, $templateId . '.json', $templateData);
 
             $this->logger->info('Created template: ' . $templateId . ' from page: ' . $pageUniqueId);
 
