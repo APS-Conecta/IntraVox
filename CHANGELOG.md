@@ -6,6 +6,12 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.4.2] - 2026-12-24 — A Team page lists its team's own files
+
+### Fixed
+
+- A Team page lists its team's shared folder where the facts' `folder` puts it, instead of a folder named after the team; a page that still holds the folder the site command wrote follows a change of it. (#148)
+
 ## [3.4.1] - 2026-12-24 — Saving while a page is loading waits for the file instead of failing
 
 ### Changed
