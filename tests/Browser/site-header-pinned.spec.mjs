@@ -229,6 +229,43 @@ test('header, menu and title bar targets measure 44 × 44 px', async ({ page }) 
 	await expectTargets(page, `${popover} :is(a, button, .mobile-expand-btn)`)
 })
 
+test('tabbing back through the open mega menu stays in its panel', async ({ page }) => {
+	const links = Array.from({ length: 40 }, (_, i) => ({ id: `enlace-${i + 1}`, title: `Enlace ${i + 1}`, url: `https://example.org/enlace-${i + 1}` }))
+	const column = { id: 'columna', title: 'Columna', url: 'https://example.org/columna', children: links }
+	await login(page, accounts.staff)
+	await rewriteNavigation(page, (navigation) => ({
+		...navigation,
+		type: 'megamenu',
+		items: [{ id: 'largo', title: 'Largo', url: 'https://example.org/largo', children: [column] }],
+	}))
+	await open(page)
+	await page.locator('a.megamenu-trigger', { hasText: 'Largo' }).hover()
+	const panel = page.locator('.megamenu-dropdown')
+	await expect.poll(() => panel.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0)
+	await panel.locator('a').last().focus()
+	for (let i = 0; i < links.length; i++) {
+		await page.keyboard.press('Shift+Tab')
+		const at = await panel.evaluate((el) => {
+			const link = document.activeElement
+			const box = el.getBoundingClientRect()
+			const rect = link.getBoundingClientRect()
+			return { name: link.textContent.trim(), inside: el.contains(link), above: box.top - rect.top, below: rect.bottom - box.bottom }
+		})
+		expect(at.inside, `Shift+Tab: «${at.name}» is outside the panel`).toBe(true)
+		expect(at.above, `Shift+Tab: «${at.name}» is above the panel`).toBeLessThanOrEqual(1)
+		expect(at.below, `Shift+Tab: «${at.name}» is below the panel`).toBeLessThanOrEqual(1)
+	}
+})
+
+test('the mobile menu without groups measures 44 × 44 px', async ({ page }) => {
+	await login(page, accounts.staff)
+	await rewriteNavigation(page, (navigation) => ({ ...navigation, items: navigation.items.map((item) => ({ ...item, children: [] })) }))
+	await page.setViewportSize({ width: 400, height: 800 })
+	await open(page)
+	await page.locator('.intravox-navigation .mobile-nav button').first().click()
+	await expectTargets(page, '.v-popper__popper--shown :is(a, button)')
+})
+
 test('on a low viewport the bar scrolls away and the focused element is visible', async ({ page }) => {
 	await login(page, accounts.staff, LONG)
 	await page.setViewportSize({ width: 320, height: 256 })

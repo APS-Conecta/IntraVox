@@ -856,9 +856,9 @@ export default {
     window.addEventListener('hashchange', this.handleHashChange);
 
     // Before the loads: a first-load section link scrolls while they are still running.
-    // Topbar-hoogte bijhouden voor het sticky structuur-paneel en voor de
-    // scroll-offset van koppen; de hoogte varieert (editmodus-knoppen, smalle
-    // schermen, titel over twee regels)
+    // Track the top bar's height for the sticky side panels and the scrolling layer's
+    // scroll-padding-top (css/main.css); it varies (edit-mode buttons, narrow screens,
+    // a two-line title).
     this.topbarObserver = new ResizeObserver(() => {
       this.setTopbarHeight(this.$refs.topbar?.offsetHeight || 0);
     });
@@ -928,8 +928,8 @@ export default {
     },
     setTopbarHeight(height) {
       this.topbarHeight = height;
-      // Ook op :root, zodat scroll-margin-top van koppen (Widget.vue) de echte
-      // topbar-hoogte gebruikt; die CSS staat buiten .app-content-wrapper.
+      // Also on :root: the scrolling layer's scroll-padding-top (css/main.css) reads it from
+      // outside .app-content-wrapper.
       document.documentElement.style.setProperty('--intravox-topbar-height', `${height}px`);
     },
     setPageTreeOpen(open) {

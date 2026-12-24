@@ -55,7 +55,7 @@ OC.L10N.register(
     "Expires" : "Expira",
     "Never" : "Nunca",
     "Size" : "Tamaño",
-    "Skip to content" : "Saltar al contenido",
+    "Skip to main content" : "Saltar al contenido",
     "Actions" : "Acciones",
     "Recover" : "Recuperar",
     "Delete" : "Delete",

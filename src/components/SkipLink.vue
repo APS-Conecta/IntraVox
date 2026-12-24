@@ -4,7 +4,7 @@
 -->
 <template>
 	<!-- The app routes by the address's hash, so the click moves the focus and leaves the address alone. -->
-	<a href="#intravox-main-content" class="skip-link" @click.prevent="skip">{{ t('intravox', 'Skip to content') }}</a>
+	<a href="#intravox-main-content" class="skip-link" @click.prevent="skip">{{ t('intravox', 'Skip to main content') }}</a>
 </template>
 
 <script>

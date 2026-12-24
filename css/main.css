@@ -81,6 +81,12 @@
     scroll-margin-top: calc(-1 * var(--intravox-topbar-height, 0px));
 }
 
+/* The mega menu's panel is its own scroll box: there the negative margin would leave a focused
+   link outside it. */
+.intravox-topbar .megamenu-dropdown * {
+    scroll-margin-top: 0;
+}
+
 /* On a low viewport (400 % zoom is 320 × 256 px) the bar would cover most of the page, so it
    scrolls away with it (WCAG 1.4.10). */
 @media (max-height: 500px) {
@@ -98,7 +104,7 @@
    font. The last selector is the mobile menu, which NcActions teleports to <body>. */
 .intravox-header,
 .intravox-navigation,
-.v-popper__inner:has(.mobile-expand-btn, .mobile-nav-level-2) {
+.v-popper__inner:has(.mobile-nav-level-1, .mobile-expand-btn, .mobile-nav-level-2) {
     --default-clickable-area: 44px;
 }
 

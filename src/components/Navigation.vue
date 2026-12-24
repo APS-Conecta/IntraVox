@@ -85,7 +85,7 @@
           </template>
 
           <!-- Top level items without children -->
-          <NcActionButton v-else v-current="ariaCurrent(item)" @click="handleItemClick(item)">
+          <NcActionButton v-else v-current="ariaCurrent(item)" @click="handleItemClick(item)" class="mobile-nav-level-1">
             {{ decodeHtmlEntities(item.title) }}
           </NcActionButton>
         </template>
