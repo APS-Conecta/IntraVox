@@ -8,6 +8,7 @@ namespace OCA\IntraVox\Tests\Unit\Service;
 use OCA\IntraVox\Service\ExternalIcsService;
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
 use OCA\IntraVox\Service\Sanitize\OwnOrigin;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsIcs;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsOwnOriginConfig;
 use OCP\ICacheFactory;
 use OCP\IConfig;
@@ -27,6 +28,7 @@ use Psr\Log\LoggerInterface;
  * URL, is refused before any fetch happens.
  */
 class ExternalIcsServiceTest extends TestCase {
+	use BuildsIcs;
 	use BuildsOwnOriginConfig;
 
 	private const OWN_ORIGIN = 'http://localhost';
@@ -38,16 +40,6 @@ class ExternalIcsServiceTest extends TestCase {
 		parent::setUp();
 		$this->rangeStart = new \DateTimeImmutable('now - 1 day');
 		$this->rangeEnd = new \DateTimeImmutable('now + 30 days');
-	}
-
-	/** The ICS body of a published calendar holding one event three days out. */
-	private function ics(): string {
-		$start = (new \DateTimeImmutable('now + 3 days'))->setTime(10, 0, 0);
-		$stamp = fn (\DateTimeImmutable $d): string => $d->format('Ymd\THis\Z');
-		return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//IntraVox tests//EN\r\n" .
-			"BEGIN:VEVENT\r\nUID:own-origin-event-1@tests\r\nDTSTAMP:{$stamp(new \DateTimeImmutable('now'))}\r\n" .
-			"DTSTART:{$stamp($start)}\r\nDTEND:{$stamp($start->modify('+1 hour'))}\r\n" .
-			"SUMMARY:Jornada de vacunación de muestra\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 	}
 
 	/** The service as the container wires it: a client asserting $expectedLocal (allow_local_address) and answering $ics, the real validator, the own origin. */

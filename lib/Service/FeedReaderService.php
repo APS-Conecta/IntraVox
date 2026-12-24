@@ -10,6 +10,7 @@ use OCA\IntraVox\Service\Feed\FeedImageProxy;
 use OCA\IntraVox\Service\Feed\FeedResponseReader;
 use OCA\IntraVox\Service\Feed\FeedTokenResolver;
 use OCA\IntraVox\Service\Sanitize\MediaSanitizer;
+use OCA\IntraVox\Service\Sanitize\OutboundRequest;
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
 use OCP\Http\Client\IClientService;
 use OCP\ICacheFactory;
@@ -691,10 +692,8 @@ class FeedReaderService {
         if (empty($url)) {
             throw new \InvalidArgumentException('Feed URL is required');
         }
-        $this->validateUrl($url);
 
-        $client = $this->httpClient->newClient();
-        $response = $client->get($url, [
+        $response = OutboundRequest::get($this->urlValidator, $this->httpClient->newClient(), $url, [
             'timeout' => self::HTTP_TIMEOUT,
             'headers' => [
                 'Accept' => 'application/rss+xml, application/atom+xml, application/xml, text/xml',
@@ -2331,8 +2330,7 @@ class FeedReaderService {
         // and never influences which host we are allowed to reach.
         $fetchUrl = $this->imageProxy->attachMoodleToken($url, $userId);
 
-        $client = $this->httpClient->newClient();
-        $response = $client->get($fetchUrl, [
+        $response = OutboundRequest::get($this->urlValidator, $this->httpClient->newClient(), $fetchUrl, [
             'timeout' => self::HTTP_TIMEOUT,
             'headers' => [
                 'Accept' => 'image/jpeg, image/png, image/gif, image/webp, image/avif, image/svg+xml, image/x-icon',
