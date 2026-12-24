@@ -57,10 +57,10 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      # A stalled apt download server once spent a browser job's whole budget after its tests had
-      # passed (ia#103): the step's own bound fails fast, under its own name.
-      - run: npx playwright install --with-deps chromium
-        timeout-minutes: 10
+      # The browser alone: the runner image already has the libraries it needs. The step's own
+      # bound fails a stalled download fast, under its own name.
+      - run: npx playwright install chromium
+        timeout-minutes: 5
 
       - name: The throwaway instance and the axe gate
         run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
