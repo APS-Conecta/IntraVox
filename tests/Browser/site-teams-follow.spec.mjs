@@ -12,12 +12,11 @@ import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { basicAuth } from './support/dav.mjs'
 import { BASE, importSeed, occ, SEAM } from './support/instance.mjs'
-import { openGroup, teamLink } from './support/menu.mjs'
+import { menuApi, openGroup, teamLink } from './support/menu.mjs'
 
 const FACTS = `${SEAM}/support/seeds/site-teams-follow/facts.json`
 const CHANGED = `${SEAM}/support/seeds/site-teams-follow/facts-changed.json`
 
-const NAVIGATION_API = '/index.php/apps/intravox/api/navigation'
 const REMOVED_FILE = `${BASE}/remote.php/dav/files/${ADMIN.uid}/IntraVox/es/page-equipo-951/inventario.txt`
 const dav = { Authorization: basicAuth(ADMIN) }
 
@@ -36,11 +35,7 @@ const titles = (entries) => entries.map((entry) => entry.title)
 
 test('a renamed team renames its page and entry, a removed one only leaves the menu', async ({ page, browser, request }) => {
 	const headers = await sessionHeaders(page, accounts.jefatura)
-	const navigation = async () => (await (await page.request.get(NAVIGATION_API, { headers })).json()).navigation
-	const save = async (data) => {
-		const saved = await page.request.post(NAVIGATION_API, { headers, data })
-		expect(saved.status(), await saved.text()).toBe(200)
-	}
+	const { read: navigation, save } = menuApi(page, headers)
 	const file = await request.put(REMOVED_FILE, { headers: dav, data: 'Inventario de la bodega' })
 	expect(file.ok()).toBe(true)
 

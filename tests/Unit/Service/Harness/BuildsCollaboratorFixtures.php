@@ -198,6 +198,7 @@ trait BuildsCollaboratorFixtures {
         // a language folder keeps the pointer path from throwing.
         $locator = $this->createMock(\OCA\IntraVox\Service\Locator\PageLocator::class);
         $locator->method('findPageByUniqueId')->willReturn(['folder' => $this->createMock(Folder::class)]);
+        $locator->method('cachedFileContent')->willReturnCallback(fn($file) => $file->getContent());
         // The language folder resolves but has no loose home.json, so the legacy path
         // of getHomepageUniqueId (reached when $homeUniqueId is null / not a pointer)
         // falls through to 'home' cleanly instead of dereferencing a null folder.

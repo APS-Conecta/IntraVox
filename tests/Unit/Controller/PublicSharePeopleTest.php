@@ -38,6 +38,8 @@ use Psr\Log\LoggerInterface;
  * rather than trusting the frontend not to send them.
  */
 class PublicSharePeopleTest extends TestCase {
+	use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
+
 	private UserService $userService;
 	private PublicShareService $publicShareService;
 
@@ -79,7 +81,7 @@ class PublicSharePeopleTest extends TestCase {
 			new PeopleQuery($this->userService, $this->createMock(LoggerInterface::class)),
 			// Real instances, not mocks: pure transforms with nothing worth faking,
 			// and a null-returning auto-mock would silently empty the tree.
-			new ShareBreadcrumbBuilder($this->createMock(SetupService::class)),
+			$this->doubleOrBuild(ShareBreadcrumbBuilder::class),
 			new ShareTreeShaper(),
 			new PagePathHelper(),
 			new ShareMediaServer(),
@@ -276,7 +278,7 @@ class PublicSharePeopleTest extends TestCase {
 			new PeopleQuery($this->userService, $this->createMock(LoggerInterface::class)),
 			// Real instances, not mocks: pure transforms with nothing worth faking,
 			// and a null-returning auto-mock would silently empty the tree.
-			new ShareBreadcrumbBuilder($this->createMock(SetupService::class)),
+			$this->doubleOrBuild(ShareBreadcrumbBuilder::class),
 			new ShareTreeShaper(),
 			new PagePathHelper(),
 			new ShareMediaServer(),

@@ -20,10 +20,10 @@ use Psr\Log\LoggerInterface;
  * PageService::getBreadcrumb. The five cases are ported verbatim from the retired
  * PageBreadcrumbTest; instead of overriding getPage() on a PageService subclass,
  * they feed the collaborators the service now injects: the page via a real
- * PageReadService (fakePageReadReturning), the homepage flag via a rigged
+ * PageReadService (fakePageReadReturning), the homepage's uniqueId via a rigged
  * HomepageResolverService, the navigation folder via a fixture FolderContext, and
  * the parent-page lookup via a real PageLister whose byFolderPath reads a rigged
- * request cache. Behaviour is byte-identical to the old getBreadcrumb.
+ * request cache.
  */
 class BreadcrumbServiceTest extends TestCase {
 
@@ -35,12 +35,16 @@ class BreadcrumbServiceTest extends TestCase {
      * @param array<int,array>|null $navItems items for navigation.json (null = no file)
      * @param bool $isHomepage what the homepage resolver reports for currentPage's id
      * @param array<string,array> $parents folderPath => parent page for byFolderPath
+     * @param string|null $homepageId the configured homepage, when it is not the current page
+     * @param string|null $homepageTitle that page's title in the page index (null = no row)
      */
     private function makeService(
         array $currentPage,
         ?array $navItems = null,
         bool $isHomepage = false,
-        array $parents = []
+        array $parents = [],
+        ?string $homepageId = null,
+        ?string $homepageTitle = null
     ): BreadcrumbService {
         // The read-language folder navigation.json feeds the Home label.
         $langFolder = $this->createMock(Folder::class);
@@ -64,6 +68,9 @@ class BreadcrumbServiceTest extends TestCase {
         $cache->method('hasFolderPath')->willReturnCallback(fn($p) => isset($parents[$p]));
         $cache->method('getFolderPath')->willReturnCallback(fn($p) => $parents[$p] ?? null);
         $index = $this->createMock(\OCA\IntraVox\Service\PageIndexService::class);
+        $index->method('findByUniqueId')->willReturnCallback(
+            fn(string $id) => $id === $homepageId && $homepageTitle !== null ? ['title' => $homepageTitle] : null
+        );
         $logger = $this->createMock(LoggerInterface::class);
         $pageLister = new PageLister(
             new PageLocator($index, $logger),
@@ -79,9 +86,10 @@ class BreadcrumbServiceTest extends TestCase {
         return new BreadcrumbService(
             $this->fakePageReadReturning($currentPage),
             $this->fakeFolderContext(readLanguageFolder: $langFolder, userLanguage: 'en'),
-            $this->fakeHomepageResolver($isHomepage ? ($currentPage['uniqueId'] ?? null) : null),
+            $this->fakeHomepageResolver($isHomepage ? ($currentPage['uniqueId'] ?? null) : $homepageId),
             $language,
             $pageLister,
+            $index,
         );
     }
 
@@ -108,7 +116,7 @@ class BreadcrumbServiceTest extends TestCase {
 
         $crumb = $svc->build('home');
 
-        $this->assertSame('Start', $crumb[0]['title'], 'the Home label is the first nav item title');
+        $this->assertSame('Start', $crumb[0]['title'], 'the Home label is the title of the menu entry for the homepage');
     }
 
     public function testCorruptOrMissingNavigationFallsBackToHomeLabel(): void {
@@ -138,6 +146,7 @@ class BreadcrumbServiceTest extends TestCase {
         $this->assertSame('home', $crumb[0]['id']);
         $this->assertFalse($crumb[0]['current']);
         $this->assertSame('#home', $crumb[0]['url'], 'Home is clickable when not on the homepage');
+        $this->assertNull($crumb[0]['uniqueId'], 'no homepage is named, so the entry names no page');
 
         $this->assertSame('Marketing', $crumb[1]['title']);
         $this->assertSame('#page-mkt', $crumb[1]['url']);
@@ -159,5 +168,58 @@ class BreadcrumbServiceTest extends TestCase {
         $this->assertSame('Some dept', $crumb[1]['title'], 'the folder name is humanised as a fallback');
         $this->assertNull($crumb[1]['url'], 'an unresolved parent is not clickable');
         $this->assertNull($crumb[1]['uniqueId']);
+    }
+
+    private const AVISOS_FIRST = [['title' => 'Avisos', 'uniqueId' => 'page-avisos']];
+
+    private const AVISO = ['uniqueId' => 'page-aviso', 'title' => 'Corte de agua', 'path' => 'en/avisos/corte'];
+
+    public function testTheFirstEntryIsTheHomepageNotTheFirstMenuItem(): void {
+        $crumb = $this->makeService(
+            self::AVISO,
+            navItems: self::AVISOS_FIRST,
+            homepageId: 'page-inicio',
+            homepageTitle: 'Inicio'
+        )->build('page-aviso');
+
+        $this->assertSame('Inicio', $crumb[0]['title']);
+        $this->assertSame('page-inicio', $crumb[0]['uniqueId']);
+    }
+
+    public function testTheHomepageItselfKeepsItsOwnTitleWhenNoMenuEntryPointsAtIt(): void {
+        $crumb = $this->makeService(
+            ['uniqueId' => 'page-inicio', 'title' => 'Inicio', 'path' => 'en/inicio'],
+            navItems: self::AVISOS_FIRST,
+            homepageId: 'page-inicio',
+            homepageTitle: 'Inicio'
+        )->build('page-inicio');
+
+        $this->assertCount(1, $crumb);
+        $this->assertSame('Inicio', $crumb[0]['title']);
+        $this->assertTrue($crumb[0]['current']);
+    }
+
+    public function testAMenuEntryForTheHomepageAtAnyDepthGivesTheLabel(): void {
+        $crumb = $this->makeService(
+            self::AVISO,
+            navItems: [['title' => '', 'uniqueId' => 'page-inicio'], ['title' => 'Avisos', 'uniqueId' => 'page-avisos', 'children' => [
+                ['title' => 'Más', 'uniqueId' => null, 'children' => [['title' => 'Portada', 'pageId' => 'page-inicio']]],
+            ]]],
+            homepageId: 'page-inicio',
+            homepageTitle: 'Inicio'
+        )->build('page-aviso');
+
+        $this->assertSame('Portada', $crumb[0]['title']);
+    }
+
+    public function testAHomepageWithNoMenuEntryAndNoIndexRowFallsBackToHome(): void {
+        $crumb = $this->makeService(
+            self::AVISO,
+            navItems: self::AVISOS_FIRST,
+            homepageId: 'page-inicio'
+        )->build('page-aviso');
+
+        $this->assertSame('Home', $crumb[0]['title']);
+        $this->assertSame('page-inicio', $crumb[0]['uniqueId']);
     }
 }

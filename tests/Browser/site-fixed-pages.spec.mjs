@@ -10,8 +10,10 @@ import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { avisoFromTemplate, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
+import { expectTrailFromInicio, menuWithoutInicio } from './support/breadcrumb.mjs'
 import { basicAuth } from './support/dav.mjs'
 import { BASE, importSeed, occ, SEAM } from './support/instance.mjs'
+import { menuApi } from './support/menu.mjs'
 
 const FACTS = `${SEAM}/support/seeds/site-fixed-pages/facts.json`
 
@@ -60,12 +62,10 @@ test.afterAll(async ({ browser, playwright }) => {
 	await request.dispose()
 	const context = await browser.newContext()
 	const page = await context.newPage()
-	const headers = await sessionHeaders(page, ADMIN)
-	const url = '/index.php/apps/intravox/api/navigation'
-	const { navigation } = await (await page.request.get(url, { headers })).json()
+	const menu = menuApi(page, await sessionHeaders(page, ADMIN))
+	const navigation = await menu.read()
 	const items = navigation.items.filter((item) => !['site-protocolos', 'site-directorio', 'site-ayuda'].includes(item.id))
-	const saved = await page.request.post(url, { headers, data: { ...navigation, items } })
-	expect(saved.status(), await saved.text()).toBe(200)
+	await menu.save({ ...navigation, items })
 	await context.close()
 	for (const [group] of GROUPS) occ(['group:delete', group])
 	for (const [account] of PROFILES) occ(['user:profile', account.uid, 'role', ''])
@@ -87,6 +87,16 @@ test('the menu opens each fixed page, and each one passes the axe gate', async (
 		await page.getByRole('link', { name: entry, exact: true }).click()
 		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 		await expectWcag21Aa(page)
+	}
+})
+
+test('the Directorio\'s breadcrumb starts at «Inicio»', async ({ page, browser }) => {
+	const restore = await menuWithoutInicio(browser)
+	try {
+		await login(page, accounts.staff, `${APP}#page-directorio`)
+		await expectTrailFromInicio(page, ['Inicio', 'Directorio del personal'])
+	} finally {
+		await restore()
 	}
 })
 

@@ -17,3 +17,16 @@ export async function openGroup(page, kind) {
 		await header.click()
 	}
 }
+
+const NAVIGATION_API = '/index.php/apps/intravox/api/navigation'
+
+/** The menu as the app's API reads and saves it, on the session $headers hold (accounts.mjs, sessionHeaders()). */
+export function menuApi(page, headers) {
+	return {
+		read: async () => (await (await page.request.get(NAVIGATION_API, { headers })).json()).navigation,
+		save: async (navigation) => {
+			const saved = await page.request.post(NAVIGATION_API, { headers, data: navigation })
+			expect(saved.status(), await saved.text()).toBe(200)
+		},
+	}
+}

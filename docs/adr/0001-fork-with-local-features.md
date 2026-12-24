@@ -86,6 +86,11 @@ their owner, never restated.
     row is missing or stale, and the index walk, the reindex command's included, dates a row by the
     page's own modification time; a pull that rewrites PageMaintenanceService or PageIndexService
     keeps both (IntraVox#108).
+  - **Breadcrumb:** the first entry, on a public share of a whole language too, is the homepage
+    `HomepageResolverService` names, never the menu's first item, and `HomeCrumbLabel` labels it.
+    The resolver also reads a normalised `home/home.json`, and answers for a public share from the
+    shared folder; a pull that rewrites BreadcrumbBuilder, BreadcrumbService, ShareBreadcrumbBuilder
+    or HomepageResolverService keeps this (IntraVox#114).
   - **Named facet values:** a People widget facet may name the only values it offers, a group
     facet is labelled with group display names, and a «not in» group filter keeps that facet (the
     Directorio, IntraVox#41).
