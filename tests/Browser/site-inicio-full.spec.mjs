@@ -248,7 +248,7 @@ test('the jefatura\'s save in the editor keeps the accesos\' groups', async ({ p
 			await button.focus()
 			await page.keyboard.press('Enter')
 		}
-		await press(page.getByRole('button', { name: 'Editar esta página' }))
+		await press(page.getByRole('button', { name: 'Editar página', exact: true }))
 		await press(page.locator('.widget-wrapper').filter({ has: accesos(page) }).getByRole('button', { name: 'Editar widget' }))
 		const dialog = page.getByRole('dialog', { name: 'Editar enlaces' })
 		await expect(dialog.getByRole('combobox', { name: 'Diseño:' })).toHaveValue('row')

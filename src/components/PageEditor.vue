@@ -1882,12 +1882,6 @@ export default {
   justify-content: center;
   align-items: center;
   margin: 8px 0;
-  opacity: 0.6;
-  transition: opacity 0.2s ease;
-}
-
-.insert-row-container:hover {
-  opacity: 1;
 }
 
 .insert-row-btn {

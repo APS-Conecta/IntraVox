@@ -1,6 +1,6 @@
 {
-    "count": 1568,
-    "sha256": "036405005bed524baaba5ceacc9746186e230fe63f56df45e255310a0009d916",
+    "count": 1567,
+    "sha256": "932e8b7a27ec3c8fdf28c41208cec9f8ca2e49f40f30c929d26c2f438b63f653",
     "strings": [
         "— Not configured —",
         "… and {n} more",
@@ -420,7 +420,6 @@
         "Edit links",
         "Edit navigation",
         "Edit page",
-        "Edit this page",
         "Edit widget",
         "edited",
         "Education",
