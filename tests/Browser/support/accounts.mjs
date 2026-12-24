@@ -21,6 +21,12 @@ export const accounts = {
 	service: { uid: 'sample-service', password: PASSWORD, displayName: 'Cuenta de servicio' },
 }
 
+/**
+ * A staff account with no language of its own, as the suite's accounts are. Not one of $accounts:
+ * the spec that needs it ensures it and removes it, since «Directorio» lists every account.
+ */
+export const languageless = { uid: 'sample-sin-idioma', password: PASSWORD, displayName: 'Rayén Huenchumilla' }
+
 /** The instance's administrator (scripts/browser/instance.sh): the jefatura edits but cannot delete pages. */
 export const ADMIN = { uid: 'admin', password: 'admin' }
 
@@ -30,11 +36,12 @@ const GROUP_OF = {
 	[accounts.jefatura.uid]: 'IntraVox Editors',
 	[accounts.staff.uid]: 'IntraVox Users',
 	[accounts.newcomer.uid]: 'IntraVox Users',
+	'sample-sin-idioma': 'IntraVox Users',
 }
 
-/** The idempotent half of a sample account: Spanish as its language (the suite's content language, per its ADR-0014), the welcome wizard seen, and its IntraVox group when it has one — applied on every ensure, so an account a failed run half-wrote heals. */
+/** The idempotent half of an account: Spanish as its language (the suite's content language, per its ADR-0014) unless it is the one without a language, the welcome wizard seen, and its IntraVox group when it has one — applied on every ensure, so an account a failed run half-wrote heals. */
 function writeSettings(account) {
-	occ(['user:setting', account.uid, 'core', 'lang', 'es'])
+	if (account !== languageless) occ(['user:setting', account.uid, 'core', 'lang', 'es'])
 	// Nextcloud's welcome wizard covers the page of an account until it has seen the
 	// wizard's version: these accounts have seen them all.
 	occ(['user:setting', account.uid, 'firstrunwizard', 'show', '999.0.0'])
@@ -42,16 +49,19 @@ function writeSettings(account) {
 	if (group) occ(['group:adduser', group, account.uid])
 }
 
-/** Ensures the sample accounts exist: each is written with its display name when missing — occ cannot change a display name later — and its settings and group are applied every time. */
-export function ensureSampleAccounts() {
-	for (const account of Object.values(accounts)) {
-		try {
-			occ(['user:info', account.uid])
-		} catch {
-			occ(['user:add', '--password-from-env', `--display-name=${account.displayName}`, account.uid], { OC_PASS: account.password })
-		}
-		writeSettings(account)
+/** Writes $account with its display name when missing — occ cannot change a display name later — and applies its settings and group. */
+export function ensureAccount(account) {
+	try {
+		occ(['user:info', account.uid])
+	} catch {
+		occ(['user:add', '--password-from-env', `--display-name=${account.displayName}`, account.uid], { OC_PASS: account.password })
 	}
+	writeSettings(account)
+}
+
+/** Ensures the sample accounts exist. */
+export function ensureSampleAccounts() {
+	Object.values(accounts).forEach(ensureAccount)
 }
 
 /** Logs $account in through the login form, then lands on $path (an IntraVox page path). */

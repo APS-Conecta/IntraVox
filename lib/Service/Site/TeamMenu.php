@@ -30,7 +30,7 @@ final class TeamMenu {
 
     /** Brings the team entries up to date with the teams, adds the missing ones under «Equipos», and saves the navigation only when it changed. */
     public function sync(array $teams): void {
-        $navigation = $this->navigation->getNavigation();
+        $navigation = $this->navigation->getNavigation(InicioPage::LANGUAGE);
         $missing = array_combine(array_map($this->entryId(...), $teams), $teams);
         $current = $this->followTeams($navigation['items'] ?? [], $missing, null, $missing);
         $items = $this->withEntry($current, 'site-equipos', 'Equipos', function (array $kinds) use ($missing): array {
@@ -52,7 +52,7 @@ final class TeamMenu {
             return $kinds;
         });
         if ($items !== ($navigation['items'] ?? [])) {
-            $this->navigation->saveNavigation(['items' => $items] + $navigation);
+            $this->navigation->saveNavigation(['items' => $items] + $navigation, InicioPage::LANGUAGE);
         }
     }
 

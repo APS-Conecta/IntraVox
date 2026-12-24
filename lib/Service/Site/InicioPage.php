@@ -33,8 +33,8 @@ class InicioPage {
 
     public const ID = 'page-inicio';
 
-    /** The language folder the site command writes (suite ADR-0014). */
-    private const LANGUAGE = 'es';
+    /** The language the site command writes in, whoever runs it (suite ADR-0014). */
+    public const LANGUAGE = 'es';
 
     /** The waiting «Inicio», a lazy app config value: a whole page, read only when asked for. */
     private const WAITING = 'inicio_waiting';

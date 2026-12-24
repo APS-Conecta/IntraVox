@@ -824,6 +824,8 @@ namespace OCP\L10N;
 interface IFactory {
     /** Every language Nextcloud knows about: commonLanguages + otherLanguages. */
     public function getLanguages(): array;
+
+    public function getUserLanguage(?\OCP\IUser $user = null): string;
 }
 
 namespace OCP\Dashboard;

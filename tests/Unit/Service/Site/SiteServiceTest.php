@@ -95,6 +95,10 @@ class SiteServiceTest extends TestCase {
     /** @var array<int,array{string,?string}> setHomepageUniqueId() calls, as [uniqueId, language] */
     private array $pointerWrites = [];
     private ?string $pointer = null;
+    /** @var array<int,?string> the language of each navigation read and save */
+    private array $navigationLanguages = [];
+    /** @var array<int,?string> the language of each homepage pointer read */
+    private array $pointerReads = [];
     /** @var int delete() calls still to be refused as locked */
     private int $lockedDeletes = 0;
     /** @var int putContent() calls still to be refused as locked */
@@ -160,6 +164,8 @@ class SiteServiceTest extends TestCase {
         $this->events = [];
         $this->pointerWrites = [];
         $this->pointer = null;
+        $this->navigationLanguages = [];
+        $this->pointerReads = [];
         $this->lockedDeletes = 0;
         $this->lockedWrites = 0;
         $this->atRefusal = null;
@@ -252,6 +258,26 @@ class SiteServiceTest extends TestCase {
             ['1 heading:Del establecimiento', '1 text:Lo mismo para todo el personal.'],
             ['1 news:Avisos', '1 links:/Ver todos los avisos'],
         ], $this->inicioBlocks(['apps' => []] + self::FACTS));
+    }
+
+    /** The site is Spanish whatever language the account that runs the command has. */
+    public function testAnEmptyStorageRootGetsTheSiteInSpanishWhateverTheAccountsLanguage(): void {
+        $this->service(userLanguage: 'en', spanishFolder: false)->apply($this->writeFacts(self::FACTS));
+
+        $this->assertArrayHasKey('/IntraVox/es/inicio/inicio.json', $this->nodes);
+        $this->assertArrayNotHasKey('/IntraVox/en', $this->nodes);
+        $this->assertSame([['page-inicio', 'es']], $this->pointerWrites);
+        $this->assertSame(['es'], array_values(array_unique($this->pointerReads)));
+        $this->assertSame(['es'], array_values(array_unique($this->navigationLanguages)));
+    }
+
+    public function testTheLooseInicioMenuEntryIsRepointedInTheSpanishMenu(): void {
+        $this->navigationValue = ['items' => [['id' => 'home', 'title' => 'Inicio', 'uniqueId' => 'page-aps-00000001-0000-4000-8000-000000000001', 'url' => null, 'target' => null, 'children' => []]]];
+
+        $this->service(self::LOOSE_HOME, userLanguage: 'en')->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame('page-inicio', $this->navigationValue['items'][0]['uniqueId']);
+        $this->assertSame(['es'], array_values(array_unique($this->navigationLanguages)));
     }
 
     private function writeFacts(?array $facts): string {
@@ -368,14 +394,20 @@ class SiteServiceTest extends TestCase {
         }
     }
 
-    /** The service over the Spanish language folder, with $looseHome at its root when given. */
-    private function service(?string $looseHome = null): SiteService {
-        $es = $this->dir('/IntraVox/es');
+    /**
+     * The service over the Spanish language folder, with $looseHome at its root when given,
+     * run by an account whose language is $userLanguage. Without $spanishFolder the storage
+     * root is empty and the folders are FolderContext's own.
+     */
+    private function service(?string $looseHome = null, string $userLanguage = 'es', bool $spanishFolder = true): SiteService {
+        $es = $spanishFolder ? $this->dir('/IntraVox/es') : null;
         if ($looseHome !== null) {
             $this->file(self::LOOSE_PATH, $looseHome);
         }
         $base = $this->dir('/IntraVox');
-        $this->nodes['/IntraVox/es'] = $es;
+        if ($es !== null) {
+            $this->nodes['/IntraVox/es'] = $es;
+        }
         $this->nodes['/IntraVox'] = $base;
 
         $config = $this->createMock(IConfig::class);
@@ -389,18 +421,25 @@ class SiteServiceTest extends TestCase {
             }
         });
 
-        $folders = $this->fakeFolderContext(intraVox: $base, userLanguage: 'es', primaryLanguage: 'es', languageFolder: $es);
+        $folders = $this->fakeFolderContext(intraVox: $base, userLanguage: $userLanguage, primaryLanguage: 'es', languageFolder: $es);
 
         $navigation = $this->createMock(NavigationService::class);
-        $navigation->method('getNavigation')->willReturnCallback(fn (): array => $this->navigationValue);
-        $navigation->method('saveNavigation')->willReturnCallback(function (array $nav): array {
+        $navigation->method('getNavigation')->willReturnCallback(function (?string $language = null): array {
+            $this->navigationLanguages[] = $language;
+            return $this->navigationValue;
+        });
+        $navigation->method('saveNavigation')->willReturnCallback(function (array $nav, ?string $language = null): array {
+            $this->navigationLanguages[] = $language;
             $this->navigationValue = $nav;
             $this->navigationSaves++;
             return $nav;
         });
 
         $pointer = $this->createMock(HomepageService::class);
-        $pointer->method('getHomepageUniqueId')->willReturnCallback(fn (): ?string => $this->pointer);
+        $pointer->method('getHomepageUniqueId')->willReturnCallback(function (?string $language = null): ?string {
+            $this->pointerReads[] = $language;
+            return $this->pointer;
+        });
         $pointer->method('setHomepageUniqueId')->willReturnCallback(function (string $uniqueId, ?string $language = null): void {
             $this->pointerWrites[] = [$uniqueId, $language];
             $this->pointer = $uniqueId;
@@ -457,7 +496,7 @@ class SiteServiceTest extends TestCase {
         });
         $this->inicio = new InicioPage($config, $appConfig, $groups, $this->notifications(), $media, $folders, $versions, $this->pageIndex(), $this->fakeCacheInvalidator($cache));
 
-        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache)), new TeamMenu($navigation), new AvisoPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), $config), new FixedPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), new InicioHome($resolver, $pointer, $navigation, $folders, $config, $this->fakeCacheInvalidator($cache)), $config, $this->maintenance($locator));
+        return new SiteService($folders, $this->inicio, new TeamSite(new TeamPage($this->fakeCacheInvalidator($cache)), new TeamMenu($navigation), new AvisoPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), $config), new FixedPages(new SitePages($navigation), $this->fakeCacheInvalidator($cache)), new InicioHome($resolver, $pointer, $navigation, $config, $this->fakeCacheInvalidator($cache)), $config, $this->maintenance($locator));
     }
 
     private function maintenance(PageLocator $locator): PageMaintenanceService {

@@ -18,9 +18,8 @@ use OCP\IConfig;
  * builds «Inicio» for InicioPage to write into its own page folder, hands the
  * homepage to InicioHome, the teams to TeamSite and the
  * fixed pages to FixedPages; every page of the language then has its row in the
- * page index. A run with the same facts
- * writes nothing. The command runs under an occ user whose language is the content
- * language (es, suite ADR-0014), so the page lands in that language folder.
+ * page index. A run with the same facts writes nothing. Everything goes to
+ * InicioPage::LANGUAGE, whatever language the occ user has.
  */
 final class SiteService {
 
@@ -43,7 +42,8 @@ final class SiteService {
      */
     public function apply(string $factsPath): void {
         $facts = $this->readFacts($factsPath);
-        $root = $this->folders->languageFolder();
+        $root = $this->folders->writeLanguageFolder(InicioPage::LANGUAGE);
+        /** @var \OCP\Files\Folder $inicio */
         $inicio = $root->nodeExists('inicio') ? $root->get('inicio') : $root->newFolder('inicio');
         $json = json_encode($this->inicioPage($facts), JSON_UNESCAPED_UNICODE);
         $this->page->write($inicio, $json, $root);

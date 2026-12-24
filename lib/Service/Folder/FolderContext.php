@@ -13,27 +13,21 @@ use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use OCP\IConfig;
 use OCP\IL10N;
+use OCP\IUserManager;
 use OCP\IUserSession;
+use OCP\L10N\IFactory;
 
 /**
  * The explicit folder/location substrate of IntraVox — the ground every page
  * domain stands on.
  *
- * PageService historically WAS this substrate: the three protected seams
- * (getIntraVoxFolder / getLanguageFolder / getReadLanguageFolder) plus the
- * language resolution and path helpers lived on it as protected/private methods
- * that ~11 collaborators reached back through as $this-bound closures and that
- * 27 test-subclasses overrode. That implicit shared surface WAS the entanglement.
- * FolderContext makes it one explicit, injectable object with a single front
- * door.
+ * One explicit, injectable object for what PageService's collaborators once
+ * reached back into it for.
  *
- * DI-FIRST-CLASS: the substrate atoms are now real constructor dependencies
- * (rootFolder + userId + config + LanguageService + LanguageResolver +
- * PageLocator), so the DI container builds FolderContext directly and any
- * consumer can inject it. It owns BOTH the atoms (the mounted IntraVox mount
- * walk, the user's language, the #75 real-content probe) AND the composition on
- * top of them (the no-create read-folder resolution and the create-on-miss
- * write target of L2-02, the #75 effective-language order, the path helpers).
+ * DI-FIRST-CLASS: the substrate atoms are constructor dependencies, so the
+ * container builds it and any consumer injects it. It owns the atoms (the mount
+ * walk, the user's language, the #75 real-content probe) and the composition on
+ * them (read folder, write target, effective language, path helpers).
  *
  * Two test-only seams remain as optional constructor params: an explicit
  * $intraVoxOverride folder (so a fixture injects a fake mount without wiring a
@@ -94,6 +88,9 @@ final class FolderContext {
      *   WHOLESALE keep winning. Null = owned composition.
      * @param ?\Closure $languageFolder getLanguageFolder seam. Same story
      *   (languageFolderComposed). Null = owned composition.
+     * @param ?IFactory $l10nFactory Nextcloud's answer to a person's language, asked for the
+     *   account $userManager knows. Production/DI passes both; without them (test seams)
+     *   the account's own stored language is read.
      */
     public function __construct(
         private IRootFolder $rootFolder,
@@ -107,6 +104,8 @@ final class FolderContext {
         private ?\Closure $languageFolder = null,
         private ?IUserSession $userSession = null,
         private ?IL10N $l10n = null,
+        private ?IFactory $l10nFactory = null,
+        private ?IUserManager $userManager = null,
     ) {
         $this->userId = $userId ?? '';
     }
@@ -170,13 +169,14 @@ final class FolderContext {
         return $node;
     }
 
-    /** The current user's base language code (formerly the getUserLanguage seam). */
+    /** The user's language as Nextcloud gives it (forced, own, server default), as a base code. */
     public function userLanguage(): string {
         $userId = $this->userId();
         if (!$userId) {
             return LanguageResolver::DEFAULT_LANGUAGE;
         }
-        $lang = $this->config->getUserValue($userId, 'core', 'lang', LanguageResolver::DEFAULT_LANGUAGE);
+        $lang = $this->l10nFactory?->getUserLanguage($this->userManager?->get($userId))
+            ?? $this->config->getUserValue($userId, 'core', 'lang', LanguageResolver::DEFAULT_LANGUAGE);
         // Base-code extraction + malformed-value guard (Phase 9: LanguageResolver).
         return $this->language->baseLanguageCode($lang);
     }

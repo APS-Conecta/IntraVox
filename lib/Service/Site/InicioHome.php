@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service\Site;
 
 use OCA\IntraVox\Service\Cache\PageCacheInvalidator;
-use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\HomepageService;
 use OCA\IntraVox\Service\NavigationService;
@@ -28,7 +27,6 @@ final class InicioHome {
         private HomepageResolverService $resolver,
         private HomepageService $pointer,
         private NavigationService $navigation,
-        private FolderContext $folders,
         private IConfig $config,
         private PageCacheInvalidator $cacheInvalidator,
     ) {
@@ -42,8 +40,8 @@ final class InicioHome {
      */
     public function apply(Folder $root, string $inicioId): void {
         $loose = $root->nodeExists('home.json') ? $root->get('home.json') : null;
-        if ($loose instanceof File || $this->pointer->getHomepageUniqueId($this->folders->userLanguage()) === null) {
-            $this->resolver->setHomepage($inicioId);
+        if ($loose instanceof File || $this->pointer->getHomepageUniqueId(InicioPage::LANGUAGE) === null) {
+            $this->resolver->setHomepage($inicioId, InicioPage::LANGUAGE);
         }
         if (!$loose instanceof File) {
             return;
@@ -60,7 +58,7 @@ final class InicioHome {
 
     /** Points every menu entry of the page $from at the page $to. */
     private function repointMenu(string $from, string $to): void {
-        $navigation = $this->navigation->getNavigation();
+        $navigation = $this->navigation->getNavigation(InicioPage::LANGUAGE);
         $items = $navigation['items'] ?? [];
         array_walk_recursive($items, function (mixed &$value, int|string $key) use ($from, $to): void {
             if ($key === 'uniqueId' && $value === $from) {
@@ -68,7 +66,7 @@ final class InicioHome {
             }
         });
         if ($items !== ($navigation['items'] ?? [])) {
-            $this->navigation->saveNavigation(['items' => $items] + $navigation);
+            $this->navigation->saveNavigation(['items' => $items] + $navigation, InicioPage::LANGUAGE);
         }
     }
 }

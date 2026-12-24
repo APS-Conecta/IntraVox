@@ -42,7 +42,7 @@ final class SitePages {
      * the page is first written: from then on the entry is the editors', and stays removed.
      */
     public function addMenuEntry(string $id, string $title, string $pageId, ?string $before = null): void {
-        $navigation = $this->navigation->getNavigation();
+        $navigation = $this->navigation->getNavigation(InicioPage::LANGUAGE);
         $items = $navigation['items'] ?? [];
         $ids = array_column($items, 'id');
         if (in_array($id, $ids, true)) {
@@ -52,6 +52,6 @@ final class SitePages {
         array_splice($items, $at === false ? count($items) : $at, 0, [
             ['id' => $id, 'title' => $title, 'uniqueId' => $pageId, 'url' => null, 'target' => null, 'children' => []],
         ]);
-        $this->navigation->saveNavigation(['items' => $items] + $navigation);
+        $this->navigation->saveNavigation(['items' => $items] + $navigation, InicioPage::LANGUAGE);
     }
 }
