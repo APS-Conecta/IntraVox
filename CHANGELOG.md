@@ -6,6 +6,18 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-24 — Saving while a page is loading waits for the file instead of failing
+
+### Changed
+
+- The news feed, its images and external calendars apply the app's existing address rules to every address they request, through one shared path. Ordinary redirects keep working, at most 5 in a row (#119).
+- The browser check in CI installs Chromium without system packages, so a slow Ubuntu mirror cannot stop it (#141).
+
+### Fixed
+
+- A page write that meets another request's lock waits for it instead of failing, and keeps a save that landed meanwhile: rename, move, reorder, translation link, protection, restore, templates and new homepages (#100).
+- Saving the menu, the footer or the homepage choice, importing pages and media, and the text repair command wait for another request to release a file instead of failing (#140).
+
 ## [3.4.0] - 2026-12-24 — The site command writes the intranet, app blocks show each person's items, and one site header carries the menu
 
 ### Added
