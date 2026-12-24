@@ -14,7 +14,8 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { PAGES_API } from './support/avisos.mjs'
 import { expectTrailFromInicio, menuWithoutInicio } from './support/breadcrumb.mjs'
-import { importSeed, occ, SEAM } from './support/instance.mjs'
+import { basicAuth } from './support/dav.mjs'
+import { BASE, importSeed, occ, SEAM } from './support/instance.mjs'
 import { openGroup, teamLink } from './support/menu.mjs'
 
 const FACTS = `${SEAM}/support/seeds/site-teams/facts.json`
@@ -43,6 +44,23 @@ test('the menu lists each team under its kind and each entry opens its page', as
 			await teamLink(page, name).click()
 			await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 		}
+	}
+})
+
+test('a Team page lists the files of the folder the facts name', async ({ page, request }) => {
+	// The staff account's own folder stands for the Team folder the suite mounts there.
+	const parent = `${BASE}/remote.php/dav/files/${accounts.staff.uid}/Programas`
+	const headers = { Authorization: basicAuth(accounts.staff) }
+	expect((await request.fetch(parent, { method: 'MKCOL', headers })).status()).toBe(201)
+	try {
+		expect((await request.fetch(`${parent}/Cardiovascular`, { method: 'MKCOL', headers })).status()).toBe(201)
+		expect((await request.put(`${parent}/Cardiovascular/Control%20de%20presi%C3%B3n.txt`, { headers, data: 'control' })).status()).toBe(201)
+		await login(page, accounts.staff, '/apps/intravox/#page-inicio')
+		await openGroup(page, 'Programas')
+		await teamLink(page, 'Programa Cardiovascular').click()
+		await expect(page.getByText('Control de presión')).toBeVisible()
+	} finally {
+		await request.delete(parent, { headers })
 	}
 })
 

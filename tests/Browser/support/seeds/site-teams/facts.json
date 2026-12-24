@@ -7,7 +7,7 @@
   "teams": [
     {"id": "12", "kind": "sector", "name": "Sector Norte", "jefatura": "Jefe/a de Sector Norte"},
     {"id": "911", "kind": "sector", "name": "Sector Sur", "jefatura": "Jefe/a de Sector Sur"},
-    {"id": "30", "kind": "programa", "name": "Programa Cardiovascular", "jefatura": "Jefe/a del Programa Cardiovascular"},
+    {"id": "30", "kind": "programa", "name": "Programa Cardiovascular", "jefatura": "Jefe/a del Programa Cardiovascular", "folder": "Programas/Cardiovascular"},
     {"id": "930", "kind": "unidad", "name": "SOME", "jefatura": "Jefe/a de SOME"},
     {"id": "41", "kind": "unidad", "name": "Farmacia", "jefatura": "Jefe/a de Farmacia"},
     {"id": "932", "kind": "unidad", "name": "Vacunatorio", "jefatura": "Jefe/a de Vacunatorio"},

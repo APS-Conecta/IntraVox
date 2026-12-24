@@ -22,7 +22,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * naming it, having written nothing.
  *
  * The facts are one JSON object: «establishment» (name, comuna, servicio), «teams» (each id,
- * kind, name, jefatura), «apps» (the installed Nextcloud app ids; one the command does not know
+ * kind, name, jefatura and, optionally, «folder», the path of the team's shared folder from the
+ * Files root, which its page lists, as a string (empty or missing: the team's name), «apps» (the installed Nextcloud app ids; one the command does not know
  * is ignored), «directory» (categories, serviceAccounts) and, optionally, «efemerides», the
  * public ICS link of the Efemérides calendar as a string (empty or missing: «Inicio» has no
  * Efemérides block).
