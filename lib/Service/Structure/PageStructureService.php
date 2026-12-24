@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Structure;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCA\IntraVox\Exception\CrossLanguageMoveException;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Exception\PageNotFoundException;
@@ -225,11 +226,7 @@ class PageStructureService {
                 : $this->locator->findPageById($targetParentFolder, $this->idUtils->sanitizeId($pageId));
             if ($movedResult && isset($movedResult['file'])) {
                 $file = $movedResult['file'];
-                $data = json_decode($file->getContent(), true);
-                if (is_array($data) && array_key_exists('order', $data)) {
-                    unset($data['order']);
-                    $file->putContent(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-                }
+                PageFiles::rewrite($file, fn (array $data): ?array => array_key_exists('order', $data) ? array_diff_key($data, ['order' => null]) : null);
             }
         } catch (\Throwable $e) {
             // Non-fatal: the move succeeded; ordering just falls back to legacy.

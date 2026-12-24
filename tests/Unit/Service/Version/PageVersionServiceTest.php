@@ -20,6 +20,8 @@ use PHPUnit\Framework\TestCase;
  * it accompanies.
  */
 class PageVersionServiceTest extends TestCase {
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsLockedFiles;
+
 
     private function makeService(?IVersionManager $manager, bool $withUser = true): PageVersionService {
         $user = null;
@@ -242,6 +244,31 @@ class PageVersionServiceTest extends TestCase {
             $this->assertSame($wall, ($out['protected'] ?? false) === true, 'the returned page keeps the wall state it had');
             $this->assertNotNull($written, 'the carried flag is written back to the page file');
             $this->assertSame($wall, ($written['protected'] ?? false) === true);
+        }
+    }
+
+    public function testARestoreCarriesTheWallOverALockAndTheSaveThatLanded(): void {
+        foreach ([false, true] as $setByOther) {
+            $target = $this->makeVersion(1_600_000_000);
+            $manager = $this->createMock(IVersionManager::class);
+            $manager->method('getVersionsForFile')->willReturn([$target]);
+            $file = $this->createMock(File::class);
+            $file->method('getName')->willReturn('about.json');
+            $file->method('getContent')->willReturn('{"uniqueId":"page-x","protected":true}');
+            [$freshFile, $disk] = $this->lockedFile(
+                '/IntraVox/en/about/about.json',
+                ['uniqueId' => 'page-x', 'title' => 'Old'],
+                meanwhile: fn (\stdClass $disk) => $disk->page = ['uniqueId' => 'page-x', 'title' => 'Theirs']
+                    + ($setByOther ? ['protected' => true] : [])
+            );
+            $folder = $this->createMock(Folder::class);
+            $folder->method('get')->willReturn($freshFile);
+
+            $out = $this->makeService($manager)->restoreToTimestamp($file, $folder, 1_600_000_000);
+
+            $this->assertSame(['uniqueId' => 'page-x', 'title' => 'Theirs', 'protected' => true], $disk->page);
+            $this->assertSame($setByOther ? 0 : 1, $disk->writes, 'a wall someone else set is left alone');
+            $this->assertTrue($out['protected']);
         }
     }
 }

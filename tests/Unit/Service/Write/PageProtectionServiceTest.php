@@ -26,6 +26,7 @@ class PageProtectionServiceTest extends TestCase {
     use BuildsCacheFixtures;
     use BuildsFolderFixtures;
     use BuildsNodeFixtures;
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsLockedFiles;
 
     /** @var string[] side effects in order: version.snapshot, file.write, cache.<uniqueId> */
     private array $events = [];
@@ -67,6 +68,44 @@ class PageProtectionServiceTest extends TestCase {
         $this->assertSame([], $this->events, 'no version, no cache churn either');
     }
 
+    public function testAWallThatMeetsALockIsRaisedOverTheSaveThatLandedMeanwhile(): void {
+        [$file, $disk] = $this->lockedFile(
+            '/IntraVox/en/noticias/noticias.json',
+            ['uniqueId' => 'page-wall', 'title' => 'Noticias'],
+            meanwhile: fn (\stdClass $disk) => $disk->page['title'] = 'Theirs'
+        );
+
+        $r = $this->service([], $file)->setProtected('page-wall', true);
+
+        $this->assertTrue($r['changed']);
+        $this->assertSame(['uniqueId' => 'page-wall', 'title' => 'Theirs', 'protected' => true], $disk->page);
+        $this->assertSame(['version.snapshot', 'version.snapshot', 'cache.page-wall'], $this->events);
+    }
+
+    public function testAWallSomeoneElseSetDuringTheWaitIsNotWrittenAgain(): void {
+        [$file, $disk] = $this->lockedFile(
+            '/IntraVox/en/noticias/noticias.json',
+            ['uniqueId' => 'page-wall'],
+            meanwhile: fn (\stdClass $disk) => $disk->page['protected'] = true
+        );
+
+        $r = $this->service([], $file)->setProtected('page-wall', true);
+
+        $this->assertFalse($r['changed']);
+        $this->assertSame(0, $disk->writes);
+    }
+
+    public function testAWallOnAPageThatStaysLockedFails(): void {
+        [$file, $disk] = $this->lockedFile('/IntraVox/en/noticias/noticias.json', ['uniqueId' => 'page-wall'], PHP_INT_MAX);
+
+        try {
+            $this->service([], $file)->setProtected('page-wall', true);
+            $this->fail('the lock reaches the caller');
+        } catch (\OCP\Lock\LockedException) {
+            $this->assertSame(['version.snapshot'], $this->events, 'one version however many tries');
+        }
+    }
+
     public function testStatusReadsTheMarker(): void {
         $this->assertTrue($this->service(['uniqueId' => 'page-wall', 'protected' => true])->status('page-wall')['protected']);
         $this->assertFalse($this->service(['uniqueId' => 'page-wall'])->status('page-wall')['protected']);
@@ -81,7 +120,7 @@ class PageProtectionServiceTest extends TestCase {
 
     // ── fixture: /IntraVox/en/noticias/noticias.json holding $stored ────────────────────────
 
-    private function service(array $stored): PageProtectionService {
+    private function service(array $stored, ?File $held = null): PageProtectionService {
         $file = $this->createMock(File::class);
         $file->method('getName')->willReturn('noticias.json');
         $file->method('getType')->willReturn(FileInfo::TYPE_FILE);
@@ -93,7 +132,7 @@ class PageProtectionServiceTest extends TestCase {
             $this->written = json_decode($json, true);
             return true;
         });
-        $page = $this->makeFolder('/IntraVox/en/noticias', ['noticias.json' => $file]);
+        $page = $this->makeFolder('/IntraVox/en/noticias', ['noticias.json' => $held ?? $file]);
         $lang = $this->makeFolder('/IntraVox/en', ['noticias' => $page]);
         $base = $this->makeFolder('/IntraVox', ['en' => $lang]);
 

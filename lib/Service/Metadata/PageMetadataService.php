@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Metadata;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\NavigationService;
@@ -207,15 +208,15 @@ final class PageMetadataService {
         $newTitle = null;
         if (isset($metadata['title']) && $metadata['title'] !== $data['title']) {
             $newTitle = $this->sanitizeText($metadata['title']);
-            $data['title'] = $newTitle;
             $changed = true;
         }
 
         // Save if changed
         if ($changed) {
-            // Create version before update using VersionsBackend
-            $this->pageVersionService->createBeforeUpdate($file);
-            $file->putContent(json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            $data = PageFiles::rewrite($file, function (array $stored) use ($newTitle, &$oldTitle): array {
+                $oldTitle = $stored['title'] ?? '';
+                return array_replace($stored, ['title' => $newTitle]);
+            }, $this->pageVersionService->createBeforeUpdate(...));
 
             // Keep the navigation menu label in sync when the page is renamed,
             // but only when the label still matched the old title — a label that

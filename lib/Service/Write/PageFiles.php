@@ -20,6 +20,26 @@ final class PageFiles {
         return $folder->newFile($name, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 
+    /** retry()d read-change-write: each try reads again (a save that landed is kept), $change returns null to write nothing, $snapshot versions each content replaced. */
+    public static function rewrite(File $file, \Closure $change, ?\Closure $snapshot = null): ?array {
+        $written = $seen = null;
+        self::retry(function () use ($file, $change, $snapshot, &$written, &$seen): void {
+            $content = $file->getContent();
+            $data = json_decode($content, true);
+            $written = is_array($data) ? $change($data) : null;
+            if ($written === null) {
+                return;
+            }
+            if ($content !== $seen) {
+                // After a save landed, a fresh node: this one still reports the old mtime, which names the version.
+                $snapshot?->__invoke($seen === null ? $file : $file->getParent()->get($file->getName()));
+                $seen = $content;
+            }
+            $file->putContent(json_encode($written, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        });
+        return $written;
+    }
+
     /** Retries $write while another request's lock holds the file or folder, up to ATTEMPTS tries (matched by type: core's delete() does not declare the lock it throws); $between runs before each retry. */
     public static function retry(\Closure $write, ?\Closure $between = null): void {
         for ($attempt = 1; ; $attempt++) {

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Version;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCA\Files_Versions\Versions\IVersion;
 use OCA\Files_Versions\Versions\IVersionManager;
 use OCA\IntraVox\Service\Write\PageProtectionService;
@@ -125,12 +126,8 @@ class PageVersionService {
             }
             if (is_array($restoredData) && $freshFile instanceof File
                 && PageProtectionService::isProtected($restoredData) !== $wasProtected) {
-                if ($wasProtected) {
-                    $restoredData['protected'] = true;
-                } else {
-                    unset($restoredData['protected']);
-                }
-                $freshFile->putContent(json_encode($restoredData, JSON_PRETTY_PRINT));
+                $restoredData = PageFiles::rewrite($freshFile, fn (array $stored): ?array => PageProtectionService::mark($stored, $wasProtected))
+                    ?? PageProtectionService::mark($restoredData, $wasProtected);
             }
             return $restoredData;
         } catch (\Exception $e) {

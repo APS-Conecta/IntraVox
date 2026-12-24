@@ -37,6 +37,7 @@ use Psr\Log\LoggerInterface;
 class PageReordererTest extends TestCase {
 
     use BuildsCollaboratorFixtures;
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsLockedFiles;
     /** Build a File mock that records putContent() calls into $writes. */
     private function reorderFile(string $path, array $json, array &$writes): File {
         $file = $this->createMock(File::class);
@@ -109,6 +110,18 @@ class PageReordererTest extends TestCase {
         $this->assertEquals(0, json_decode($writes['/lang/c.json'], true)['order']);
         $this->assertEquals(1, json_decode($writes['/lang/a.json'], true)['order']);
         $this->assertEquals(2, json_decode($writes['/lang/b.json'], true)['order']);
+    }
+
+    public function testAReorderThatMeetsALockKeepsTheSaveThatLandedMeanwhile(): void {
+        [$file, $disk] = $this->lockedFile(
+            '/lang/a.json',
+            ['uniqueId' => 'page-a', 'title' => 'A'],
+            meanwhile: fn (\stdClass $disk) => $disk->page['title'] = 'Theirs'
+        );
+
+        $this->makeReorderer(null)->reorder(null, ['page-a'], $this->parentFolder([$file]));
+
+        $this->assertSame(['uniqueId' => 'page-a', 'title' => 'Theirs', 'order' => 0], $disk->page);
     }
 
     public function testReorderWritesOrderToFolderLayoutChildren(): void {

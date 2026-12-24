@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Reorder;
 
+use OCA\IntraVox\Service\Write\PageFiles;
 use OCA\IntraVox\Service\Homepage\HomepageResolverService;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCP\Files\NotFoundException;
@@ -118,9 +119,7 @@ class PageReorderer {
             }
 
             if (($data['order'] ?? null) !== $index) {
-                $data['order'] = $index;
-                $encoded = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-                $file->putContent($encoded);
+                PageFiles::rewrite($file, fn (array $stored): array => array_replace($stored, ['order' => $index]));
             }
         }
 

@@ -38,6 +38,7 @@ class PageMetadataServiceTest extends TestCase {
     use BuildsCacheFixtures;
     use BuildsServiceDoubles;
     use BuildsCollaboratorFixtures;
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsLockedFiles;
 
     /**
      * The locator's per-id resolution a test installs. Returns
@@ -58,7 +59,10 @@ class PageMetadataServiceTest extends TestCase {
      * walking these folders. The real PageDataEnricher (over inert collaborators)
      * derives path/parent/language from the resolved folder's path (#70 gate).
      */
-    private function buildService(): PageMetadataService {
+    private function buildService(
+        ?PageVersionService $versions = null,
+        ?\OCA\IntraVox\Service\NavigationService $navigation = null
+    ): PageMetadataService {
         $locator = $this->createMock(PageLocator::class);
         $locator->method('locatePageAnyLanguage')
             ->willReturnCallback(fn($root, $folder, string $id) => ($this->resolveFn)($id));
@@ -92,9 +96,9 @@ class PageMetadataServiceTest extends TestCase {
 
         return new PageMetadataService(
             new PageIdUtils(),
-            $this->createMock(PageVersionService::class),
+            $versions ?? $this->createMock(PageVersionService::class),
             $this->createMock(PageIndexService::class),
-            $this->doubleOrBuild(\OCA\IntraVox\Service\NavigationService::class),
+            $navigation ?? $this->doubleOrBuild(\OCA\IntraVox\Service\NavigationService::class),
             $this->doubleOrBuild(\OCA\IntraVox\Service\Sanitize\PageShapeSanitizer::class),
             $folders,
             $enricher,
@@ -142,6 +146,38 @@ class PageMetadataServiceTest extends TestCase {
             : null;
 
         return $this->buildService();
+    }
+
+    public function testARenameThatMeetsALockKeepsTheSaveThatLandedMeanwhile(): void {
+        [$file, $disk] = $this->lockedFile(
+            '/IntraVox/en/about/about.json',
+            ['uniqueId' => 'page-about', 'title' => 'About'],
+            meanwhile: fn (\stdClass $disk) => $disk->page = ['uniqueId' => 'page-about', 'title' => 'Theirs', 'text' => 'kept']
+        );
+        $folder = $this->makeFolder('/IntraVox/en/about', ['about.json' => $file]);
+        $this->resolveFn = fn (string $id) => ['file' => $file, 'folder' => $folder];
+        $snapshots = [];
+        $versions = $this->createMock(PageVersionService::class);
+        // The first node keeps the mtime it read before the other save, as core's cached fileInfo does.
+        $file->method('getMTime')->willReturn(100);
+        $disk->fresh = $this->createMock(File::class);
+        $disk->fresh->method('getMTime')->willReturn(200);
+        $versions->method('createBeforeUpdate')->willReturnCallback(function (File $node) use ($disk, &$snapshots): void {
+            $snapshots[] = [$node->getMTime(), $disk->page['title']];
+        });
+        $menu = null;
+        $navigation = $this->createMock(\OCA\IntraVox\Service\NavigationService::class);
+        $navigation->method('getNavigation')->willReturn(['items' => [['uniqueId' => 'page-about', 'title' => 'Theirs']]]);
+        $navigation->method('saveNavigation')->willReturnCallback(function (array $saved) use (&$menu): array {
+            $menu = $saved['items'][0]['title'];
+            return $saved;
+        });
+
+        $this->buildService($versions, $navigation)->updatePageMetadata('page-about', ['title' => 'Mine']);
+
+        $this->assertSame(['uniqueId' => 'page-about', 'title' => 'Mine', 'text' => 'kept'], $disk->page);
+        $this->assertSame([[100, 'About'], [200, 'Theirs']], $snapshots, 'each content about to be replaced is versioned under its own mtime');
+        $this->assertSame('Mine', $menu, 'the label matched the title that was replaced');
     }
 
     public function testUnknownPageThrowsPageNotFoundWithTheIdInTheMessage(): void {
