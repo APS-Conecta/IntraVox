@@ -1183,6 +1183,57 @@ class SiteServiceTest extends TestCase {
         $this->assertSame('Sector Norte', $page['title']);
     }
 
+    private const NESTED = 'Sectores/Sector Norte';
+
+    /** The folder the Sector Norte page's file block lists. */
+    private function norteFolder(): string {
+        $page = json_decode($this->contents[self::NORTE_PAGE], true);
+        return $page['layout']['rows'][0]['widgets'][0]['config']['folderPath'];
+    }
+
+    public function testATeamPagesFileBlockListsTheFactsFolder(): void {
+        $this->runs($this->norteBecomes(['folder' => self::NESTED]));
+
+        $this->assertSame(self::NESTED, $this->norteFolder());
+    }
+
+    public function testAnEmptyFolderStandsForTheTeamsName(): void {
+        $this->runs($this->norteBecomes(['folder' => '']));
+
+        $this->assertSame('Sector Norte', $this->norteFolder());
+    }
+
+    public function testAChangedFolderAloneIsFollowed(): void {
+        $this->runs(self::FACTS, $this->norteBecomes(['folder' => self::NESTED]));
+
+        $this->assertSame(self::NESTED, $this->norteFolder());
+        $page = json_decode($this->contents[self::NORTE_PAGE], true);
+        $this->assertSame('Avisos/Sector Norte', $page['layout']['rows'][0]['widgets'][1]['sourcePath']);
+    }
+
+    /** v3.4.x recorded no folder: its record stands for the name. */
+    public function testARecordWithoutAFolderStillMovesAnUntouchedPage(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $record = json_decode($this->configValues['team_pages'], true);
+        $this->configValues['team_pages'] = json_encode(array_map(fn (array $team): array => array_diff_key($team, ['folder' => 0]), $record));
+
+        $service->apply($this->writeFacts($this->norteBecomes(['folder' => self::NESTED])));
+
+        $this->assertSame(self::NESTED, $this->norteFolder());
+    }
+
+    public function testAFolderStaffChoseStays(): void {
+        $service = $this->service();
+        $service->apply($this->writeFacts($this->norteBecomes(['folder' => self::NESTED])));
+        $this->contents[self::NORTE_PAGE] = str_replace(json_encode(self::NESTED), '"Turnos"', $this->contents[self::NORTE_PAGE]);
+        $this->assertSame('Turnos', $this->norteFolder());
+
+        $service->apply($this->writeFacts($this->norteBecomes(['folder' => 'Sectores/Norte'])));
+
+        $this->assertSame('Turnos', $this->norteFolder());
+    }
+
     /**
      * @dataProvider pagesTheRenameLeavesProvider
      */
@@ -1742,6 +1793,10 @@ class SiteServiceTest extends TestCase {
         unset($missingTeamField['teams'][1]['jefatura']);
         $badKind = $facts();
         $badKind['teams'][0]['kind'] = 'brigada';
+        $badFolder = $facts();
+        $badFolder['teams'][0]['folder'] = ['Sectores'];
+        $nullFolder = $facts();
+        $nullFolder['teams'][0]['folder'] = null;
         $missingApps = $facts();
         unset($missingApps['apps']);
         $badApps = $facts();
@@ -1756,6 +1811,8 @@ class SiteServiceTest extends TestCase {
             'missing establishment.servicio' => [$missingServicio, 'Missing field: establishment.servicio'],
             'missing teams[1].jefatura' => [$missingTeamField, 'Missing field: teams[1].jefatura'],
             'invalid teams[0].kind' => [$badKind, 'Invalid field: teams[0].kind'],
+            'folder that is no string' => [$badFolder, 'Invalid field: teams[0].folder'],
+            'null folder' => [$nullFolder, 'Invalid field: teams[0].folder'],
             'missing apps' => [$missingApps, 'Missing field: apps'],
             'invalid apps' => [$badApps, 'Invalid field: apps'],
             'efemerides that is no string' => [['efemerides' => ['https://nube.example/a.ics']] + self::FACTS, 'Invalid field: efemerides'],

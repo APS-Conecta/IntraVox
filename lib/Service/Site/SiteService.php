@@ -70,9 +70,9 @@ final class SiteService {
     }
 
     /**
-     * Read the facts and validate the whole shape, naming the first field
-     * that is missing or malformed. «efemerides» alone is optional: the public
-     * ICS link of the Efemérides calendar, a string.
+     * Read the facts and validate the whole shape, naming the first field that is missing or
+     * malformed. «efemerides» (the public ICS link of the Efemérides calendar) and each team's
+     * «folder» are optional strings; a missing or empty folder is returned as the team's name.
      * @return array the facts
      */
     private function readFacts(string $factsPath): array {
@@ -98,6 +98,11 @@ final class SiteService {
             if (!in_array($team['kind'], ['sector', 'programa', 'unidad'], true)) {
                 throw new \InvalidArgumentException("Invalid field: teams[{$i}].kind");
             }
+            if (array_key_exists('folder', $team) && !is_string($team['folder'])) {
+                throw new \InvalidArgumentException("Invalid field: teams[{$i}].folder");
+            }
+            // The one place the default lives: every reader of the facts gets a folder.
+            $facts['teams'][$i]['folder'] = ($team['folder'] ?? '') === '' ? $team['name'] : $team['folder'];
         }
         if (array_filter($this->needArray($facts, 'apps', 'apps'), 'is_string') !== $this->needArray($facts, 'apps', 'apps')) {
             throw new \InvalidArgumentException('Invalid field: apps');

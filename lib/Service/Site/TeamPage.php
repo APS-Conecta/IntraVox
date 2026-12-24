@@ -13,8 +13,8 @@ use OCP\Files\Folder;
 
 /**
  * A Team page's file on a run of the site command: written into its own page
- * folder when missing, never removed, and rewritten only when its team's name
- * or jefatura changes, where a value still equals what the command wrote.
+ * folder when missing, never removed, and rewritten only when its team's name,
+ * jefatura or folder changes, where a value still equals what the command wrote.
  */
 final class TeamPage {
 
@@ -36,7 +36,7 @@ final class TeamPage {
     /**
      * Writes the Team page into its own folder, or has the page already there follow its team.
      *
-     * @param ?array $was the name and jefatura the command last wrote for this team
+     * @param ?array $was the name, jefatura and folder the command last wrote for this team
      */
     public function write(Folder $root, array $team, ?array $was): void {
         $id = self::id($team);
@@ -49,7 +49,12 @@ final class TeamPage {
             return;
         }
         $file = $folder->get($id . '.json');
-        if ($file instanceof File && $was !== null && ($was['name'] !== $team['name'] || $was['jefatura'] !== $team['jefatura'])) {
+        if (!$file instanceof File || $was === null) {
+            return;
+        }
+        // A record from v3.4.x holds no folder: the page it wrote lists the name.
+        $was['folder'] ??= $was['name'];
+        if ([$was['name'], $was['jefatura'], $was['folder']] !== [$team['name'], $team['jefatura'], $team['folder']]) {
             $this->follow($file, $was, $team);
         }
     }
@@ -57,7 +62,7 @@ final class TeamPage {
     /** Rewrites the title and the block values that still hold what the command wrote for the team. */
     private function follow(File $file, array $was, array $team): void {
         $moves = [
-            'folderPath' => [$was['name'], $team['name']],
+            'folderPath' => [$was['folder'], $team['folder']],
             'sourcePath' => [AvisoPages::path($was['name']), AvisoPages::path($team['name'])],
             'value' => [$was['jefatura'], $team['jefatura']],
         ];
@@ -119,7 +124,7 @@ final class TeamPage {
             'layout' => ['rows' => [[
                 'columns' => 1,
                 'widgets' => [
-                    ['type' => 'file-story', 'column' => 1, 'order' => 1, 'config' => ['folderPath' => $team['name'], 'mode' => 'list']],
+                    ['type' => 'file-story', 'column' => 1, 'order' => 1, 'config' => ['folderPath' => $team['folder'], 'mode' => 'list']],
                     ['type' => 'news', 'column' => 1, 'order' => 2, 'title' => 'Avisos del equipo', 'sourcePath' => AvisoPages::path($team['name'])],
                     ['type' => 'people', 'column' => 1, 'order' => 3, 'title' => 'Jefatura', 'selectionMode' => 'filter', 'filters' => [
                         ['fieldName' => 'role', 'operator' => 'equals', 'value' => $team['jefatura']],

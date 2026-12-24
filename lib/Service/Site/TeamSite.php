@@ -13,7 +13,7 @@ use OCP\IConfig;
 /**
  * The site command's teams (spec IntraVox#34, «The site command»): each declared
  * team, but the private unidades, gets a Team page (TeamPage), an entry under
- * «Equipos» (TeamMenu) and an avisos folder (AvisoPages). «team_pages» holds the name and jefatura the command
+ * «Equipos» (TeamMenu) and an avisos folder (AvisoPages). «team_pages» holds the name, jefatura and folder the command
  * last wrote for each stable id, so a page can follow a change of them.
  */
 final class TeamSite {
@@ -43,7 +43,7 @@ final class TeamSite {
         $this->avisos->apply($root, $teams, $written);
         foreach ($teams as $team) {
             $this->pages->write($root, $team, $written[$team['id']] ?? null);
-            $written[$team['id']] = ['name' => $team['name'], 'jefatura' => $team['jefatura']];
+            $written[$team['id']] = ['name' => $team['name'], 'jefatura' => $team['jefatura'], 'folder' => $team['folder']];
         }
         $record = json_encode($written, JSON_UNESCAPED_UNICODE);
         if ($record !== $stored) {
