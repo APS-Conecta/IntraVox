@@ -151,7 +151,7 @@
     "lib/Service/Sanitize/ColorSanitizer.php": 41,
     "lib/Service/Sanitize/HtmlSanitizer.php": 93,
     "lib/Service/Sanitize/MediaSanitizer.php": 294,
-    "lib/Service/Sanitize/OutboundRequest.php": 36,
+    "lib/Service/Sanitize/OutboundRequest.php": 30,
     "lib/Service/Sanitize/OutboundUrlValidator.php": 94,
     "lib/Service/Sanitize/OwnOrigin.php": 38,
     "lib/Service/Sanitize/PageShapeSanitizer.php": 1393,

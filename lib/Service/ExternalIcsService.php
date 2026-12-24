@@ -70,14 +70,14 @@ class ExternalIcsService {
         }
 
         try {
-            $response = OutboundRequest::get($this->urlValidator, $this->httpClient->newClient(), $url, [
+            $response = OutboundRequest::get($this->httpClient->newClient(), $url, [
                 'timeout' => self::HTTP_TIMEOUT,
                 'nextcloud' => ['allow_local_address' => $this->ownOrigin->matches($url)],
                 'headers' => [
                     'Accept' => 'text/calendar, application/calendar+json',
                     'User-Agent' => 'IntraVox/1.0 (Nextcloud Calendar Widget)',
                 ],
-            ], OutboundUrlValidator::SCHEMES_HTTPS_ONLY, 'ICS URL', $this->ownOrigin->matches(...));
+            ], $this->validateUrl(...));
 
             $body = $response->getBody();
             if (strlen($body) > self::MAX_RESPONSE_SIZE) {

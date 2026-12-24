@@ -32,8 +32,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The address rules hold for every address a feed requests. The stand-in
- * client is a real Guzzle client over canned answers, so it behaves as the
- * production one does.
+ * client is a real Guzzle client over canned answers, so redirects are followed
+ * as Guzzle follows them; Nextcloud's own client options are not applied.
  */
 class OutboundAddressRulesTest extends TestCase {
 	use BuildsIcs;

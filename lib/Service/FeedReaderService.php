@@ -693,14 +693,14 @@ class FeedReaderService {
             throw new \InvalidArgumentException('Feed URL is required');
         }
 
-        $response = OutboundRequest::get($this->urlValidator, $this->httpClient->newClient(), $url, [
+        $response = OutboundRequest::get($this->httpClient->newClient(), $url, [
             'timeout' => self::HTTP_TIMEOUT,
             'headers' => [
                 'Accept' => 'application/rss+xml, application/atom+xml, application/xml, text/xml',
                 'Accept-Language' => $this->acceptLanguage,
                 'User-Agent' => 'IntraVox/1.0 (Nextcloud Feed Reader)',
             ],
-        ]);
+        ], $this->validateUrl(...));
         $this->validateHttpResponse($response, 'RSS feed');
 
         $body = $response->getBody();
@@ -2330,14 +2330,14 @@ class FeedReaderService {
         // and never influences which host we are allowed to reach.
         $fetchUrl = $this->imageProxy->attachMoodleToken($url, $userId);
 
-        $response = OutboundRequest::get($this->urlValidator, $this->httpClient->newClient(), $fetchUrl, [
+        $response = OutboundRequest::get($this->httpClient->newClient(), $fetchUrl, [
             'timeout' => self::HTTP_TIMEOUT,
             'headers' => [
                 'Accept' => 'image/jpeg, image/png, image/gif, image/webp, image/avif, image/svg+xml, image/x-icon',
                 'Accept-Language' => $this->acceptLanguage,
                 'User-Agent' => 'IntraVox/1.0 (Nextcloud Feed Reader)',
             ],
-        ]);
+        ], $this->validateUrl(...));
         $this->validateHttpResponse($response, 'Image proxy');
 
         // Parse MIME type (strip charset/boundary parameters)
