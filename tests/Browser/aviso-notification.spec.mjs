@@ -93,8 +93,8 @@ test('a draft establishment aviso notifies when it is published, once, and the l
 	expect(titled(await notificationsOf(request, accounts.staff), title)).toEqual([])
 
 	await page.goto(`/index.php/apps/intravox/#${aviso.uniqueId}`)
-	await page.getByRole('button', { name: 'Editar esta página' }).click()
-	await page.getByRole('button', { name: 'Borrador — haz clic para publicar' }).click()
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
+	await page.getByRole('button', { name: 'Borrador', exact: true }).click()
 	const saved = page.waitForResponse((response) => response.url().includes('/api/pages/') && response.request().method() === 'PUT')
 	await page.getByRole('button', { name: 'Guardar cambios' }).click()
 	expect((await saved).status()).toBe(200)

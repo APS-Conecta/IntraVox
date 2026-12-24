@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IntraVox 3.3.0\n"
 "Report-Msgid-Bugs-To: translations@nextcloud.com\n"
-"POT-Creation-Date: 2026-12-24 00:14+0000\n"
+"POT-Creation-Date: 2026-12-24 03:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1352,8 +1352,7 @@ msgstr ""
 msgid "Draft"
 msgstr ""
 
-#. Screen-reader label of the status button of a draft page, not shown on
-#. screen
+#. Tooltip of the status button of a draft page, shown on screen
 msgid "Draft — click to publish"
 msgstr ""
 
@@ -1421,10 +1420,6 @@ msgid "Edit navigation"
 msgstr ""
 
 msgid "Edit page"
-msgstr ""
-
-#. Screen-reader label of the edit button, not shown on screen -->
-msgid "Edit this page"
 msgstr ""
 
 msgid "Edit widget"
@@ -3662,8 +3657,7 @@ msgstr ""
 msgid "Published"
 msgstr ""
 
-#. Screen-reader label of the status button of a published page, not shown
-#. on screen
+#. Tooltip of the status button of a published page, shown on screen
 msgid "Published — click to unpublish"
 msgstr ""
 

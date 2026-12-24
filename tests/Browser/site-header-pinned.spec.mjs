@@ -182,7 +182,7 @@ test('the skip link comes first and lands on the page title', async ({ page, bro
 test('in edit mode the skip link lands on the title input', async ({ page }) => {
 	await login(page, accounts.jefatura, LONG)
 	await open(page)
-	await page.getByRole('button', { name: 'Editar esta página' }).click()
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
 	const input = page.locator('.page-title-input')
 	await expect(input).toBeVisible()
 	await skipLink(page).focus()

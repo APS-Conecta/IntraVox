@@ -66,8 +66,7 @@
         </span>
 
         <!-- Edit Page Button (only visible when user has edit permissions for this page) -->
-        <!-- TRANSLATORS: Screen-reader label of the edit button, not shown on screen -->
-        <NcButton v-if="!isEditMode && canEditCurrentPage" :aria-label="t('intravox', 'Edit this page')"
+        <NcButton v-if="!isEditMode && canEditCurrentPage"
                   @click="startEditMode"
                   type="secondary"
                   :disabled="!!pageLock">
@@ -111,10 +110,10 @@
             <component :is="editToggleDisplay.icon" :size="18" />
             {{ editToggleDisplay.label }}
           </span>
-          <NcButton v-else :aria-label="currentPage?.status === 'draft'
-          	// TRANSLATORS: Screen-reader label of the status button of a draft page, not shown on screen
+          <NcButton v-else :title="currentPage?.status === 'draft'
+          	// TRANSLATORS: Tooltip of the status button of a draft page, shown on screen
           	? t('intravox', 'Draft — click to publish')
-          	// TRANSLATORS: Screen-reader label of the status button of a published page, not shown on screen
+          	// TRANSLATORS: Tooltip of the status button of a published page, shown on screen
           	: t('intravox', 'Published — click to unpublish')"
                     @click="toggleDraftStatus"
                     :type="currentPage?.status === 'draft' ? 'warning' : 'secondary'">

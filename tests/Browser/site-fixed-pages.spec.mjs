@@ -146,7 +146,7 @@ test('the Directorio shows the staff with their role, never the service account,
 
 test('the widget editor does not call the «Categoría» filter a conflict with the «not in» filter', async ({ page }) => {
 	await login(page, accounts.jefatura, `${APP}#page-directorio`)
-	await page.getByRole('button', { name: 'Editar esta página' }).click()
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
 	// The widget's toolbar shows on hover.
 	await page.locator('.widget-wrapper').hover()
 	await page.getByRole('button', { name: 'Editar widget' }).click()
@@ -211,8 +211,8 @@ test('the way «Ayuda» gives to post and publish an aviso works', async ({ page
 	try {
 		const created = async () => (await (await page.request.get(url, { headers })).json())
 		expect((await created()).status).toBe('draft')
-		await page.getByRole('button', { name: 'Borrador — haz clic para publicar' }).click()
-		await expect(page.getByRole('button', { name: 'Publicada — haz clic para despublicar' })).toBeVisible()
+		await page.getByRole('button', { name: 'Borrador', exact: true }).click()
+		await expect(page.getByRole('button', { name: 'Publicado', exact: true })).toBeVisible()
 		const saved = page.waitForResponse((response) => response.url().endsWith(`/api/pages/${uniqueId}`) && response.request().method() === 'PUT')
 		await page.getByRole('button', { name: /Guardar/ }).click()
 		expect((await saved).status()).toBe(200)

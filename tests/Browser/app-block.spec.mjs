@@ -12,7 +12,7 @@
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ } from './support/instance.mjs'
-import { expectWcag21Aa } from './support/axe.mjs'
+import { AXE_VIEWPORT, expectWcag21Aa } from './support/axe.mjs'
 import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
 
 test.beforeAll(() => {
@@ -74,11 +74,12 @@ for (const account of [accounts.jefatura, accounts.staff]) {
 			const untitled = page.locator('.app-block-widget').filter({ hasNot: page.locator('.app-block-title') })
 			await expect(untitled.locator('li')).toHaveCount(2)
 			await expect(untitled.locator('h3')).toHaveCount(0)
-			// The axe gate runs as the read-only viewer: the page header's edit button
-			// (App.vue, pre-existing on main) trips label-content-name-mismatch only for
-			// editor accounts, so the block is gated where no editor chrome joins the page.
-			await expectWcag21Aa(page)
+		} else {
+			// An editor's page header: the button is named by the text it shows.
+			await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeVisible()
 		}
+		await page.setViewportSize(AXE_VIEWPORT)
+		await expectWcag21Aa(page)
 	})
 }
 

@@ -10,7 +10,7 @@
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { BASE, importSeed, occ } from './support/instance.mjs'
-import { expectWcag21Aa } from './support/axe.mjs'
+import { AXE_VIEWPORT, expectWcag21Aa } from './support/axe.mjs'
 import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
 
 test.beforeAll(() => {
@@ -48,7 +48,7 @@ async function savePage(page) {
 /** Leaving edit mode releases the page's lock, so the next test finds the page free. */
 async function leaveEditMode(page) {
 	await press(page, page.getByRole('button', { name: 'Cancelar edición' }))
-	await expect(page.getByRole('button', { name: 'Editar esta página' })).toBeEnabled()
+	await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeEnabled()
 }
 
 /** Picks «Bloque de aplicación» in the open picker; answers the block's editor, which opens. */
@@ -61,7 +61,7 @@ async function addAppBlock(page, picker) {
 
 /** Opens the widget picker of the page's first column, in edit mode, with the keyboard. */
 async function openPicker(page) {
-	await press(page, page.getByRole('button', { name: 'Editar esta página' }))
+	await press(page, page.getByRole('button', { name: 'Editar página', exact: true }))
 	await press(page, page.locator('.column-add-widget').getByRole('button', { name: 'Añadir widget' }))
 	return page.getByRole('dialog', { name: 'Añadir widget' })
 }
@@ -91,8 +91,18 @@ test('an editor adds an app block with the keyboard and the viewer sees its item
 	await expectWcag21Aa(page, '[role="dialog"]')
 	await press(page, dialog.getByRole('button', { name: 'Guardar', exact: true }))
 	await expect(dialog).toHaveCount(0)
-	// «Insertar fila» is excluded: the editor's faded button fails color-contrast, outside this ticket.
-	await expectWcag21Aa(page, '.page-editor-wrapper', '.insert-row-btn')
+	// The whole page in edit mode, with the publication toggle in both states: its name is the
+	// visible status, and what a click does stays as its description.
+	await page.setViewportSize(AXE_VIEWPORT)
+	const published = page.getByRole('button', { name: 'Publicado', exact: true })
+	await expect(published).toHaveAttribute('title', 'Publicada — haz clic para despublicar')
+	await expectWcag21Aa(page)
+	await press(page, published)
+	const draft = page.getByRole('button', { name: 'Borrador', exact: true })
+	await expect(draft).toHaveAttribute('title', 'Borrador — haz clic para publicar')
+	await expectWcag21Aa(page)
+	// Back to published, which the viewer below reads.
+	await press(page, draft)
 
 	await savePage(page)
 
@@ -114,7 +124,7 @@ test('an editor adds an app block with the keyboard and the viewer sees its item
 	expect(STAFF_FILES).toEqual(expect.arrayContaining(titles))
 
 	// The saved block's editor opens with its settings; an emptied count reads as three.
-	await press(page, page.getByRole('button', { name: 'Editar esta página' }))
+	await press(page, page.getByRole('button', { name: 'Editar página', exact: true }))
 	await press(page, page.locator('.widget-wrapper').filter({ hasText: BLOCK_TITLE }).getByRole('button', { name: 'Editar widget' }))
 	await expect(dialog.getByText('Archivos favoritos')).toBeVisible()
 	await expect(dialog.getByRole('textbox', { name: 'Título del widget (opcional)' })).toHaveValue(BLOCK_TITLE)
@@ -141,7 +151,7 @@ test('a widget list that cannot load says so in the editor', async ({ page }) =>
 
 test('the header row and a side column open the app block editor too', async ({ page }) => {
 	await login(page, accounts.jefatura, PAGE)
-	await press(page, page.getByRole('button', { name: 'Editar esta página' }))
+	await press(page, page.getByRole('button', { name: 'Editar página', exact: true }))
 	for (const [add, area] of [['Fila de encabezado', '.header-row-editor'], ['Añadir columna izquierda', '.side-column-left']]) {
 		await press(page, page.getByRole('button', { name: add, exact: true }))
 		await press(page, page.locator(area).getByRole('button', { name: 'Añadir widget' }))
