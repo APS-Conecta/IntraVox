@@ -73,7 +73,7 @@ class PageMaintenanceService {
                 }
                 $stats['scanned']++;
                 try {
-                    // $mintedId: one id per page, however many tries the write takes.
+                    $mintedId = null; // one id per page, however many tries the write takes
                     $repair = function (array $data) use (&$mintedId): ?array {
                         if (!isset($data['title'])) {
                             return null;

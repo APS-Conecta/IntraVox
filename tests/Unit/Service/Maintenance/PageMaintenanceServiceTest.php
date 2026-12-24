@@ -213,6 +213,22 @@ class PageMaintenanceServiceTest extends TestCase {
         $this->assertArrayNotHasKey('/IntraVox/en/modern.json', $this->written, 'a page that already carries a uniqueId is left alone');
     }
 
+    /** The retries of one page share one new uniqueId; two pages never do. */
+    public function testRepairMintsADifferentUniqueIdForEachPage(): void {
+        $en = $this->folder('/IntraVox/en', [
+            'first.json' => $this->file('/IntraVox/en/first.json', ['title' => 'First']),
+            'second.json' => $this->file('/IntraVox/en/second.json', ['title' => 'Second']),
+        ]);
+
+        $this->service()->repairEntities($this->folder('/IntraVox', ['en' => $en]));
+
+        $this->assertSame(['/IntraVox/en/first.json', '/IntraVox/en/second.json'], array_keys($this->written));
+        [$first, $second] = array_map(fn(string $json) => json_decode($json, true)['uniqueId'], array_values($this->written));
+        $this->assertStringStartsWith('page-', $first);
+        $this->assertStringStartsWith('page-', $second);
+        $this->assertNotSame($first, $second);
+    }
+
     public function testRepairDryRunMintsNothing(): void {
         $legacy = $this->file('/IntraVox/en/legacy.json', ['title' => 'Legacy page']);
         $en = $this->folder('/IntraVox/en', ['legacy.json' => $legacy]);
