@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service;
 
+use OCA\IntraVox\Service\Sanitize\OutboundRequest;
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
 use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCP\Http\Client\IClientService;
@@ -69,15 +70,14 @@ class ExternalIcsService {
         }
 
         try {
-            $client = $this->httpClient->newClient();
-            $response = $client->get($url, [
+            $response = OutboundRequest::get($this->httpClient->newClient(), $url, [
                 'timeout' => self::HTTP_TIMEOUT,
                 'nextcloud' => ['allow_local_address' => $this->ownOrigin->matches($url)],
                 'headers' => [
                     'Accept' => 'text/calendar, application/calendar+json',
                     'User-Agent' => 'IntraVox/1.0 (Nextcloud Calendar Widget)',
                 ],
-            ]);
+            ], $this->validateUrl(...));
 
             $body = $response->getBody();
             if (strlen($body) > self::MAX_RESPONSE_SIZE) {
