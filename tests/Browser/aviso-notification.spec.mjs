@@ -10,10 +10,10 @@
 // account through the notifications OCS API.
 
 import { test, expect } from '@playwright/test'
-import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
+import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { dismissNotification, notificationsOf } from './support/dav.mjs'
 import { importSeed } from './support/instance.mjs'
-import { createAviso, PAGES_API } from './support/avisos.mjs'
+import { createAviso, deleteAsAdmin, PAGES_API } from './support/avisos.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -33,13 +33,7 @@ const runTitle = (label) => `${label} ${Date.now()}`
 const created = []
 
 test.afterEach(async ({ browser }) => {
-	const adminPage = await browser.newPage()
-	const headers = await sessionHeaders(adminPage, ADMIN)
-	for (const id of created.splice(0)) {
-		const response = await adminPage.request.delete(`${PAGES_API}/${id}`, { headers })
-		expect(response.status(), await response.text()).toBe(200)
-	}
-	await adminPage.close()
+	await deleteAsAdmin(browser, created.splice(0).map((id) => `${PAGES_API}/${id}`))
 })
 
 /** createAviso(), its page recorded for the afterEach. */

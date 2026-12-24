@@ -16,7 +16,7 @@
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
-import { importSeed, occ, writeSeedPage } from './support/instance.mjs'
+import { enableStoreApp, importSeed, occ, writeSeedPage } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { basicAuth, daysOutAt } from './support/dav.mjs'
 import { publishCalendar } from './support/published-calendar.mjs'
@@ -46,11 +46,7 @@ test.beforeAll(async ({ request }) => {
 	importSeed('sample-page')
 	// The Calendar app registers the Calendar dashboard widget the last check reads; the
 	// Dashboard app it answers through ships disabled.
-	try {
-		occ(['app:enable', 'calendar'])
-	} catch {
-		occ(['app:install', 'calendar'])
-	}
+	enableStoreApp('calendar')
 	occ(['app:enable', 'dashboard'])
 	// The instance's own origin, the address the code under test reads through IConfig.
 	occ(['config:system:set', 'overwrite.cli.url', '--value', OWN_ORIGIN])

@@ -249,6 +249,24 @@ class WidgetSanitizerSpecTest extends TestCase {
 		$this->assertArrayNotHasKey('target', $result);
 	}
 
+	public function testLinksKeepsTheRowLayoutItsNameAndEachGroup(): void {
+		$result = $this->sanitizer->sanitizeWidget([
+			'type' => 'links',
+			'layout' => 'row',
+			'title' => '<b>Accesos</b>',
+			'items' => [
+				['text' => 'Archivos', 'url' => '/apps/files/', 'group' => '<b>Día a día</b>'],
+				['text' => 'Talk', 'url' => '/apps/spreed/'],
+			],
+		]);
+
+		$this->assertSame('row', $result['layout']);
+		$this->assertSame('Accesos', $result['title']);
+		$this->assertSame('Día a día', $result['items'][0]['group']);
+		$this->assertArrayNotHasKey('group', $result['items'][1]);
+		$this->assertArrayNotHasKey('title', $this->sanitizer->sanitizeWidget(['type' => 'links', 'items' => []]));
+	}
+
 	public function testDividerConstrainsStyleAndHeightFormat(): void {
 		$result = $this->sanitizer->sanitizeWidget([
 			'type' => 'divider',

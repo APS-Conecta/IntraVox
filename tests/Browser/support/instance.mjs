@@ -31,6 +31,17 @@ export function occ(args, env = {}) {
 	return execFileSync('docker', ['compose', '-f', COMPOSE_FILE, 'exec', '-T', ...flags, '--user', 'www-data', 'nextcloud', 'php', 'occ', ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
 }
 
+/** Enables the store app $app, installing it first when the instance does not have it; answers true when it had to install it. */
+export function enableStoreApp(app) {
+	try {
+		occ(['app:enable', app])
+		return false
+	} catch {
+		occ(['app:install', app])
+		return true
+	}
+}
+
 /** Imports the seed tree $name (support/seeds/$name) into the Spanish language folder, through the managed import path with skip-existing, so a re-run of the check adds what is missing and touches nothing else. */
 export function importSeed(name) {
 	return occ(['intravox:import', '--skip-existing', '--language', 'es', '--user', 'admin', `${SEAM}/support/seeds/${name}`])

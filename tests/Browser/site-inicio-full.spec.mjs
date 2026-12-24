@@ -6,16 +6,18 @@
 // Efemérides link. The APS apps are not in the instance: fixture apps register their widget ids
 // (support/apps), «Metas sanitarias» in one of its own, installed only once the page is there.
 // Calendar and Talk come from the app store. Afterwards the sample «Inicio» is written again and
-// what this spec installed is removed.
+// what this spec installed, its calendar and its links page are removed.
 
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
+import { createAviso, deleteAsAdmin, modifiedAt, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { daysOutAt } from './support/dav.mjs'
+import { basicAuth, daysOutAt } from './support/dav.mjs'
 import { requestToken } from './support/favorites.mjs'
 import { FACTS, INICIO_API, readInicio, restoreInicio } from './support/inicio.mjs'
-import { importSeed, installFixtureApp, occ, removeFixtureApp, SEAM } from './support/instance.mjs'
+import { enableStoreApp, importSeed, installFixtureApp, occ, removeFixtureApp, SEAM } from './support/instance.mjs'
+import { expectAvisoTeam } from './support/news.mjs'
 import { publishCalendar } from './support/published-calendar.mjs'
 
 /** The instance's own origin: the address the container reaches itself at. */
@@ -25,6 +27,7 @@ const FULL = `${SEAM}/support/seeds/site-inicio-full/facts-efemerides.json`
 
 const INICIO = '/index.php/apps/intravox/#page-inicio'
 const EVENT = 'Día mundial de muestra'
+const CALENDAR = '/remote.php/dav/calendars/sample-jefatura/efemerides-inicio/'
 const STORE_APPS = ['calendar', 'spreed']
 
 /** The accesos the full facts give, by group. */
@@ -55,13 +58,9 @@ test.beforeAll(async ({ request }) => {
 	ensureSampleAccounts()
 	occ(['user:setting', 'admin', 'core', 'lang', 'es'])
 	importSeed('site-inicio')
+	importSeed('inicio-links')
 	for (const app of STORE_APPS) {
-		try {
-			occ(['app:enable', app])
-		} catch {
-			occ(['app:install', app])
-			installed.push(app)
-		}
+		if (enableStoreApp(app)) installed.push(app)
 	}
 	installFixtureApp('seam_widgets')
 	try {
@@ -72,7 +71,7 @@ test.beforeAll(async ({ request }) => {
 	occ(['config:system:set', 'overwrite.cli.url', '--value', OWN_ORIGIN])
 	const efemerides = await publishCalendar(request, {
 		owner: accounts.jefatura,
-		calendar: '/remote.php/dav/calendars/sample-jefatura/efemerides-inicio/',
+		calendar: CALENDAR,
 		displayName: 'Efemérides Salud de muestra',
 		ownOrigin: OWN_ORIGIN,
 		event: { uid: 'efemerides-inicio-1@seam', start: daysOutAt(3, 10), summary: EVENT },
@@ -82,13 +81,19 @@ test.beforeAll(async ({ request }) => {
 	occ(['intravox:site', FULL])
 })
 
-test.afterAll(() => {
+test.afterAll(async ({ browser, request }) => {
 	// «Inicio» is untouched here, so the sample facts replace it.
 	occ(['intravox:site', FACTS])
 	removeFixtureApp('seam_widgets')
 	for (const app of installed) occ(['app:remove', app])
 	occ(cliUrl ? ['config:system:set', 'overwrite.cli.url', '--value', cliUrl] : ['config:system:delete', 'overwrite.cli.url'])
 	rmSync(new URL('facts-efemerides.json', SEED))
+	// Deleted for good: in the calendar trash bin it would keep its address taken.
+	const gone = await request.delete(CALENDAR, {
+		headers: { Authorization: basicAuth(accounts.jefatura), 'X-NC-CalDAV-No-Trashbin': '1' },
+	})
+	expect(gone.status(), await gone.text()).toBe(204)
+	await deleteAsAdmin(browser, [`${PAGES_API}/inicio-links-page`])
 })
 
 test('«Inicio» shows its accesos and each section, one heading per block', async ({ page }) => {
@@ -119,6 +124,31 @@ test('«Inicio» shows its accesos and each section, one heading per block', asy
 	await files.click()
 	await expect(page).toHaveURL(/\/apps\/files\//)
 	expect(page.context().pages()).toHaveLength(1)
+})
+
+test('«Inicio» lists the newest four avisos, newest first, each with its team', async ({ page, browser, request }) => {
+	const run = Date.now()
+	const context = await browser.newContext()
+	const jefatura = await context.newPage()
+	const headers = await sessionHeaders(jefatura, accounts.jefatura)
+	const posted = []
+	try {
+		// Later than any other aviso of the instance, ten seconds apart, the oldest first.
+		const later = Math.floor(run / 1000) + 60
+		for (let i = 1; i <= 5; i++) {
+			const aviso = await createAviso(jefatura, headers, `Aviso ${i} del sector ${run}`, 'es/Avisos/Sector Norte')
+			posted.push(aviso)
+			await modifiedAt(request, `Avisos/Sector Norte/${aviso.id}`, later + i * 10)
+		}
+		const newest = posted.map((aviso) => aviso.title).reverse().slice(0, 4)
+
+		await login(page, accounts.staff, INICIO)
+		await expect(content(page).locator('.news-item').getByRole('heading')).toHaveText(newest, { timeout: 30_000 })
+		for (const title of newest) await expectAvisoTeam(page, title, 'Sector Norte')
+	} finally {
+		await context.close()
+		await deleteAsAdmin(browser, posted.map((aviso) => `${PAGES_API}/${aviso.uniqueId}`))
+	}
 })
 
 test('the accesos work with Nextcloud below a path', async ({ page }) => {
@@ -246,7 +276,6 @@ test('the jefatura\'s save in the editor keeps the accesos\' groups', async ({ p
 })
 
 test('a links block keeps each link\'s target, and a row without a title or groups is named «Enlaces»', async ({ page }) => {
-	importSeed('inicio-links')
 	await login(page, accounts.staff, '/apps/intravox/#inicio-links-page')
 
 	const link = (name) => content(page).getByRole('link', { name, exact: true })
