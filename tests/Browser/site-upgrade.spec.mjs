@@ -11,7 +11,7 @@
 import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { notificationsOf, ocsHeaders } from './support/dav.mjs'
-import { editInicio, FACTS, readInicio, RENAMED, restoreInicio } from './support/inicio.mjs'
+import { editInicio, FACTS, MORE_APPS, newTile, readInicio, restoreInicio } from './support/inicio.mjs'
 import { BASE, importSeed, occ } from './support/instance.mjs'
 
 const WAITING = 'Hay un nuevo Inicio disponible'
@@ -29,14 +29,14 @@ const waiting = async (request) => (await notificationsOf(request, ADMIN)).filte
 const heading = (page, name) => page.getByRole('heading', { level: 2, name })
 
 test('a run with new facts replaces an untouched «Inicio»', async ({ page }) => {
-	occ(['intravox:site', RENAMED])
+	occ(['intravox:site', MORE_APPS])
 
 	await login(page, accounts.staff, '/apps/intravox/#page-inicio')
-	await expect(heading(page, 'CESFAM Pozo Almonte')).toBeVisible()
+	await expect(newTile(page)).toBeVisible()
 })
 
 test('an edited «Inicio» survives a run with new facts and the administrators are told once', async ({ page, browser, request }) => {
-	occ(['intravox:site', RENAMED])
+	occ(['intravox:site', MORE_APPS])
 	const written = await readInicio(request)
 	try {
 		await editInicio(page)
@@ -44,14 +44,15 @@ test('an edited «Inicio» survives a run with new facts and the administrators 
 		await request.delete(`${BASE}/ocs/v2.php/apps/notifications/api/v2/notifications`, { headers: ocsHeaders(ADMIN) })
 		occ(['config:app:delete', 'intravox', 'inicio_offered'])
 
-		// The run at the top of this test put the renamed facts on the page, so the first facts are the new version.
+		// The run at the top of this test put the facts with one more app on the page, so the first facts are the new version.
 		occ(['intravox:site', FACTS])
 		occ(['intravox:site', FACTS])
 
 		const staff = await browser.newPage()
 		await login(staff, accounts.staff, '/apps/intravox/#page-inicio')
 		await expect(heading(staff, 'Nuestro Inicio')).toBeVisible()
-		await expect(heading(staff, 'SUR Chanavayita')).toHaveCount(0)
+		// The edited page keeps the tile the first facts, now waiting, do not have.
+		await expect(newTile(staff)).toBeVisible()
 		await staff.close()
 
 		const [notification, ...rest] = await waiting(request)

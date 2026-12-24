@@ -9,7 +9,7 @@
 
 import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
-import { editInicio, FACTS, INICIO_API, readInicio, RENAMED, restoreInicio } from './support/inicio.mjs'
+import { editInicio, FACTS, INICIO_API, MORE_APPS, newTile, readInicio, restoreInicio } from './support/inicio.mjs'
 import { importSeed, occ } from './support/instance.mjs'
 
 const ADOPT_API = '/index.php/apps/intravox/api/settings/inicio'
@@ -26,7 +26,6 @@ test.beforeAll(() => {
 })
 
 const adoptButton = (page) => page.getByRole('button', { name: 'Adoptar el nuevo Inicio' })
-const heading = (page, name) => page.getByRole('heading', { level: 2, name })
 
 /** The admin settings, once the app has mounted. */
 async function openSettings(page) {
@@ -49,7 +48,7 @@ test('an administrator adopts the waiting «Inicio» and the old one stays in it
 	const written = await readInicio(request)
 	try {
 		const headers = await editInicio(editor)
-		occ(['intravox:site', RENAMED])
+		occ(['intravox:site', MORE_APPS])
 
 		const refused = await editor.request.post(ADOPT_API, { headers })
 		expect(refused.status(), await refused.text()).toBe(403)
@@ -72,7 +71,7 @@ test('an administrator adopts the waiting «Inicio» and the old one stays in it
 
 		const staff = await browser.newPage()
 		await login(staff, accounts.staff, '/apps/intravox/#page-inicio')
-		await expect(heading(staff, 'CESFAM Pozo Almonte')).toBeVisible()
+		await expect(newTile(staff)).toBeVisible()
 		await staff.close()
 		await editor.close()
 

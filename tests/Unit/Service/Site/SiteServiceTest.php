@@ -173,22 +173,85 @@ class SiteServiceTest extends TestCase {
     }
 
     /**
-     * «Inicio» as the spec writes it: title «Inicio», the establishment's name
-     * as its heading, «comuna · servicio de salud» as the line under it.
+     * «Inicio» for FACTS' apps (files, calendar, spreed), as the spec lays it out: the
+     * accesos row, «Tu día» with the two apps' blocks, «Del establecimiento» with the
+     * avisos alone, as no other block's app or source is in the facts.
      */
     private function expectedInicio(): string {
-        $e = self::FACTS['establishment'];
+        $tile = static fn (string $text, string $app, string $icon): array => ['text' => $text, 'url' => "/apps/{$app}/", 'icon' => $icon, 'target' => '_self', 'group' => 'Día a día'];
+        $block = static fn (int $column, string $widgetId, string $title): array => ['type' => 'app', 'column' => $column, 'order' => 1, 'widgetId' => $widgetId, 'title' => $title, 'count' => 3];
         return json_encode([
             'uniqueId' => 'page-inicio',
             'title' => 'Inicio',
-            'layout' => ['rows' => [[
-                'columns' => 1,
-                'widgets' => [
-                    ['type' => 'heading', 'column' => 1, 'order' => 1, 'level' => 2, 'content' => $e['name']],
-                    ['type' => 'text', 'column' => 1, 'order' => 2, 'content' => $e['comuna'] . ' · ' . $e['servicio']],
-                ],
-            ]]],
+            'layout' => ['rows' => [
+                ['columns' => 1, 'widgets' => [['type' => 'links', 'column' => 1, 'order' => 1, 'title' => 'Accesos a las aplicaciones', 'layout' => 'row', 'columns' => 4, 'items' => [
+                    $tile('Archivos', 'files', 'folder'),
+                    $tile('Calendario', 'calendar', 'calendar'),
+                    $tile('Talk', 'spreed', 'chat'),
+                ]]]],
+                ['columns' => 1, 'widgets' => [
+                    ['type' => 'heading', 'column' => 1, 'order' => 1, 'level' => 2, 'content' => 'Tu día'],
+                    ['type' => 'text', 'column' => 1, 'order' => 2, 'content' => 'Solo tú ves esta fila.'],
+                ]],
+                ['columns' => 2, 'widgets' => [
+                    $block(1, 'calendar', 'Mis próximas reuniones'),
+                    $block(2, 'spreed', 'Mensajes sin leer'),
+                ]],
+                ['columns' => 1, 'widgets' => [
+                    ['type' => 'heading', 'column' => 1, 'order' => 1, 'level' => 2, 'content' => 'Del establecimiento'],
+                    ['type' => 'text', 'column' => 1, 'order' => 2, 'content' => 'Lo mismo para todo el personal.'],
+                ]],
+                ['columns' => 1, 'widgets' => [
+                    ['type' => 'news', 'column' => 1, 'order' => 1, 'title' => 'Avisos', 'sourcePath' => 'Avisos', 'limit' => 4, 'sortBy' => 'modified', 'sortOrder' => 'desc'],
+                    ['type' => 'links', 'column' => 1, 'order' => 2, 'layout' => 'list', 'columns' => 1, 'items' => [['text' => 'Ver todos los avisos', 'uniqueId' => 'page-avisos', 'url' => '', 'icon' => 'bullhorn']]],
+                ]],
+            ]],
         ], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** @return array<int,array<int,string>> each row's blocks, as «type:what it shows» */
+    private function inicioBlocks(array $facts): array {
+        $this->service()->apply($this->writeFacts($facts));
+        $page = json_decode($this->contents[self::PAGE], true);
+        return array_map(static fn (array $row): array => array_map(
+            static fn (array $w): string => $w['column'] . ' ' . $w['type'] . ':' . match ($w['type']) {
+                'links' => implode(',', array_map(static fn (array $i): string => ($i['group'] ?? '') . '/' . $i['text'], $w['items'])),
+                'app' => $w['widgetId'],
+                'calendar' => implode(',', $w['externalIcsUrls']),
+                'news' => $w['sourcePath'],
+                default => $w['content'],
+            },
+            $row['widgets'],
+        ), $page['layout']['rows']);
+    }
+
+    public function testInicioShowsEveryInstalledAppAndSourceInItsOrder(): void {
+        $ics = 'https://nube.example/remote.php/dav/public-calendars/abc/?export';
+        $apps = ['ia', 'recursos_humanos', 'territorio', 'estadistica', 'epidemiologia', 'farmacia', 'activity', 'contacts', 'spreed', 'calendar', 'files', 'unknown'];
+
+        $this->assertSame([
+            ['1 links:Día a día/Archivos,Día a día/Calendario,Día a día/Talk,Día a día/Contactos,Clínica y gestión/Farmacia,Clínica y gestión/Epidemiología,Clínica y gestión/Estadística,Clínica y gestión/Territorio,Personal/Recursos Humanos,Personal/IA'],
+            ['1 heading:Tu día', '1 text:Solo tú ves esta fila.'],
+            ['1 app:calendar', '2 app:spreed', '3 app:activity', '4 app:recursos_humanos-mis-dias'],
+            ['1 heading:Del establecimiento', '1 text:Lo mismo para todo el personal.'],
+            ['1 news:Avisos', '1 links:/Ver todos los avisos', '2 app:ia-boletines', '2 calendar:' . $ics, '3 app:estadistica-metas'],
+        ], $this->inicioBlocks(['apps' => $apps, 'efemerides' => $ics] + self::FACTS));
+    }
+
+    public function testInicioLeavesOutWhatAnAbsentAppAndAnEmptySourceWouldShow(): void {
+        // Estadística alone: its tile and its block; no «Tu día» and no Efemérides.
+        $this->assertSame([
+            ['1 links:Clínica y gestión/Estadística'],
+            ['1 heading:Del establecimiento', '1 text:Lo mismo para todo el personal.'],
+            ['1 news:Avisos', '1 links:/Ver todos los avisos', '2 app:estadistica-metas'],
+        ], $this->inicioBlocks(['apps' => ['estadistica'], 'efemerides' => ''] + self::FACTS));
+    }
+
+    public function testInicioWithNoAppHasNoAccesosRow(): void {
+        $this->assertSame([
+            ['1 heading:Del establecimiento', '1 text:Lo mismo para todo el personal.'],
+            ['1 news:Avisos', '1 links:/Ver todos los avisos'],
+        ], $this->inicioBlocks(['apps' => []] + self::FACTS));
     }
 
     private function writeFacts(?array $facts): string {
@@ -445,6 +508,8 @@ class SiteServiceTest extends TestCase {
     private function renamed(string $name): array {
         $facts = self::FACTS;
         $facts['establishment']['name'] = $name;
+        // «Inicio» does not show the establishment: the Efemérides link is what makes a new one.
+        $facts['efemerides'] = $name;
         return $facts;
     }
 
@@ -907,14 +972,13 @@ class SiteServiceTest extends TestCase {
         $service = $this->service();
         $service->apply($this->writeFacts(self::FACTS));
         $changed = json_decode(json_encode(self::FACTS, JSON_UNESCAPED_UNICODE), true);
-        $changed['establishment']['name'] = 'SAPU Pozo Almonte';
-        $changed['establishment']['comuna'] = 'Pozo Almonte';
+        $changed['apps'] = ['files', 'farmacia'];
 
         $service->apply($this->writeFacts($changed));
 
         $this->assertSame(1, $this->writes['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the changed facts did not rewrite the page');
         $this->assertSame(1, $this->newFiles['/IntraVox/es/inicio/inicio.json'] ?? 0, 'the rewrite created a second file');
-        $this->assertStringContainsString('SAPU Pozo Almonte', $this->contents['/IntraVox/es/inicio/inicio.json'] ?? '', 'the page kept the old establishment');
+        $this->assertStringContainsString('Farmacia', $this->contents['/IntraVox/es/inicio/inicio.json'] ?? '', 'the page kept the old apps');
         $this->assertSame(
             [['inicio_fingerprint', hash('sha256', $this->expectedInicio())], ['inicio_fingerprint', hash('sha256', $this->contents['/IntraVox/es/inicio/inicio.json'])]],
             $this->inicioWrites(),
@@ -1694,6 +1758,8 @@ class SiteServiceTest extends TestCase {
             'invalid teams[0].kind' => [$badKind, 'Invalid field: teams[0].kind'],
             'missing apps' => [$missingApps, 'Missing field: apps'],
             'invalid apps' => [$badApps, 'Invalid field: apps'],
+            'efemerides that is no string' => [['efemerides' => ['https://nube.example/a.ics']] + self::FACTS, 'Invalid field: efemerides'],
+            'null efemerides' => [['efemerides' => null] + self::FACTS, 'Invalid field: efemerides'],
             'missing directory' => [array_diff_key(self::FACTS, ['directory' => 0]), 'Missing field: directory'],
             'missing directory.categories' => [['directory' => ['serviceAccounts' => 'service-accounts']] + self::FACTS, 'Missing field: directory.categories'],
             'no category' => [['directory' => ['categories' => [], 'serviceAccounts' => 'service-accounts']] + self::FACTS, 'Invalid field: directory.categories'],

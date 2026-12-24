@@ -5,6 +5,9 @@
 // «Aviso» template in the page's own dialog.
 
 import { expect } from '@playwright/test'
+import { ADMIN, sessionHeaders } from './accounts.mjs'
+import { basicAuth } from './dav.mjs'
+import { BASE } from './instance.mjs'
 
 export const PAGES_API = '/index.php/apps/intravox/api/pages'
 
@@ -20,6 +23,27 @@ export async function createAviso(page, headers, title, parentPath, fields = {})
 	})
 	expect(response.status(), await response.text()).toBe(201)
 	return await response.json()
+}
+
+/** Sets the modification time of the page $path (under the language folder) to $seconds. */
+export async function modifiedAt(request, path, seconds) {
+	const url = `${BASE}/remote.php/dav/files/${ADMIN.uid}/IntraVox/es/${path}/${path.split('/').pop()}.json`
+	const headers = { Authorization: basicAuth(ADMIN) }
+	const content = await (await request.get(url, { headers })).body()
+	const written = await request.put(url, { headers: { ...headers, 'X-OC-Mtime': String(seconds) }, data: content })
+	expect(written.ok()).toBe(true)
+}
+
+/** Deletes each of $urls (the app's API) as the admin, who alone may delete pages. */
+export async function deleteAsAdmin(browser, urls) {
+	const context = await browser.newContext()
+	const page = await context.newPage()
+	const headers = await sessionHeaders(page, ADMIN)
+	for (const url of urls) {
+		const response = await page.request.delete(url, { headers })
+		expect(response.status(), await response.text()).toBe(200)
+	}
+	await context.close()
 }
 
 /** Writes an aviso from the «Aviso» template under the open page, as a person does; answers its uniqueId. */

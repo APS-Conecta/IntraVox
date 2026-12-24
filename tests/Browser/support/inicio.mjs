@@ -9,9 +9,12 @@ import { accounts, ADMIN, sessionHeaders } from './accounts.mjs'
 import { basicAuth } from './dav.mjs'
 import { BASE, occ, SEAM } from './instance.mjs'
 
-/** The establishment as the site-inicio seed names it, and the same one renamed: a new «Inicio». */
+/** The sample facts of the site-inicio seed, and the same with one more app, Farmacia: a new «Inicio». */
 export const FACTS = `${SEAM}/support/seeds/site-inicio/facts.json`
-export const RENAMED = `${SEAM}/support/seeds/site-upgrade/facts-renamed.json`
+export const MORE_APPS = `${SEAM}/support/seeds/site-upgrade/facts-more-apps.json`
+
+/** The accesos tile only MORE_APPS' «Inicio» has. */
+export const newTile = (page) => page.getByRole('navigation', { name: 'Accesos a las aplicaciones' }).getByRole('link', { name: 'Farmacia' })
 
 export const INICIO_API = '/index.php/apps/intravox/api/pages/page-inicio'
 export const INICIO_FILE = `${BASE}/remote.php/dav/files/admin/IntraVox/es/inicio/inicio.json`
@@ -24,11 +27,11 @@ export async function readInicio(request) {
 	return response.body()
 }
 
-/** The jefatura saves «Inicio» with her own heading, from her own session on $page; answers the session's headers. */
+/** The jefatura saves «Inicio» with her own first heading, from her own session on $page; answers the session's headers. */
 export async function editInicio(page) {
 	const headers = await sessionHeaders(page, accounts.jefatura)
 	const inicio = await (await page.request.get(INICIO_API, { headers })).json()
-	inicio.layout.rows[0].widgets[0].content = 'Nuestro Inicio'
+	inicio.layout.rows.flatMap((row) => row.widgets).find((widget) => widget.type === 'heading').content = 'Nuestro Inicio'
 	const saved = await page.request.put(INICIO_API, { headers, data: inicio })
 	expect(saved.status(), await saved.text()).toBe(200)
 	return headers
@@ -36,7 +39,10 @@ export async function editInicio(page) {
 
 /** Puts $written back byte for byte and runs the command with the first facts, so «Inicio» is untouched again. */
 export async function restoreInicio(request, written) {
-	const restored = await request.put(INICIO_FILE, { headers: dav, data: written })
-	expect(restored.ok()).toBe(true)
+	// A request of the page still in flight can hold the file's lock for a moment (423).
+	await expect(async () => {
+		const restored = await request.put(INICIO_FILE, { headers: dav, data: written })
+		expect(restored.status(), await restored.text()).toBeLessThan(300)
+	}).toPass({ timeout: 60_000 })
 	occ(['intravox:site', FACTS])
 }

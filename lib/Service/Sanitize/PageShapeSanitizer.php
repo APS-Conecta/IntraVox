@@ -28,6 +28,9 @@ use Psr\Log\LoggerInterface;
  *   auditable place instead of spread across the write path.
  */
 final class PageShapeSanitizer {
+
+    use SanitizesLinksWidget;
+
     private const ALLOWED_WIDGET_TYPES = ['text', 'heading', 'image', 'links', 'divider', 'video', 'news', 'people', 'calendar', 'feed', 'photo-story', 'file-story', 'app'];
     private const MAX_COLUMNS = 5;
 
@@ -381,41 +384,7 @@ final class PageShapeSanitizer {
                 break;
 
             case 'links':
-                $sanitized['items'] = [];
-                if (isset($widget['items']) && is_array($widget['items'])) {
-                    foreach ($widget['items'] as $link) {
-                        $sanitizedLink = [];
-                        // Preserve title if present
-                        if (isset($link['title'])) {
-                            $sanitizedLink['title'] = $this->sanitizeText($link['title']);
-                        }
-                        // Use sanitizeHtml for link text to allow HTML entities and formatting
-                        $sanitizedLink['text'] = $this->htmlSanitizer->sanitize($link['text'] ?? '');
-                        $sanitizedLink['url'] = $this->urlSanitizer->sanitize($link['url'] ?? '');
-                        $sanitizedLink['icon'] = $this->sanitizeText($link['icon'] ?? '');
-                        // Preserve uniqueId for internal page links
-                        if (isset($link['uniqueId']) && !empty($link['uniqueId'])) {
-                            $sanitizedLink['uniqueId'] = $this->sanitizeText($link['uniqueId']);
-                        }
-                        // Preserve target attribute
-                        if (isset($link['target'])) {
-                            $allowedTargets = ['_self', '_blank'];
-                            $sanitizedLink['target'] = in_array($link['target'], $allowedTargets) ? $link['target'] : '_self';
-                        }
-                        if (isset($link['backgroundColor'])) {
-                            $sanitizedLink['backgroundColor'] = $this->colorSanitizer->sanitize($link['backgroundColor']);
-                        }
-                        $sanitized['items'][] = $sanitizedLink;
-                    }
-                }
-                $sanitized['columns'] = max(1, min((int)($widget['columns'] ?? 2), 4));
-                if (isset($widget['layout'])) {
-                    $allowedLayouts = ['list', 'tiles'];
-                    $sanitized['layout'] = in_array($widget['layout'], $allowedLayouts) ? $widget['layout'] : 'list';
-                }
-                if (isset($widget['backgroundColor'])) {
-                    $sanitized['backgroundColor'] = $this->colorSanitizer->sanitize($widget['backgroundColor']);
-                }
+                $sanitized = $this->sanitizeLinks($widget, $sanitized);
                 break;
 
             case 'divider':

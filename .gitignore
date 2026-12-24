@@ -108,6 +108,8 @@ l10n/.source-count.js
 /js/
 
 # The browser seam's run-time seeds: each spec writes its page JSON per run
-# (calendar-link: the publish link; calendar-badge: the calendar ids).
+# (calendar-link: the publish link; calendar-badge: the calendar ids;
+# site-inicio-full: the Efemérides link).
 tests/Browser/support/seeds/calendar-link/
 tests/Browser/support/seeds/calendar-badge/
+tests/Browser/support/seeds/site-inicio-full/facts-efemerides.json

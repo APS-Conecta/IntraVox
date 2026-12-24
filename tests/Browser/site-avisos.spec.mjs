@@ -9,7 +9,7 @@
 
 import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
-import { avisoFromTemplate, createAviso, PAGES_API } from './support/avisos.mjs'
+import { avisoFromTemplate, createAviso, deleteAsAdmin, modifiedAt, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { expectTrailFromInicio, menuWithoutInicio } from './support/breadcrumb.mjs'
 import { basicAuth, createLanguageShare, notificationsOf } from './support/dav.mjs'
@@ -40,14 +40,6 @@ async function avisoNotifications(playwright) {
 	return notifications.filter((n) => n.object_type === 'aviso').length
 }
 
-/** Sets the modification time of the page $path (under the language folder) to $seconds. */
-async function modifiedAt(request, path, seconds) {
-	const url = `${FILES}/${path}/${path.split('/').pop()}.json`
-	const content = await (await request.get(url, { headers: dav })).body()
-	const written = await request.put(url, { headers: { ...dav, 'X-OC-Mtime': String(seconds) }, data: content })
-	expect(written.ok()).toBe(true)
-}
-
 test.beforeAll(async ({ playwright }) => {
 	ensureSampleAccounts()
 	occ(['user:setting', 'admin', 'core', 'lang', 'es'])
@@ -70,14 +62,7 @@ test.beforeAll(async ({ playwright }) => {
 const posted = []
 
 test.afterAll(async ({ browser }) => {
-	const context = await browser.newContext()
-	const page = await context.newPage()
-	const headers = await sessionHeaders(page, ADMIN)
-	for (const url of posted) {
-		const response = await page.request.delete(url, { headers })
-		expect(response.status(), await response.text()).toBe(200)
-	}
-	await context.close()
+	await deleteAsAdmin(browser, posted)
 })
 
 test('Avisos lists the avisos of the establishment and of a team, newest first', async ({ page, browser, request, playwright }) => {

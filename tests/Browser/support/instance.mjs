@@ -31,6 +31,17 @@ export function occ(args, env = {}) {
 	return execFileSync('docker', ['compose', '-f', COMPOSE_FILE, 'exec', '-T', ...flags, '--user', 'www-data', 'nextcloud', 'php', 'occ', ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
 }
 
+/** Enables the store app $app, installing it first when the instance does not have it; answers true when it had to install it. */
+export function enableStoreApp(app) {
+	try {
+		occ(['app:enable', app])
+		return false
+	} catch {
+		occ(['app:install', app])
+		return true
+	}
+}
+
 /** Imports the seed tree $name (support/seeds/$name) into the Spanish language folder, through the managed import path with skip-existing, so a re-run of the check adds what is missing and touches nothing else. */
 export function importSeed(name) {
 	return occ(['intravox:import', '--skip-existing', '--language', 'es', '--user', 'admin', `${SEAM}/support/seeds/${name}`])
@@ -41,4 +52,19 @@ export function writeSeedPage(name, page) {
 	const pageJson = path.join(here, 'seeds', name, page.uniqueId, `${page.uniqueId}.json`)
 	mkdirSync(dirname(pageJson), { recursive: true })
 	writeFileSync(pageJson, JSON.stringify(page, null, 2) + '\n')
+}
+
+/** Runs docker compose $args against the instance. */
+const compose = (args) => execFileSync('docker', ['compose', '-f', COMPOSE_FILE, ...args], { encoding: 'utf8' })
+
+/** Installs the fixture app $name (support/apps/$name) into the instance, enabled. */
+export function installFixtureApp(name) {
+	compose(['cp', path.join(here, 'apps', name), 'nextcloud:/var/www/html/custom_apps/'])
+	occ(['app:enable', name])
+}
+
+/** Removes the fixture app $name, so the instance is left as it was. */
+export function removeFixtureApp(name) {
+	occ(['app:disable', name])
+	compose(['exec', '-T', 'nextcloud', 'rm', '-rf', `/var/www/html/custom_apps/${name}`])
 }
