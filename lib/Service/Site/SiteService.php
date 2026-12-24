@@ -70,9 +70,9 @@ final class SiteService {
     }
 
     /**
-     * Read the facts and validate the whole shape, naming the first field
-     * that is missing or malformed. «efemerides» alone is optional: the public
-     * ICS link of the Efemérides calendar, a string.
+     * Read the facts and validate the whole shape, naming the first field that is missing or
+     * malformed. «efemerides» (the public ICS link of the Efemérides calendar) and each team's
+     * «folder» are optional strings; a missing or empty folder is returned as the team's name.
      * @return array the facts
      */
     private function readFacts(string $factsPath): array {
