@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 APS Conecta
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The menu as the specs drive it: the site command's «Equipos», and a rewritten menu.
+// The menu as the specs drive it: the site command's «Equipos», the menu read and saved
+// through the API, and a rewritten menu.
 
 import { expect } from '@playwright/test'
 
@@ -24,3 +25,16 @@ export const rewriteNavigation = (page, change) => page.route('**/apps/intravox/
 	const body = await response.json()
 	await route.fulfill({ response, json: { ...body, navigation: change(body.navigation) } })
 })
+
+const NAVIGATION_API = '/index.php/apps/intravox/api/navigation'
+
+/** The menu as the app's API reads and saves it, on the session $headers hold (accounts.mjs, sessionHeaders()). */
+export function menuApi(page, headers) {
+	return {
+		read: async () => (await (await page.request.get(NAVIGATION_API, { headers })).json()).navigation,
+		save: async (navigation) => {
+			const saved = await page.request.post(NAVIGATION_API, { headers, data: navigation })
+			expect(saved.status(), await saved.text()).toBe(200)
+		},
+	}
+}

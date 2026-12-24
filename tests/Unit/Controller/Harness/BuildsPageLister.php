@@ -144,7 +144,7 @@ trait BuildsPageLister {
             if ($throw !== null) {
                 throw $throw;
             }
-            // A minimal page: no uniqueId (isHomepagePointer false), a bare path so the
+            // A minimal page: no uniqueId (never the homepage), a bare path so the
             // builder runs cleanly and returns the always-present Home entry.
             return ['uniqueId' => '', 'title' => '', 'path' => ''];
         });
@@ -155,6 +155,7 @@ trait BuildsPageLister {
             $this->fakeHomepageResolver(null),
             $this->createMock(\OCA\IntraVox\Service\LanguageService::class),
             $this->fakePageListerReturning([]),
+            $this->createMock(\OCA\IntraVox\Service\PageIndexService::class),
         );
     }
 }

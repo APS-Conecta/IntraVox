@@ -13,6 +13,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { PAGES_API } from './support/avisos.mjs'
+import { expectTrailFromInicio, menuWithoutInicio } from './support/breadcrumb.mjs'
 import { importSeed, occ, SEAM } from './support/instance.mjs'
 import { openGroup, teamLink } from './support/menu.mjs'
 
@@ -50,6 +51,17 @@ test('a private unidad has no menu entry', async ({ page }) => {
 	await openGroup(page, 'Unidades')
 	await expect(teamLink(page, 'Farmacia')).toBeVisible()
 	await expect(teamLink(page, 'Dirección')).toHaveCount(0)
+})
+
+test('a Team page\'s breadcrumb starts at «Inicio»', async ({ page, browser }) => {
+	const restore = await menuWithoutInicio(browser)
+	try {
+		await login(page, accounts.staff, '/apps/intravox/#page-equipo-12')
+		await expect(page.getByRole('heading', { level: 1, name: 'Sector Norte' })).toBeVisible()
+		await expectTrailFromInicio(page, ['Inicio', 'Sector Norte'])
+	} finally {
+		await restore()
+	}
 })
 
 test('a team the command just added is in the page list, and «Inicio» is there once', async ({ page }) => {

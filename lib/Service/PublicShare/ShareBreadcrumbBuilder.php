@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\PublicShare;
 
+use OCA\IntraVox\Service\Homepage\HomepageResolverService;
+use OCA\IntraVox\Service\PageIndexService;
+use OCA\IntraVox\Service\Path\HomeCrumbLabel;
 use OCA\IntraVox\Service\SetupService;
 use OCP\Files\File;
 
@@ -20,15 +23,14 @@ use OCP\Files\File;
  * told about ancestors above the share scope — not even their names. So the
  * walk starts at the scope root and the language folder is skipped.
  *
- * Contract carried over unchanged:
+ * Contract:
  *   - Paths are Unicode-normalised (NFC) before comparison, when intl is
  *     available. Without it the comparison still runs, just unnormalised.
  *   - Every filesystem read is individually wrapped: a missing or corrupt
  *     navigation.json, home.json or page JSON degrades to a folder-name
  *     breadcrumb instead of failing the request.
- *   - The home entry is resolved in three descending steps — navigation.json's
- *     first item, then home.json, then a scan of the language folder for any
- *     page-*.json. The scan exists because older sites have no home.json.
+ *   - The home entry of a language-root share is the homepage
+ *     HomepageResolverService names, labelled by HomeCrumbLabel.
  *   - The language segment is identified by length (2-3 chars) at index 0,
  *     which is how the rest of IntraVox recognises it too.
  *   - A page that IS the scope root returns a single-entry breadcrumb.
@@ -36,6 +38,8 @@ use OCP\Files\File;
 final class ShareBreadcrumbBuilder {
     public function __construct(
         private SetupService $setupService,
+        private HomepageResolverService $homepageResolver,
+        private PageIndexService $pageIndex,
     ) {
     }
 
@@ -73,72 +77,40 @@ final class ShareBreadcrumbBuilder {
 
         if ($isLanguageRootShare) {
             // Language-root share: add actual Home page as first breadcrumb item
-            $homeUniqueId = null;
-            $homeTitle = 'Home';
+            $homepageId = 'home';
+            $navData = null;
             if ($groupFolder !== null) {
-                // Read home breadcrumb label from navigation.json (first item title)
+                try {
+                    $langFolder = $groupFolder->get($language);
+                    if ($langFolder instanceof \OCP\Files\Folder) {
+                        $homepageId = $this->homepageResolver->getHomepageUniqueId($language, $langFolder);
+                    }
+                } catch (\Exception $e) {
+                    // No language folder — no homepage to link
+                }
                 try {
                     $navPath = $language . '/navigation.json';
                     if ($groupFolder->nodeExists($navPath)) {
                         $navFile = $groupFolder->get($navPath);
-                        $navData = json_decode($navFile->getContent(), true, 64);
-                        if ($navData && !empty($navData['items'][0]['title'])) {
-                            $homeTitle = $navData['items'][0]['title'];
-                        }
-                        if ($navData && !empty($navData['items'][0]['uniqueId'])) {
-                            $homeUniqueId = $navData['items'][0]['uniqueId'];
-                        }
+                        $navData = $navFile instanceof File ? json_decode($navFile->getContent(), true, 64) : null;
                     }
                 } catch (\Exception $e) {
-                    // Fall through, Home without uniqueId
-                }
-                // Get home uniqueId from home.json if not found in navigation
-                if ($homeUniqueId === null) {
-                    try {
-                        $homeJsonPath = $language . '/home.json';
-                        if ($groupFolder->nodeExists($homeJsonPath)) {
-                            $homeFile = $groupFolder->get($homeJsonPath);
-                            $homeData = json_decode($homeFile->getContent(), true, 64);
-                            if ($homeData && isset($homeData['uniqueId'])) {
-                                $homeUniqueId = $homeData['uniqueId'];
-                            }
-                        }
-                    } catch (\Exception $e) {
-                        // Fall through
-                    }
-                }
-                // Fallback: scan language folder for any page-*.json file at root level
-                if ($homeUniqueId === null) {
-                    try {
-                        $langFolder = $groupFolder->get($language);
-                        if ($langFolder instanceof \OCP\Files\Folder) {
-                            foreach ($langFolder->getDirectoryListing() as $node) {
-                                $name = $node->getName();
-                                // A File check, not just the name: getDirectoryListing()
-                                // hands back Nodes, and a *directory* called
-                                // "page-x.json" would make getContent() raise an
-                                // \Error — which the catch below, being \Exception,
-                                // would not stop. Found by PHPStan once this moved
-                                // out of the controller's baseline.
-                                if ($node instanceof File
-                                    && str_starts_with($name, 'page-') && str_ends_with($name, '.json')) {
-                                    $content = $node->getContent();
-                                    $data = json_decode($content, true, 64);
-                                    if ($data && isset($data['uniqueId'])) {
-                                        $homeUniqueId = $data['uniqueId'];
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    } catch (\Exception $e) {
-                        // Fall through
-                    }
+                    // No menu — the homepage's own title labels the entry
                 }
             }
+            // The index answers with another language's row when this one has none;
+            // that title is above the share's scope.
+            $row = $this->pageIndex->findByUniqueId($homepageId, $language);
+            $homeTitle = HomeCrumbLabel::of(
+                $navData,
+                $homepageId,
+                ($row['language'] ?? null) === $language ? ($row['title'] ?? null) : null
+            );
+            $homeUniqueId = $homepageId === 'home' ? null : $homepageId;
 
             // Check if the current page IS the home page
-            $isHomePage = ($pagePath === $language || $pagePath === $language . '/home');
+            $isHomePage = ($pagePath === $language || $pagePath === $language . '/home'
+                || ($homeUniqueId !== null && ($pageData['uniqueId'] ?? null) === $homeUniqueId));
 
             $breadcrumb[] = [
                 'uniqueId' => $homeUniqueId,

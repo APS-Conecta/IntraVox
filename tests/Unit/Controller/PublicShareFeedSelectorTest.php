@@ -32,6 +32,8 @@ use Psr\Log\LoggerInterface;
  * exposed. Each selector must match a value the share's feed widgets publish.
  */
 class PublicShareFeedSelectorTest extends TestCase {
+    use \OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
+
     private PublicShareService $publicShareService;
     private FeedReaderService $feedReader;
 
@@ -72,7 +74,7 @@ class PublicShareFeedSelectorTest extends TestCase {
             $this->createMock(CalendarService::class),
             $this->feedReader,
             new PeopleQuery($this->createMock(UserService::class), $this->createMock(LoggerInterface::class)),
-            new ShareBreadcrumbBuilder($this->createMock(SetupService::class)),
+            $this->doubleOrBuild(ShareBreadcrumbBuilder::class),
             new ShareTreeShaper(),
             new PagePathHelper(),
             new ShareMediaServer(),

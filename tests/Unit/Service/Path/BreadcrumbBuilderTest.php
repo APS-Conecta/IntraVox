@@ -25,14 +25,14 @@ class BreadcrumbBuilderTest extends TestCase {
     }
 
     /** @param callable(string):?array $findParent */
-    private function build(array $page, bool $pointer, callable $findParent, ?Folder $folder = null, string $pageId = 'p'): array {
-        return $this->builder()->build($pageId, $page, 'en', $pointer, $folder, $findParent);
+    private function build(array $page, string $homepage, callable $findParent, ?Folder $folder = null, string $pageId = 'p'): array {
+        return $this->builder()->build($pageId, $page, 'en', $homepage, $folder, $findParent);
     }
 
     public function testHomepagePointerYieldsOnlyHomeMarkedCurrent(): void {
         $crumb = $this->build(
             ['uniqueId' => 'page-home', 'title' => 'Welcome', 'path' => 'en/home'],
-            pointer: true,
+            homepage: 'page-home',
             findParent: fn() => null
         );
 
@@ -45,7 +45,7 @@ class BreadcrumbBuilderTest extends TestCase {
     public function testDeepPageBuildsHomeParentCurrentAndSkipsLanguage(): void {
         $crumb = $this->build(
             ['uniqueId' => 'page-camp', 'title' => 'Campaigns', 'path' => 'en/marketing/campaigns'],
-            pointer: false,
+            homepage: 'page-home',
             findParent: fn(string $path) => $path === 'en/marketing'
                 ? ['uniqueId' => 'page-mkt', 'title' => 'Marketing', 'path' => 'en/marketing']
                 : null,
@@ -65,7 +65,7 @@ class BreadcrumbBuilderTest extends TestCase {
     public function testUnresolvedParentIsHumanisedAndNotClickable(): void {
         $crumb = $this->build(
             ['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'en/some-dept/x'],
-            pointer: false,
+            homepage: 'page-home',
             findParent: fn() => null,
             pageId: 'page-x'
         );
@@ -86,7 +86,7 @@ class BreadcrumbBuilderTest extends TestCase {
 
         $crumb = $this->build(
             ['uniqueId' => 'page-home', 'title' => 'x', 'path' => 'en/home'],
-            pointer: true,
+            homepage: 'page-home',
             findParent: fn() => null,
             folder: $folder,
             pageId: 'home'
@@ -98,7 +98,7 @@ class BreadcrumbBuilderTest extends TestCase {
     public function testNoFolderFallsBackToHomeLabel(): void {
         $crumb = $this->build(
             ['uniqueId' => 'page-home', 'title' => 'x', 'path' => 'en/home'],
-            pointer: true,
+            homepage: 'page-home',
             findParent: fn() => null,
             folder: null,
             pageId: 'home'
