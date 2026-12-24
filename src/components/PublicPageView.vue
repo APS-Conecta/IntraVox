@@ -1,6 +1,6 @@
 <template>
 	<div id="intravox-public-page">
-		<a href="#intravox-main-content" class="skip-link">{{ t('intravox', 'Skip to main content') }}</a>
+		<SkipLink />
 
 		<!-- Loading state -->
 		<div v-if="loading" class="public-loading" role="status" aria-live="polite">

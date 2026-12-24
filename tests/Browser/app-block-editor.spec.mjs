@@ -97,6 +97,13 @@ test('an editor adds an app block with the keyboard and the viewer sees its item
 	await savePage(page)
 
 	const viewer = await (await browser.newContext({ baseURL: BASE, locale: 'es-CL' })).newPage()
+	// A browser that gives no idle period: only a callback with a deadline ever runs.
+	await viewer.addInitScript(() => {
+		window.requestIdleCallback = (callback, options) => {
+			if (options?.timeout) setTimeout(() => callback({ didTimeout: true, timeRemaining: () => 0 }), options.timeout)
+			return 0
+		}
+	})
 	await login(viewer, accounts.staff, PAGE)
 	const shown = blockTitled(viewer, BLOCK_TITLE).locator('ul.app-block-list > li')
 	const requesttoken = await requestToken(viewer)

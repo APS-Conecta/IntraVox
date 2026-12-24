@@ -14,7 +14,7 @@ import { expectWcag21Aa } from './support/axe.mjs'
 import { createLanguageShare } from './support/dav.mjs'
 import { FACTS } from './support/inicio.mjs'
 import { importSeed, occ } from './support/instance.mjs'
-import { openGroup, teamLink } from './support/menu.mjs'
+import { openGroup, rewriteNavigation, teamLink } from './support/menu.mjs'
 
 const APP = '/index.php/apps/intravox/'
 
@@ -40,13 +40,6 @@ const reloadUntilBanners = (page, count) => expect(async () => {
 	await expect(mainMenu(page)).toBeVisible()
 	await expect(page.locator('#intravox-app').getByRole('banner')).toHaveCount(count, { timeout: 1000 })
 }).toPass({ timeout: 30_000 })
-
-/** Serves the menu to $page as $change returns it. */
-const rewriteNavigation = (page, change) => page.route('**/apps/intravox/api/navigation', async (route) => {
-	const response = await route.fetch()
-	const body = await response.json()
-	await route.fulfill({ response, json: { ...body, navigation: change(body.navigation) } })
-})
 
 test.beforeAll(() => {
 	ensureSampleAccounts()

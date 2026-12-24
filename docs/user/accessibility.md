@@ -38,7 +38,7 @@ The 3 criteria with partial compliance (1.2.1, 1.2.2, 1.2.5) concern captions an
 | **1.4.2 Audio control** | Videos have native `controls`. Autoplay is always `muted`. |
 | **1.4.3 Contrast (minimum)** | All colors via Nextcloud theme variables. Draft badge contrast updated to 5.5:1 ratio. |
 | **1.4.4 Resize text** | Responsive design, text scales to 200%+. |
-| **1.4.10 Reflow** | 25+ components with responsive CSS. Grid falls back to single column on narrow screens. |
+| **1.4.10 Reflow** | 25+ components with responsive CSS. Grid falls back to single column on narrow screens. On a viewport up to 500 px high the header bar scrolls away with the page. |
 | **1.4.11 Non-text contrast** | UI components via Nextcloud theme variables with sufficient contrast. |
 | **1.4.13 Content on hover or focus** | Tooltips do not disappear unexpectedly. |
 
@@ -50,11 +50,13 @@ The 3 criteria with partial compliance (1.2.1, 1.2.2, 1.2.5) concern captions an
 | **2.1.2 No keyboard trap** | Escape closes modals and dropdowns. NcModal has built-in focus trap. |
 | **2.2.2 Pause, stop, hide** | Carousel autoplay stops with `prefers-reduced-motion`. Global CSS reduces all animations. |
 | **2.3.1 Three flashes** | No flashing content. |
-| **2.4.1 Bypass blocks** | Skip-to-content link on both the main app and public pages. |
+| **2.4.1 Bypass blocks** | Skip link «Saltar al contenido», the app's first focusable element, on both the main app and public pages; it focuses the page title (the title field in edit mode). Nextcloud's own skip links come before the app. |
 | **2.4.3 Focus order** | DOM order = visual order. No `.blur()` anti-patterns. |
 | **2.4.5 Multiple ways** | Navigation bar, breadcrumb, search, page tree, and the per-page table of contents ("On this page"). |
 | **2.4.6 Headings and labels** | All form inputs have an associated label. Heading hierarchy is correct. |
+| **2.4.11 Focus not obscured (WCAG 2.2)** | The header bar stays pinned and the scrolling layer's `scroll-padding` keeps a focused element clear of it (`css/main.css`). |
 | **2.4.7 Focus visible** | Global `*:focus-visible` outline (2px solid, 2px offset) via `main.css`. |
+| **2.5.5 Target size (AAA)** | Links and buttons of the site header, menu and page title bar measure at least 44 × 44 px. |
 | **2.5.1 Pointer gestures** | Drag-and-drop has button alternatives. |
 
 ### Principle 3: Understandable

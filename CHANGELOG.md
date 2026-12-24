@@ -8,6 +8,11 @@ IntraVox is a Nextcloud intranet page builder.
 
 ### Added
 
+- The skip link «Saltar al contenido» is the app's first focusable element and moves the focus to
+  the page title (the title field in edit mode) without changing the address. A focused element
+  stays clear of the pinned header, the header, menu and title bar targets measure at least
+  44 × 44 px, and on a viewport up to 500 px high the bar scrolls away with the page
+  (APS-Conecta/IntraVox#45).
 - One site header on every page of the signed-in app: the establishment's name, its «comuna ·
   servicio de salud» line and the menu, set by `occ intravox:site`. The menu marks the current
   page for screen readers (APS-Conecta/IntraVox#44).

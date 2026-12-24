@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import PublicPageView from './components/PublicPageView.vue';
+import SkipLink from './components/SkipLink.vue';
 import { parseFragment } from './utils/headingAnchors.js';
 
 // Get the root element
@@ -41,4 +42,5 @@ if (isPublic && shareToken) {
 // the Transifex bot, which only extracts t() with the app id as first argument.
 // Components define their own t()/n() helpers; check-l10n-sync.js enforces it.
 
+app.component('SkipLink', SkipLink);
 app.mount('#app-intravox');

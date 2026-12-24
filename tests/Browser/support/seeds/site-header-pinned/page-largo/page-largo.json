@@ -1,0 +1,36 @@
+{
+  "uniqueId": "page-largo",
+  "title": "Página larga",
+  "layout": {
+    "rows": [
+      {
+        "id": "row-1",
+        "columns": 1,
+        "widgets": [
+          {
+            "id": "largo-text",
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "<p>Protocolo 1: <a href=\"https://example.org/protocolo-1\">Ver el protocolo 1</a></p><p>Protocolo 2: <a href=\"https://example.org/protocolo-2\">Ver el protocolo 2</a></p><p>Protocolo 3: <a href=\"https://example.org/protocolo-3\">Ver el protocolo 3</a></p><p>Protocolo 4: <a href=\"https://example.org/protocolo-4\">Ver el protocolo 4</a></p><p>Protocolo 5: <a href=\"https://example.org/protocolo-5\">Ver el protocolo 5</a></p><p>Protocolo 6: <a href=\"https://example.org/protocolo-6\">Ver el protocolo 6</a></p><p>Protocolo 7: <a href=\"https://example.org/protocolo-7\">Ver el protocolo 7</a></p><p>Protocolo 8: <a href=\"https://example.org/protocolo-8\">Ver el protocolo 8</a></p><p>Protocolo 9: <a href=\"https://example.org/protocolo-9\">Ver el protocolo 9</a></p><p>Protocolo 10: <a href=\"https://example.org/protocolo-10\">Ver el protocolo 10</a></p><p>Protocolo 11: <a href=\"https://example.org/protocolo-11\">Ver el protocolo 11</a></p><p>Protocolo 12: <a href=\"https://example.org/protocolo-12\">Ver el protocolo 12</a></p><p>Protocolo 13: <a href=\"https://example.org/protocolo-13\">Ver el protocolo 13</a></p><p>Protocolo 14: <a href=\"https://example.org/protocolo-14\">Ver el protocolo 14</a></p><p>Protocolo 15: <a href=\"https://example.org/protocolo-15\">Ver el protocolo 15</a></p>"
+          },
+          {
+            "id": "largo-heading",
+            "type": "heading",
+            "column": 1,
+            "order": 2,
+            "level": 2,
+            "content": "Anexos"
+          },
+          {
+            "id": "largo-rest",
+            "type": "text",
+            "column": 1,
+            "order": 3,
+            "content": "<p>Protocolo 16: <a href=\"https://example.org/protocolo-16\">Ver el protocolo 16</a></p><p>Protocolo 17: <a href=\"https://example.org/protocolo-17\">Ver el protocolo 17</a></p><p>Protocolo 18: <a href=\"https://example.org/protocolo-18\">Ver el protocolo 18</a></p><p>Protocolo 19: <a href=\"https://example.org/protocolo-19\">Ver el protocolo 19</a></p><p>Protocolo 20: <a href=\"https://example.org/protocolo-20\">Ver el protocolo 20</a></p><p>Protocolo 21: <a href=\"https://example.org/protocolo-21\">Ver el protocolo 21</a></p><p>Protocolo 22: <a href=\"https://example.org/protocolo-22\">Ver el protocolo 22</a></p><p>Protocolo 23: <a href=\"https://example.org/protocolo-23\">Ver el protocolo 23</a></p><p>Protocolo 24: <a href=\"https://example.org/protocolo-24\">Ver el protocolo 24</a></p><p>Protocolo 25: <a href=\"https://example.org/protocolo-25\">Ver el protocolo 25</a></p><p>Protocolo 26: <a href=\"https://example.org/protocolo-26\">Ver el protocolo 26</a></p><p>Protocolo 27: <a href=\"https://example.org/protocolo-27\">Ver el protocolo 27</a></p><p>Protocolo 28: <a href=\"https://example.org/protocolo-28\">Ver el protocolo 28</a></p><p>Protocolo 29: <a href=\"https://example.org/protocolo-29\">Ver el protocolo 29</a></p><p>Protocolo 30: <a href=\"https://example.org/protocolo-30\">Ver el protocolo 30</a></p>"
+          }
+        ]
+      }
+    ]
+  }
+}
