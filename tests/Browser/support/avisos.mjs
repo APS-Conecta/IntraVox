@@ -46,11 +46,16 @@ export async function deleteAsAdmin(browser, urls) {
 	await context.close()
 }
 
-/** Writes an aviso from the «Aviso» template under the open page, as a person does; answers its uniqueId. */
-export async function avisoFromTemplate(page, title) {
+/** Opens the dialog that creates a page under the open one. */
+export async function newPageDialog(page) {
 	await page.getByRole('button', { name: 'Acciones' }).click()
 	await page.getByRole('menuitem', { name: 'Página nueva' }).click()
-	const dialog = page.getByRole('dialog')
+	return page.getByRole('dialog')
+}
+
+/** Writes an aviso from the «Aviso» template under the open page, as a person does; answers its uniqueId. */
+export async function avisoFromTemplate(page, title) {
+	const dialog = await newPageDialog(page)
 	await dialog.getByRole('tab', { name: 'A partir de una plantilla' }).click()
 	await dialog.locator('.template-preview-card', { hasText: 'Aviso' }).click()
 	await dialog.locator('#template-page-title').fill(title)
