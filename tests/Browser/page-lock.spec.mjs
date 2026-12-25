@@ -3,7 +3,8 @@
 //
 // Page picks and edit locks whose requests end out of order (tickets APS-Conecta/IntraVox#116
 // and APS-Conecta/IntraVox#160): the last picked page stays open, the lock indicator shows the
-// open page's lock, and a page left while its edit lock is pending does not stay locked.
+// open page's lock, and a page left while its edit lock is pending neither stays locked nor
+// shows why its lock was not given (ticket APS-Conecta/IntraVox#172).
 
 import { test, expect } from '@playwright/test'
 import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
@@ -27,6 +28,8 @@ const heading = (page, name) => page.getByRole('heading', { level: 1, name })
 const editButton = (page) => page.getByRole('button', { name: 'Editar página', exact: true })
 const titleField = (page) => page.locator('.page-title-input')
 const indicator = (page) => page.locator('.page-lock-indicator')
+// Scoped to the toast: the lock indicator says the same words.
+const lockMessage = (page) => page.locator('.toast-error', { hasText: /está editando esta página|No se pudo iniciar la edición/ })
 const pick = (page, id) => page.evaluate((hash) => { window.location.hash = hash }, id)
 
 /** The locks the admin holds in a test, released whether or not it passed. */
@@ -108,7 +111,7 @@ test('a lock read that answers after another pick shows no lock on the open page
 	await expect(indicator(page)).toBeVisible()
 })
 
-test('a refused edit lock that answers after another pick shows no lock on the open page', async ({ page, browser }) => {
+test('a refused edit lock that answers after another pick shows no lock and no message on the open page', async ({ page, browser }) => {
 	const settled = watchApi(page)
 	await login(page, accounts.jefatura, '/apps/intravox/')
 	await expect(ayuda(page)).toBeVisible()
@@ -129,8 +132,28 @@ test('a refused edit lock that answers after another pick shows no lock on the o
 
 	await refusal.release()
 	await settled()
+	await expect(lockMessage(page)).toHaveCount(0)
 	await expect(indicator(page)).toHaveCount(0)
 	await expect(editButton(page)).toBeEnabled()
+})
+
+test('an edit lock that fails or is refused says so on the page still open', async ({ page, browser }) => {
+	const settled = watchApi(page)
+	await login(page, accounts.jefatura, '/apps/intravox/')
+	await expect(editButton(page)).toBeVisible()
+	await settled()
+	const home = await page.evaluate(() => window.location.hash.slice(1))
+
+	const lock = await hold(page, lockRequest(home), 'POST')
+	await editButton(page).click()
+	await lock.requested()
+	await lock.abort()
+	await expect(lockMessage(page)).toHaveText(/No se pudo iniciar la edición: /)
+
+	await lockAsAdmin(browser, home)
+	await editButton(page).click()
+	await expect(lockMessage(page).filter({ hasText: /está editando esta página/ })).toBeVisible()
+	await expect(indicator(page)).toBeVisible()
 })
 
 // Each case leaves its own page, so a lock one of them fails to free does not reach the other.
@@ -138,7 +161,7 @@ for (const [answer, end, left] of [
 	['granted', 'release', ayudaId],
 	['answered with an error after it was taken', 'fail', () => SECTOR],
 ]) {
-	test(`a page picked while an edit lock is pending opens in read mode and frees the lock, ${answer}`, async ({ page, browser }) => {
+	test(`a page picked while an edit lock is pending opens in read mode with no message and frees the lock, ${answer}`, async ({ page, browser }) => {
 		const settled = watchApi(page)
 		await login(page, accounts.jefatura, '/apps/intravox/')
 		await expect(editButton(page)).toBeVisible()
@@ -158,6 +181,7 @@ for (const [answer, end, left] of [
 
 		await lock[end]()
 		await settled()
+		await expect(lockMessage(page)).toHaveCount(0)
 		await expect(editButton(page)).toBeEnabled()
 		await expect(titleField(page)).toHaveCount(0)
 		// Refused while the jefatura still holds it.
