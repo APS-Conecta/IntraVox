@@ -101,7 +101,6 @@ Una versión es una etiqueta `v` más la versión de `appinfo/info.xml`; `.githu
 
    ```bash
    npm run version:sync -- 3.2.3
-   npm install --package-lock-only
    ```
 
 2. Registrar los cambios de la versión en `CHANGELOG.md` y fusionar el pull request en `main`.

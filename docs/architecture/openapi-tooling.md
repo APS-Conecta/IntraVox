@@ -40,8 +40,8 @@ The OpenAPI spec is available at:
   spec from a running installation, read it from disk or fetch it from GitHub.
 
 **Version:** always the app version. `scripts/sync-version.js` writes `package.json`,
-`appinfo/info.xml` and `openapi.json` together, and the prebuild gate fails when they
-disagree — so the spec never announces a version other than the app shipping it.
+`appinfo/info.xml`, `openapi.json` and `package-lock.json` together, and the prebuild gate
+fails when they disagree — so the spec never announces a version other than the app shipping it.
 **Format:** OpenAPI 3.1.0 (JSON)
 
 **Coverage:** all 171 in-scope routes are documented. Four browser routes are explicitly
