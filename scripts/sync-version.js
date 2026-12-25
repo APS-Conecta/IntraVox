@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Sync version between package.json, appinfo/info.xml and openapi.json
+ * Sync version between package.json, appinfo/info.xml, openapi.json and package-lock.json
  *
  * openapi.json is in the release tarball (create-release.sh:139), so its
  * info.version is published to every installation. A spec that announces a
@@ -9,7 +9,7 @@
  *
  * Usage:
  *   node scripts/sync-version.js           # Show current versions
- *   node scripts/sync-version.js 0.6.0     # Set version to 0.6.0 in both files
+ *   node scripts/sync-version.js 0.6.0     # Set version to 0.6.0 in all four files
  *   node scripts/sync-version.js --check   # Check if versions are in sync (for CI/prebuild)
  *   npm run version:sync -- 0.6.0          # Same via npm
  */
@@ -21,6 +21,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const PACKAGE_JSON = path.join(ROOT_DIR, 'package.json');
 const INFO_XML = path.join(ROOT_DIR, 'appinfo', 'info.xml');
 const OPENAPI_JSON = path.join(ROOT_DIR, 'openapi.json');
+const PACKAGE_LOCK = path.join(ROOT_DIR, 'package-lock.json');
 
 // Read current versions
 function getPackageVersion() {
@@ -38,6 +39,12 @@ function getInfoXmlVersion() {
 function getOpenApiVersion() {
     const spec = JSON.parse(fs.readFileSync(OPENAPI_JSON, 'utf8'));
     return spec.info ? spec.info.version : null;
+}
+
+// The lockfile holds the app's version twice; both are shown when they differ.
+function getLockVersion() {
+    const lock = JSON.parse(fs.readFileSync(PACKAGE_LOCK, 'utf8'));
+    return [...new Set([lock.version, lock.packages[''].version])].join(' / ');
 }
 
 function setPackageVersion(version) {
@@ -75,19 +82,35 @@ function setOpenApiVersion(version) {
     fs.writeFileSync(OPENAPI_JSON, raw.replace(pattern, `$1"${version}"`));
 }
 
+// Only the two strings, as above. The pattern follows npm's own layout from the top of
+// the file, so a dependency at the same version is never the one rewritten.
+function setLockVersion(version) {
+    const raw = fs.readFileSync(PACKAGE_LOCK, 'utf8');
+    const pattern = /^(\{\s*"name": "[^"]*",\s*"version": )"[^"]*"([^{]*"packages": \{\s*"": \{\s*"name": "[^"]*",\s*"version": )"[^"]*"/;
+    if (!pattern.test(raw)) {
+        console.error('❌ Could not locate the two app versions in package-lock.json');
+        process.exit(1);
+    }
+
+    fs.writeFileSync(PACKAGE_LOCK, raw.replace(pattern, `$1"${version}"$2"${version}"`));
+}
+
 // Main
 const arg = process.argv[2];
 const pkgVersion = getPackageVersion();
 const xmlVersion = getInfoXmlVersion();
 const specVersion = getOpenApiVersion();
+const lockVersion = getLockVersion();
+const inSync = [xmlVersion, specVersion, lockVersion].every((version) => version === pkgVersion);
 
 // Check mode: verify versions are in sync (for prebuild/CI)
 if (arg === '--check') {
-    if (pkgVersion !== xmlVersion || pkgVersion !== specVersion) {
+    if (!inSync) {
         console.error('❌ Version mismatch detected!');
         console.error(`   package.json:     ${pkgVersion}`);
         console.error(`   appinfo/info.xml: ${xmlVersion}`);
         console.error(`   openapi.json:     ${specVersion}`);
+        console.error(`   package-lock.json: ${lockVersion}`);
         console.error('\nRun "npm run version:sync -- <version>" to fix this.');
         process.exit(1);
     }
@@ -101,8 +124,9 @@ console.log('Current versions:');
 console.log(`  package.json:     ${pkgVersion}`);
 console.log(`  appinfo/info.xml: ${xmlVersion}`);
 console.log(`  openapi.json:     ${specVersion}`);
+console.log(`  package-lock.json: ${lockVersion}`);
 
-if (pkgVersion !== xmlVersion || pkgVersion !== specVersion) {
+if (!inSync) {
     console.log('\n⚠️  Versions are out of sync!');
 }
 
@@ -115,7 +139,8 @@ if (arg && arg !== '--check') {
         process.exit(1);
     }
 
-    console.log(`\nUpdating all three files to version ${newVersion}...`);
+    console.log(`\nUpdating all four files to version ${newVersion}...`);
+    setLockVersion(newVersion);
     setPackageVersion(newVersion);
     setInfoXmlVersion(newVersion);
     setOpenApiVersion(newVersion);
@@ -125,9 +150,10 @@ if (arg && arg !== '--check') {
     console.log(`  package.json:     ${getPackageVersion()}`);
     console.log(`  appinfo/info.xml: ${getInfoXmlVersion()}`);
     console.log(`  openapi.json:     ${getOpenApiVersion()}`);
+    console.log(`  package-lock.json: ${getLockVersion()}`);
 } else if (!arg) {
     console.log('\nUsage:');
-    console.log('  npm run version:sync -- <version>   Set version in all three files');
+    console.log('  npm run version:sync -- <version>   Set version in all four files');
     console.log('  npm run version:sync -- --check     Check if versions match');
     console.log('\nExample: npm run version:sync -- 0.6.0');
 }
