@@ -2368,7 +2368,7 @@ export default {
 #intravox-app {
   width: 100%;
   max-width: 100vw;
-  min-height: 100vh;
+  min-height: 100%;
   background: var(--color-main-background);
   overflow-x: clip;
   box-sizing: border-box;

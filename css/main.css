@@ -38,12 +38,6 @@
 
 #app-intravox {
     width: 100%;
-    /* dvh rekent met het ZICHTBARE deel van het scherm. Op iOS is 100vh groter
-       dan wat de gebruiker ziet, want de adresbalk ligt eroverheen: de
-       container werd daardoor hoger dan het scherm en alles wat aan de
-       onderkant hangt zakte erachter. De vh-regel blijft als fallback. */
-    min-height: 100vh;
-    min-height: 100dvh;
     background: var(--color-main-background);
 }
 
@@ -53,27 +47,21 @@
     overflow-y: auto !important;
 }
 
-/* Deze twee horen bij elkaar en zijn de scroll van de HELE pagina -- niet weg
-   te halen, ook al lijkt het duplicaat.
-
-   height:auto oogt alsof de container met zijn inhoud meegroeit en dus nooit
-   overflowt, maar auto lost hier op tegen de min-height hierboven: de hoogte
-   wordt 100dvh. De inhoud is veel langer (gemeten: 5865px inhoud in een doos
-   van 844px), dus hij overflowt wel degelijk en overflow-y maakt hem tot de
-   scrollende laag. Het document zelf scrollt niet (scrollHeight ==
-   clientHeight), dus zonder deze overflow-y scrollt de pagina NERGENS meer.
-   Precies dat gebeurde toen ik hem in 2.6.1 als 'dode CSS' weghaalde. */
+/* The scroll of the whole page: do not remove it, although it looks like a duplicate.
+   Nextcloud's #content is a fixed flex box as tall as the screen below the header, and it
+   clips. With no height of its own this layer stretches to exactly that box, so its foot is
+   on screen; the longer content overflows it, and overflow-y makes it the scrolling layer.
+   The document itself does not scroll (scrollHeight == clientHeight): without this rule
+   nothing does. */
 #app-intravox {
     overflow-y: auto !important;
     height: auto !important;
 }
 
 /* Keyboard use stays clear of the pinned bar (spec IntraVox#34, «Accessibility»): the
-   scrolling layer keeps a focused or scrolled-to element below it, and above the foot of the
-   layer, which reaches past the screen by Nextcloud's header. */
+   scrolling layer keeps a focused or scrolled-to element below it. */
 #app-intravox {
     scroll-padding-top: var(--intravox-topbar-height, 0px);
-    scroll-padding-bottom: calc(var(--header-height, 50px) + 8px);
 }
 
 /* What is in the bar is on screen already: without this, focusing it scrolls the page. */

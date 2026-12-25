@@ -409,7 +409,7 @@ export default {
 
 <style scoped>
 #intravox-public-page {
-	min-height: 100vh;
+	min-height: 100%;
 	background: var(--color-main-background, #fff);
 	display: flex;
 	flex-direction: column;
@@ -509,7 +509,7 @@ export default {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	min-height: 100vh;
+	flex: 1;
 	gap: 16px;
 	color: var(--color-text-maxcontrast, #666);
 }
@@ -534,7 +534,7 @@ export default {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	min-height: 100vh;
+	flex: 1;
 	text-align: center;
 	padding: 20px;
 }
@@ -553,7 +553,7 @@ export default {
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	min-height: 100vh;
+	flex: 1;
 }
 
 .password-container {
