@@ -63,6 +63,7 @@ final class ShareBreadcrumbBuilder {
         $pathParts = explode('/', $pagePath);
 
         $breadcrumb = [];
+        $homeUniqueId = null; // set by a language-root share only
 
         // Get GroupFolder for system-level page lookup
         $groupFolder = null;
@@ -219,23 +220,19 @@ final class ShareBreadcrumbBuilder {
                     }
                 }
 
-                if ($parentPage) {
-                    $breadcrumb[] = [
-                        'uniqueId' => $parentPage['uniqueId'],
-                        'title' => $parentPage['title'],
-                        'path' => $accumulatedPath,
-                        'url' => '#' . $parentPage['uniqueId'],
-                        'current' => false,
-                    ];
-                } else {
-                    $breadcrumb[] = [
-                        'uniqueId' => null,
-                        'title' => ucfirst(str_replace('-', ' ', $part)),
-                        'path' => $accumulatedPath,
-                        'url' => null,
-                        'current' => false,
-                    ];
+                // The homepage's own folder: already the first entry.
+                if ($parentPage && $parentPage['uniqueId'] === $homeUniqueId) {
+                    continue;
                 }
+
+                // No page JSON: the folder name, unlinked.
+                $breadcrumb[] = [
+                    'uniqueId' => $parentPage['uniqueId'] ?? null,
+                    'title' => $parentPage['title'] ?? ucfirst(str_replace('-', ' ', $part)),
+                    'path' => $accumulatedPath,
+                    'url' => $parentPage ? '#' . $parentPage['uniqueId'] : null,
+                    'current' => false,
+                ];
             }
         }
 

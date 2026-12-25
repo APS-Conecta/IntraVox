@@ -105,4 +105,17 @@ class ShareBreadcrumbBuilderTest extends TestCase {
 
         $this->assertSame(['Home', null, null], [$crumb[0]['title'], $crumb[0]['uniqueId'], $crumb[0]['url']]);
     }
+
+    public function testAPageInTheHomepagesFolderNamesTheHomepageOnce(): void {
+        $builder = $this->builder('page-inicio', [
+            'es/inicio/inicio.json' => ['uniqueId' => 'page-inicio', 'title' => 'Inicio'],
+            'es/inicio/area/area.json' => ['uniqueId' => 'page-area', 'title' => 'Área'],
+        ]);
+
+        $crumb = $builder->build(['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'es/inicio/area/sin-pagina/x'], 'es', 'es');
+
+        $this->assertSame(['page-inicio', 'page-area', null, 'page-x'], array_column($crumb, 'uniqueId'));
+        $this->assertSame(['Inicio', 'Área', 'Sin pagina', 'X'], array_column($crumb, 'title'));
+        $this->assertSame(['#page-inicio', '#page-area', null, null], array_column($crumb, 'url'));
+    }
 }
