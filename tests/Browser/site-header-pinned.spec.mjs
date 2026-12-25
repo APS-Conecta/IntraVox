@@ -8,7 +8,8 @@
 // under the header, header, menu and title bar targets measure 44 × 44 px, and on a low
 // viewport (400 % zoom) the bar scrolls away with the page. The foot of a long page ends on
 // the screen (ticket APS-Conecta/IntraVox#133), and what fits the screen does not scroll: a
-// short page's footer ends at the foot of the screen (ticket APS-Conecta/IntraVox#166).
+// short page's footer ends at the foot of the screen (ticket APS-Conecta/IntraVox#166), with
+// the page structure or «Detalles» open too (ticket APS-Conecta/IntraVox#174).
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -55,6 +56,9 @@ const FOOTER = 'Posta de Salud Rural Chanavayita'
 
 /** Gives the site a footer text, answered in place of the server's. */
 const stubFooter = (page) => page.route('**/apps/intravox/api/footer**', (route) => route.fulfill({ json: { content: FOOTER } }))
+
+/** Pixels between the site footer and the foot of the app's scrolling layer. */
+const footerGap = (page) => page.locator('.intravox-footer').evaluate((el) => document.querySelector('#app-intravox').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom)
 
 /** Holds the requests to $url until the returned function is called; then $response, or the server, answers them. */
 const holdRoute = async (page, url, response) => {
@@ -349,8 +353,7 @@ test('what fits the screen does not scroll', async ({ page, browser, request }) 
 			await expect(footer).toContainText(FOOTER)
 			const at = `${state}, ${viewport.width} px wide`
 			expect(await scrollRange(page), at).toBe(0)
-			const gap = await footer.evaluate((el) => document.querySelector('#app-intravox').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom)
-			expect(gap, `${at}: pixels between the footer and the foot of the screen`).toBeCloseTo(0, 0)
+			expect(await footerGap(page), `${at}: pixels between the footer and the foot of the screen`).toBeCloseTo(0, 0)
 		}
 		if (url) await page.unroute(url)
 	}
@@ -380,3 +383,68 @@ test('what fits the screen does not scroll', async ({ page, browser, request }) 
 	}
 	await anonymous.close()
 })
+
+for (const width of [1280, 390]) {
+	test(`with a panel open what fits the screen does not scroll, and a long panel scrolls inside itself, ${width} px wide`, async ({ page, browser, request }) => {
+		const viewport = { width, height: 1000 }
+		// More pages than the screen holds, answered in place of the server's.
+		const tree = Array.from({ length: 60 }, (_, i) => ({ uniqueId: `page-${i + 1}`, title: `Página ${i + 1}`, children: [] }))
+		const stubTree = (target, url) => target.route(url, (route) => route.fulfill({ json: { tree } }))
+		/** The open tree reaches its last page, and the page behind it does not scroll. */
+		const treeScrollsInside = async (target, at) => {
+			const last = target.locator('.page-tree-panel').getByRole('button', { name: 'Página 60', exact: true })
+			await expect(last).toBeAttached()
+			expect(await scrollRange(target), `page structure, ${at}`).toBe(0)
+			await last.scrollIntoViewIfNeeded()
+			await expect(last).toBeInViewport({ ratio: 1 })
+		}
+
+		await page.setViewportSize(viewport)
+		await stubFooter(page)
+		await stubTree(page, '**/apps/intravox/api/pages/tree**')
+		await login(page, accounts.jefatura, `${APP}#page-avisos`)
+		await expect(page.locator('.news-widget')).toBeVisible()
+		await expect(page.locator('.intravox-footer')).toContainText(FOOTER)
+		const toggle = (name) => page.locator('.breadcrumb-row').getByRole('button', { name, exact: true })
+		const panels = async (at) => {
+			expect(await scrollRange(page), `no panel, ${at}`).toBe(0)
+			await toggle('Estructura de páginas').click()
+			await treeScrollsInside(page, at)
+			expect(await footerGap(page), `page structure, ${at}`).toBeCloseTo(0, 0)
+			await page.locator('.page-tree-panel .panel-close').click()
+
+			await toggle('Detalles').click()
+			await expect(page.locator('.app-sidebar .metadata-container')).toBeVisible()
+			expect(await scrollRange(page), `«Detalles», ${at}`).toBe(0)
+			expect(await footerGap(page), `«Detalles», ${at}`).toBeCloseTo(0, 0)
+			await page.locator('.app-sidebar__close').click()
+		}
+		await panels('reading')
+		await page.getByRole('button', { name: 'Editar página', exact: true }).click()
+		await expect(page.locator('.page-title-input')).toBeVisible()
+		// The page's edit mode is longer than the page.
+		await page.setViewportSize({ width, height: 1600 })
+		await panels('editing')
+		await leaveEditMode(page)
+
+		// On a lower screen «Detalles» is longer than its panel.
+		await toggle('Detalles').click()
+		await page.setViewportSize({ width, height: 600 })
+		const sidebar = page.locator('.app-sidebar')
+		await expect(sidebar.locator('.metadata-container')).toBeVisible()
+		await expect.poll(() => sidebar.evaluate((el) => {
+			el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+			return el.scrollTop
+		})).toBeGreaterThan(0)
+		expect(await sidebar.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(600)
+
+		// A public share has the page structure under a header of its own.
+		const anonymous = await browser.newContext({ viewport })
+		const share = await anonymous.newPage()
+		await stubTree(share, '**/apps/intravox/api/share/*/tree**')
+		await share.goto(`${APP}s/${await createLanguageShare(request)}#page-avisos`)
+		await share.locator('.public-breadcrumb .structure-btn').click()
+		await treeScrollsInside(share, 'public share')
+		await anonymous.close()
+	})
+}

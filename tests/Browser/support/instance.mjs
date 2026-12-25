@@ -57,6 +57,10 @@ export function writeSeedPage(name, page) {
 /** Runs docker compose $args against the instance. */
 const compose = (args) => execFileSync('docker', ['compose', '-f', COMPOSE_FILE, ...args], { encoding: 'utf8' })
 
+/** The lines of Nextcloud's log that hold $text. */
+export const logLines = (text) => compose(['exec', '-T', 'nextcloud', 'cat', '/var/www/html/data/nextcloud.log'])
+	.split('\n').filter((line) => line.includes(text))
+
 /** Installs the fixture app $name (support/apps/$name) into the instance, enabled. */
 export function installFixtureApp(name) {
 	compose(['cp', path.join(here, 'apps', name), 'nextcloud:/var/www/html/custom_apps/'])

@@ -588,7 +588,7 @@ export default {
      gezet omdat de topbar-hoogte varieert (editmodus, smalle schermen) */
   position: sticky;
   top: var(--intravox-topbar-height, 0px);
-  align-self: flex-start;
+  contain: size; /* As tall as the content beside it, never the other way round: the footer stays on screen */
   /* dvh volgt de in- en uitschuivende browserbalk op mobiel; de vh-regel
      erboven is de fallback voor browsers zonder dvh. Deze kolom is weliswaar
      de brede variant, maar een tablet in liggende stand haalt 1025px ook. */
