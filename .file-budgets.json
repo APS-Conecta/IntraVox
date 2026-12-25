@@ -188,7 +188,7 @@
     "lib/Service/Version/PageVersionDomainService.php": 208,
     "lib/Service/Version/PageVersionFormatter.php": 114,
     "lib/Service/Version/PageVersionService.php": 266,
-    "lib/Service/VideoDomainPolicy.php": 93,
+    "lib/Service/VideoDomainPolicy.php": 100,
     "lib/Service/Write/PageFiles.php": 58,
     "lib/Service/Write/PageProtectionService.php": 101,
     "lib/Service/Write/PageWriteService.php": 731,

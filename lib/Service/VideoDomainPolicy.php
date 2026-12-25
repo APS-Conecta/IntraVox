@@ -22,14 +22,21 @@ namespace OCA\IntraVox\Service;
  * no way to enumerate them, so an unrecognised domain is treated as one rather
  * than warned about.
  *
- * Matching is str_contains against the host, so "video.edu.nl" also matches a
- * subdomain of it. Carried over unchanged.
+ * Matching is by the whole host name or a subdomain of it (isOnHost), so
+ * "youtube.com.example.org" is not taken for YouTube.
  */
 final class VideoDomainPolicy {
+    /** Whether $host is $name, or a subdomain of it that holds only characters a host name can hold; both in lower case. */
+    public static function isOnHost(string $host, string $name): bool {
+        return preg_match('/^([\w.-]+\.)?' . preg_quote($name, '/') . '$/D', $host) === 1;
+    }
+
     /**
      * @return array{category: string, level: int}
      */
     public function categorise(string $host): array {
+        $host = strtolower(rtrim($host, '.'));
+
         // Category 1: Recommended - privacy-friendly platforms
         $recommended = [
             'video.edu.nl',
@@ -70,19 +77,19 @@ final class VideoDomainPolicy {
         ];
 
         foreach ($recommended as $pattern) {
-            if (str_contains($host, $pattern)) {
+            if (self::isOnHost($host, $pattern)) {
                 return ['category' => 'recommended', 'level' => 1];
             }
         }
 
         foreach ($commercial as $pattern) {
-            if (str_contains($host, $pattern)) {
+            if (self::isOnHost($host, $pattern)) {
                 return ['category' => 'commercial', 'level' => 2];
             }
         }
 
         foreach ($discouraged as $pattern) {
-            if (str_contains($host, $pattern)) {
+            if (self::isOnHost($host, $pattern)) {
                 return ['category' => 'discouraged', 'level' => 3];
             }
         }
