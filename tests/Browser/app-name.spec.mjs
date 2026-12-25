@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The app is called «Inicio» for Spanish staff (ticket IntraVox#74): in the top menu and in
-// the browser tab's title, in the heading of a page with no title (ticket IntraVox#92), and in
-// the site name a shared link's preview shows (ticket IntraVox#186). The sample accounts'
-// language is Spanish (support/accounts.mjs).
+// the browser tab's title, in the heading of a page with no title (ticket IntraVox#92), in the
+// site name a shared link's preview shows (ticket IntraVox#186), and in the search results and
+// the welcome screen (ticket IntraVox#188). The sample accounts' language is Spanish
+// (support/accounts.mjs).
 
 import { test, expect } from '@playwright/test'
 import { accounts, ADMIN, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -47,4 +48,22 @@ test('the admin\'s app details name the app «Inicio»', async ({ page }) => {
 	await login(page, ADMIN, '/index.php/settings/apps/installed/intravox')
 
 	await expect(page.getByText('Inicio', { exact: true }).first()).toBeVisible()
+})
+
+test('the search results say «Inicio»', async ({ page }) => {
+	await login(page, accounts.staff, '/index.php/apps/intravox/p/page-sample')
+
+	await page.getByRole('search').getByRole('button').click()
+	const search = page.getByRole('dialog', { name: 'Búsqueda unificada' })
+	await search.getByRole('textbox').fill('Página de ejemplo')
+	await expect(search.getByRole('list', { name: 'Páginas de Inicio', exact: true })
+		.getByRole('link', { name: 'Página de ejemplo Página en Inicio', exact: true })).toBeVisible()
+})
+
+test('the welcome screen says «Inicio»', async ({ page }) => {
+	// The service account reaches no page of the intranet, so it gets the screen of an empty site.
+	await login(page, accounts.service, '/index.php/apps/intravox')
+
+	await expect(page.getByRole('heading', { name: 'Te damos la bienvenida a Inicio', exact: true })).toBeVisible()
+	await expect(page.getByText('Inicio aún no está configurado.')).toBeVisible()
 })
