@@ -2581,8 +2581,7 @@ export default {
 .details-sidebar-sticky {
   position: sticky;
   top: var(--intravox-topbar-height, 0px);
-  align-self: flex-start;
-  height: calc(100vh - var(--header-height, 50px) - var(--intravox-topbar-height, 0px));
+  max-height: calc(100vh - var(--header-height, 50px) - var(--intravox-topbar-height, 0px));
   flex-shrink: 0;
 }
 
@@ -2592,6 +2591,7 @@ export default {
   height: 100%;
   max-height: 100%;
   overflow-y: auto;
+  contain: size; /* As tall as the content beside it, never the other way round: the footer stays on screen */
 }
 
 @media (max-width: 1024px) {
