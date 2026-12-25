@@ -50,6 +50,22 @@ licence file names no copyright holder is listed with that author too.
 - **`@nextcloud/vue`** and **`@nextcloud/dialogs`** carry icons of Material Design Icons
   (`@mdi/js`, `@mdi/svg`) and `@nextcloud/vue` one of Google's Material Symbols: all Apache-2.0,
   whose text is below.
+- **`vfile`**, **`ts-md5`** and **`@nextcloud/l10n`** hold code of others whose notice is only in a
+  source comment, quoted here from the version `package-lock.json` installs. The script keeps this
+  part as it is and does not check it: when the version of one of the three changes, read its comment
+  again.
+  - `vfile` 6.0.3, `lib/minpath.browser.js`: «A derivative work based on:
+    <https://github.com/browserify/path-browserify>», «MIT License», «Copyright (c) 2013 James
+    Halliday»; and «Parts of that are extracted from Node’s internal `path` module», «Copyright
+    Joyent, Inc. and other Node contributors.» Both under the MIT text below.
+  - `ts-md5` 2.0.1, `src/md5.ts`: «Effectively a TypeScrypt re-write of Raymond Hill JS Library»,
+    «The MIT License (MIT)», «Copyright (C) 2014 Raymond Hill», under the MIT text below; and «DO WHAT
+    YOU WANT TO PUBLIC LICENSE Version 2, December 2004», «Copyright (C) 2015 André Cruz
+    <amdfcruz@gmail.com>».
+  - `@nextcloud/l10n` 3.4.1, `lib/translation.ts` in the source map of its `dist`: «The plural rules
+    are derived from code of the Zend Framework (2010-09-25), which is subject to the new BSD license
+    (http://framework.zend.com/license/new-bsd). Copyright (c) 2005-2010 Zend Technologies USA Inc.
+    (http://www.zend.com)». That licence is BSD-3-Clause, whose text is below.
 - The packages of this table are inside a host's `dist` and are not installed by this repository.
   Their licence was read from the package npm publishes at the version given, which can differ from
   the one the host compiled in. The MIT text below applies to each.

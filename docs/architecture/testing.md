@@ -4,7 +4,7 @@ IntraVox has two test suites with deliberately opposite setups.
 
 | | Unit | Integration | Smoke |
 |---|---|---|---|
-| Runs | anywhere (`vendor/bin/phpunit`) | in CI, or against a dev container | against any deployed instance |
+| Runs | anywhere (`vendor/bin/phpunit`) | only against a dev container; no workflow runs it | against any deployed instance |
 | Nextcloud | stubbed (`tests/Stubs/OCP.php`) | the real thing | the real thing |
 | Groupfolders | not involved | real, version-pinned by the server | real |
 | Config | `phpunit.xml` | `phpunit-integration.xml` | — |
@@ -139,6 +139,8 @@ asserting which folder was found.
 
 ### Requirements
 
+- a `deploy.sh` of your own at the root of the clone, which this repository does
+  not track; without one, deploy by hand and pass `--no-deploy`
 - SSH access to nc-dev (override with `INTRAVOX_DEV_SSH`, `INTRAVOX_DEV_CONTAINER`)
 - the groupfolders app enabled on that instance
 - an IntraVox groupfolder with at least one page, for the listing assertions

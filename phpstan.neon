@@ -31,8 +31,8 @@ parameters:
 	bootstrapFiles:
 		# Composer's autoloader first, so the libraries Nextcloud provides at
 		# runtime (Symfony Console, Guzzle, Sabre) resolve. They are require-dev
-		# here for analysis only and never ship: create-release.sh builds the
-		# tarball from a separate --no-dev install.
+		# here for analysis only and never ship: release.yml builds the
+		# tarball from a --no-dev install.
 		- vendor/autoload.php
 		- tests/Stubs/PhpstanBootstrap.php
 	# nextcloud/ocp ships no autoload map on purpose — it is meant to be scanned,

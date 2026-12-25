@@ -35,8 +35,6 @@
     "build": "webpack",
     "build:dev": "NODE_ENV=development webpack",
     "watch": "webpack --watch",
-    "deploy": "npm run build && ./deploy.sh",
-    "deploy:demo": "./deploy-demo-data.sh",
     "analyze": "ANALYZE=true webpack",
     "version:sync": "node scripts/sync-version.js",
     "l10n:extract": "node scripts/extract-en-json.js",
@@ -44,7 +42,6 @@
     "pot": "npm run l10n:extract && node scripts/generate-pot.js",
     "l10n:push": "npm run l10n:extract && node scripts/lint-l10n-strings.js && node scripts/generate-pot.js",
     "l10n:generate-js": "node scripts/generate-l10n.js",
-    "release": "./create-release.sh",
     "lint:vue": "eslint src"
   },
   "dependencies": {

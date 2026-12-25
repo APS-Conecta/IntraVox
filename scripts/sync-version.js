@@ -2,7 +2,7 @@
 /**
  * Sync version between package.json, appinfo/info.xml, openapi.json and package-lock.json
  *
- * openapi.json is in the release tarball (create-release.sh:139), so its
+ * openapi.json is in the release tarball (see .nextcloudignore), so its
  * info.version is published to every installation. A spec that announces a
  * version the app is not is worse than one with no version at all: an
  * integrator uses it to decide which endpoints to expect.
