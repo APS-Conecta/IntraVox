@@ -16,5 +16,5 @@ export function isOnHost(url, ...hosts) {
 	} catch {
 		return false;
 	}
-	return hosts.some((host) => hostname.includes(host));
+	return hosts.some((host) => hostname === host || hostname.endsWith('.' + host));
 }

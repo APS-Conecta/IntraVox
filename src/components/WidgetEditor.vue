@@ -473,6 +473,7 @@ import axios from '@nextcloud/axios';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import { encodeMediaPath } from '../utils/mediaUrl.js';
+import { isOnHost } from '../utils/urlHost.js';
 import { NcButton, NcDialog } from '@nextcloud/vue';
 import PageTreeSelect from './PageTreeSelect.vue';
 import MediaPicker from './MediaPicker.vue';
@@ -851,7 +852,7 @@ export default {
 
       // Store original URL before converting (if not already an embed URL)
       // This preserves the user's input so it can be displayed when editing
-      const isEmbedUrl = url.includes('/embed/') || url.includes('/videos/embed/') || url.includes('player.vimeo.com');
+      const isEmbedUrl = url.includes('/embed/') || url.includes('/videos/embed/') || isOnHost(url, 'player.vimeo.com');
       if (!isEmbedUrl) {
         // Always update originalSrc when user enters a non-embed URL
         // This ensures copied widgets get the new URL, not the old one
@@ -892,7 +893,7 @@ export default {
         }
 
         // Vimeo
-        if (host.includes('vimeo.com')) {
+        if (isOnHost(urlObj, 'vimeo.com')) {
           this.detectedPlatform = 'Vimeo';
           let videoId = null;
           let privacyHash = null;
@@ -923,11 +924,11 @@ export default {
         }
 
         // Dailymotion
-        if (host.includes('dailymotion.com') || host.includes('dai.ly')) {
+        if (isOnHost(urlObj, 'dailymotion.com', 'dai.ly')) {
           this.detectedPlatform = 'Dailymotion';
           let videoId = null;
 
-          if (host.includes('dai.ly')) {
+          if (isOnHost(urlObj, 'dai.ly')) {
             videoId = urlObj.pathname.slice(1);
           } else {
             const pathMatch = urlObj.pathname.match(/\/video\/([a-zA-Z0-9]+)/);
@@ -965,7 +966,7 @@ export default {
         }
 
         // TikTok
-        if (host.includes('tiktok.com')) {
+        if (isOnHost(urlObj, 'tiktok.com')) {
           this.detectedPlatform = 'TikTok';
           // TikTok embed URLs are more complex, just use the URL as-is for now
           const videoMatch = urlObj.pathname.match(/\/video\/(\d+)/);
@@ -977,7 +978,7 @@ export default {
         }
 
         // Twitch
-        if (host.includes('twitch.tv')) {
+        if (isOnHost(urlObj, 'twitch.tv')) {
           this.detectedPlatform = 'Twitch';
           const channelMatch = urlObj.pathname.match(/^\/([a-zA-Z0-9_]+)$/);
           const videoMatch = urlObj.pathname.match(/\/videos\/(\d+)/);
@@ -1030,17 +1031,15 @@ export default {
       }
       try {
         const urlObj = new URL(url);
-        const host = urlObj.hostname.toLowerCase();
-
-        if (host.includes('youtube-nocookie.com') || host.includes('youtube.com')) {
+        if (isOnHost(urlObj, 'youtube-nocookie.com', 'youtube.com')) {
           this.detectedPlatform = 'YouTube';
-        } else if (host.includes('vimeo.com')) {
+        } else if (isOnHost(urlObj, 'vimeo.com')) {
           this.detectedPlatform = 'Vimeo';
-        } else if (host.includes('dailymotion.com')) {
+        } else if (isOnHost(urlObj, 'dailymotion.com')) {
           this.detectedPlatform = 'Dailymotion';
-        } else if (host.includes('tiktok.com')) {
+        } else if (isOnHost(urlObj, 'tiktok.com')) {
           this.detectedPlatform = 'TikTok';
-        } else if (host.includes('twitch.tv')) {
+        } else if (isOnHost(urlObj, 'twitch.tv')) {
           this.detectedPlatform = 'Twitch';
         } else if (urlObj.pathname.includes('/videos/embed/')) {
           this.detectedPlatform = 'PeerTube';

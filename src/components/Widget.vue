@@ -232,6 +232,7 @@ import { showSuccess } from '@nextcloud/dialogs';
 import { markdownToHtml, markdownToInlineHtml } from '../utils/markdownSerializer.js';
 import { buildSectionFragment } from '../utils/headingAnchors.js';
 import { encodeMediaPath } from '../utils/mediaUrl.js';
+import { isOnHost } from '../utils/urlHost.js';
 import { isDarkBackground as isDarkBg } from '../utils/colorUtils.js';
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue';
 
@@ -603,10 +604,9 @@ export default {
       // Parse URL to add/modify parameters
       try {
         const urlObj = new URL(url);
-        const hostname = urlObj.hostname.toLowerCase();
 
         // YouTube
-        if (hostname.includes('youtube.com') || hostname.includes('youtube-nocookie.com')) {
+        if (isOnHost(urlObj, 'youtube.com', 'youtube-nocookie.com')) {
           if (widget.autoplay) {
             urlObj.searchParams.set('autoplay', '1');
             urlObj.searchParams.set('mute', '1'); // Required for autoplay
@@ -621,7 +621,7 @@ export default {
           }
         }
         // Vimeo
-        else if (hostname.includes('vimeo.com')) {
+        else if (isOnHost(urlObj, 'vimeo.com')) {
           if (widget.autoplay) {
             urlObj.searchParams.set('autoplay', '1');
             urlObj.searchParams.set('muted', '1');
@@ -641,7 +641,7 @@ export default {
           }
         }
         // Dailymotion
-        else if (hostname.includes('dailymotion.com')) {
+        else if (isOnHost(urlObj, 'dailymotion.com')) {
           if (widget.autoplay) {
             urlObj.searchParams.set('autoplay', '1');
             urlObj.searchParams.set('mute', '1');
@@ -649,7 +649,7 @@ export default {
           // Dailymotion doesn't have a loop parameter in embed
         }
         // Twitch
-        else if (hostname.includes('twitch.tv')) {
+        else if (isOnHost(urlObj, 'twitch.tv')) {
           if (widget.autoplay) {
             urlObj.searchParams.set('autoplay', 'true');
             urlObj.searchParams.set('muted', 'true');
@@ -669,59 +669,6 @@ export default {
       } catch (e) {
         // Invalid URL, return as-is
         return url;
-      }
-    },
-    getVideoPlatformName(src) {
-      if (!src) return 'video platform';
-      try {
-        const url = new URL(src);
-        const hostname = url.hostname.toLowerCase();
-
-        if (hostname.includes('youtube.com') || hostname.includes('youtube-nocookie.com')) {
-          return 'YouTube';
-        } else if (hostname.includes('vimeo.com')) {
-          return 'Vimeo';
-        } else if (hostname.includes('dailymotion.com')) {
-          return 'Dailymotion';
-        } else if (hostname.includes('twitch.tv')) {
-          return 'Twitch';
-        } else if (url.pathname.includes('/videos/embed/')) {
-          // PeerTube instances - use domain name
-          return hostname.replace('www.', '');
-        } else {
-          return hostname.replace('www.', '');
-        }
-      } catch (e) {
-        return 'video platform';
-      }
-    },
-    getOriginalVideoUrl(src) {
-      if (!src) return '#';
-      try {
-        const url = new URL(src);
-        const hostname = url.hostname.toLowerCase();
-
-        // Convert embed URLs back to watch URLs
-        if (hostname.includes('youtube.com') || hostname.includes('youtube-nocookie.com')) {
-          // YouTube embed: /embed/VIDEO_ID -> watch?v=VIDEO_ID
-          const videoId = url.pathname.replace('/embed/', '');
-          return `https://www.youtube.com/watch?v=${videoId}`;
-        } else if (hostname.includes('player.vimeo.com')) {
-          // Vimeo player: /video/VIDEO_ID -> vimeo.com/VIDEO_ID
-          const videoId = url.pathname.replace('/video/', '');
-          return `https://vimeo.com/${videoId}`;
-        } else if (hostname.includes('dailymotion.com')) {
-          // Dailymotion embed: /embed/video/VIDEO_ID -> dailymotion.com/video/VIDEO_ID
-          const videoId = url.pathname.replace('/embed/video/', '');
-          return `https://www.dailymotion.com/video/${videoId}`;
-        } else if (url.pathname.includes('/videos/embed/')) {
-          // PeerTube: /videos/embed/VIDEO_ID -> /videos/watch/VIDEO_ID
-          return src.replace('/videos/embed/', '/videos/watch/');
-        }
-        // Return original for unknown platforms
-        return src;
-      } catch (e) {
-        return src || '#';
       }
     },
     onVideoEmbedLoad() {
