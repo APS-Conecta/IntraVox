@@ -7,7 +7,8 @@
 // element and lands on the page title without touching the address, no focused element ends
 // under the header, header, menu and title bar targets measure 44 × 44 px, and on a low
 // viewport (400 % zoom) the bar scrolls away with the page. The foot of a long page ends on
-// the screen (ticket APS-Conecta/IntraVox#133), and what fits the screen does not scroll.
+// the screen (ticket APS-Conecta/IntraVox#133), and what fits the screen does not scroll: a
+// short page's footer ends at the foot of the screen (ticket APS-Conecta/IntraVox#166).
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -18,6 +19,8 @@ import { openGroup, rewriteNavigation } from './support/menu.mjs'
 
 const APP = '/index.php/apps/intravox/'
 const LONG = `${APP}#page-largo`
+/** The page list's address. */
+const PAGES_LIST = /\/apps\/intravox\/api\/pages(\?|$)/
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -46,6 +49,11 @@ const scrollToEnd = async (page) => {
 
 /** How far the app's scrolling layer scrolls, in pixels. */
 const scrollRange = (page) => page.locator('#app-intravox').evaluate((el) => el.scrollHeight - el.clientHeight)
+
+const FOOTER = 'Posta de Salud Rural Chanavayita'
+
+/** Gives the site a footer text, answered in place of the server's. */
+const stubFooter = (page) => page.route('**/apps/intravox/api/footer**', (route) => route.fulfill({ json: { content: FOOTER } }))
 
 /** Holds the requests to $url until the returned function is called; then $response, or the server, answers them. */
 const holdRoute = async (page, url, response) => {
@@ -137,7 +145,7 @@ test('the header stays at the top and tabbing stays clear of it', async ({ page 
 test('the skip link comes first and lands on the page title', async ({ page, browser, request }) => {
 	await login(page, accounts.staff)
 	// The first load, held: with no page list yet every hash is taken for a page.
-	const release = await holdRoute(page, /\/apps\/intravox\/api\/pages(\?|$)/)
+	const release = await holdRoute(page, PAGES_LIST)
 	await page.goto(LONG)
 	await expect(skipLink(page)).toBeAttached()
 	const address = page.url()
@@ -280,13 +288,13 @@ test('on a low viewport the bar scrolls away and the focused element is visible'
 for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
 	test(`the foot of a long page ends on the screen, ${viewport.width} px wide`, async ({ page }) => {
 		await page.setViewportSize(viewport)
-		await page.route('**/apps/intravox/api/footer**', (route) => route.fulfill({ json: { content: 'Posta de Salud Rural Chanavayita' } }))
+		await stubFooter(page)
 		await login(page, accounts.staff, LONG)
 		await open(page)
 		const header = page.locator('.intravox-site-header')
 		const start = (await header.boundingBox()).y
 		const footer = page.locator('.intravox-footer')
-		await expect(footer).toContainText('Posta de Salud Rural Chanavayita')
+		await expect(footer).toContainText(FOOTER)
 		// Scrolled again while the page still grows (its comments load late). Nextcloud's #content
 		// clips a little above the window's edge; a scroll position rounds to a whole pixel.
 		await expect.poll(async () => {
@@ -315,11 +323,36 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
 test('what fits the screen does not scroll', async ({ page, browser, request }) => {
 	await login(page, accounts.staff)
 	// The page list, held: the app shows its loading state.
-	const release = await holdRoute(page, /\/apps\/intravox\/api\/pages(\?|$)/)
+	const release = await holdRoute(page, PAGES_LIST)
 	await page.goto(LONG)
 	await expect(page.locator('.app-content-wrapper > .loading')).toBeVisible()
 	expect(await scrollRange(page)).toBe(0)
 	release()
+
+	// Signed in, with the footer below: a short page, and each screen that stands in for a page.
+	await stubFooter(page)
+	const notice = { hasContent: false, language: 'es', languagesWithContent: ['en'], languageNames: { es: 'Español', en: 'English' }, isAdmin: false }
+	for (const [state, url, json] of [
+		['.news-widget', null, null],
+		['.language-fallback', '**/apps/intravox/api/languages/content-status', notice],
+		['.welcome-screen', PAGES_LIST, []],
+	]) {
+		if (url) await page.route(url, (route) => route.fulfill({ json }))
+		await page.goto('about:blank')
+		await page.goto(`${APP}#page-avisos`)
+		// 1300 px high: the welcome screen, the longest of the three, fits at both widths.
+		for (const viewport of [{ width: 1280, height: 1300 }, { width: 390, height: 1300 }]) {
+			await page.setViewportSize(viewport)
+			await expect(page.locator(state)).toBeVisible()
+			const footer = page.locator('.intravox-footer')
+			await expect(footer).toContainText(FOOTER)
+			const at = `${state}, ${viewport.width} px wide`
+			expect(await scrollRange(page), at).toBe(0)
+			const gap = await footer.evaluate((el) => document.querySelector('#app-intravox').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom)
+			expect(gap, `${at}: pixels between the footer and the foot of the screen`).toBeCloseTo(0, 0)
+		}
+		if (url) await page.unroute(url)
+	}
 
 	const anonymous = await browser.newContext()
 	const share = await anonymous.newPage()
