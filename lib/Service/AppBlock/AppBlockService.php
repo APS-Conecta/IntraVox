@@ -73,14 +73,14 @@ class AppBlockService {
 				return null;
 			}
 			return [
-				// Cut here too: a widget may answer more than it was asked for.
+				// Cut here too: a widget may answer more than it was asked for. An item whose address is unsafe keeps its text, without the link.
 				'items' => array_map(
-					static fn (WidgetItem $item): array => $item->jsonSerialize(),
+					fn (WidgetItem $item): array => array_replace($item->jsonSerialize(), ['link' => $this->urlSanitizer->sanitize($item->getLink())]),
 					array_slice($items, 0, $count),
 				),
 				'emptyText' => $emptyText,
 				'title' => $widget->getTitle(),
-				'url' => $widget->getUrl() ?? '',
+				'url' => $this->urlSanitizer->sanitize($widget->getUrl() ?? ''),
 				'buttons' => $this->buttons($widget, $userId),
 			];
 		}

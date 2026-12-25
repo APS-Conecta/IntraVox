@@ -105,5 +105,8 @@ their owner, never restated.
     `admin` has (IntraVox#152). The RSS feed (its owner's language), the feed reader and the title
     search ask it too (IntraVox#154). The feed reader keeps an RSS source's cache entry per
     language, and the refresh job asks for `FolderContext::serverLanguage()` (IntraVox#169).
+  - **Addresses outside ASCII:** `UrlSanitizer` percent-encodes what upstream cuts from the address
+    of a link, and the App block passes its buttons', its items' and the widget's own address
+    through it (IntraVox#180).
   - **Browser test seam:** a CI job that runs a real Nextcloud with the site command and drives
     it with a browser, axe included.
