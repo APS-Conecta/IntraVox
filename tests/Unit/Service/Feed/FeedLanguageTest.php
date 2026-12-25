@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The RSS feed and the feed reader use the language Nextcloud gives an account (IntraVox#154);
- * the RSS feed is titled «Inicio» (IntraVox#92).
+ * the RSS feed is titled «Inicio» (IntraVox#92) and describes itself by that name (IntraVox#186).
  * «ana» has no language of her own and the server gives her Spanish; «bea» has Dutch, «eva» English.
  */
 class FeedLanguageTest extends TestCase {
@@ -72,6 +72,12 @@ class FeedLanguageTest extends TestCase {
         // The feed of an account that no longer exists: the empty one.
         $empty = $this->buildOver(FeedService::class, new MountName('IntraVox'))->generateFeed('ana', [], 'https://nube.example/feed')['xml'];
         $this->assertSame('Inicio', (string)simplexml_load_string($empty)->channel->title);
+    }
+
+    public function testTheRssFeedDescribesItselfInSpanishByTheNameInicio(): void {
+        $this->assertSame('Páginas de Inicio', (string)$this->feed('ana', null)->channel->description);
+        // Whatever the language of its owner, like the title.
+        $this->assertSame('Páginas de Inicio', (string)$this->feed('eva', null)->channel->description);
     }
 
     public function testTheRssFeedCarriesThePagesOfItsOwnersLanguage(): void {
