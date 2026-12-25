@@ -112,7 +112,7 @@ Developers updating translations during development:
 
 ```bash
 # After editing l10n/<lang>.json (manual or via Transifex pull):
-npm run l10n   # regenerates l10n/<lang>.js from <lang>.json
+npm run l10n:generate-js   # regenerates l10n/<lang>.js from <lang>.json
 npm run build
 ```
 

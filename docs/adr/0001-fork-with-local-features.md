@@ -68,6 +68,16 @@ their owner, never restated.
   Upstream's #113 stops resetting the rights but still re-adds every group, and a re-added group
   gets Groupfolders' default, every permission. A pull that rewrites that method keeps the early
   return.
+- The release is `.github/workflows/release.yml`, never upstream's untracked `create-release.sh`. A pull
+  keeps these lines of ours over upstream's:
+  - `package.json` has no `release`, `deploy` or `deploy:demo` script, and `scripts/sync-version.js`,
+    `phpstan.neon`, `docs/architecture/overview.md` and `docs/architecture/transifex-integration.md`
+    name only commands that are in this repository (IntraVox#178).
+  - `.nextcloudignore`, `scripts/check-package-contents.sh` and its self-test in `ci.yml` leave out
+    `changelog.d/` and the tests and examples of `lsolesen/pel`, and the script reads the archive's
+    listing without a pipe (IntraVox#183).
+  - `docs/architecture/testing.md` says that no workflow runs the integration suite, and that its
+    script needs a `deploy.sh` of one's own (IntraVox#185).
 - The «Inicio» local features are kept on every pull from upstream; a pull that rewrites their
   files re-applies them (spec IntraVox#34):
   - **App block:** a widget type that renders another app's Nextcloud dashboard widget for the
