@@ -21,7 +21,7 @@ class Notifier implements INotifier {
     }
 
     public function getName(): string {
-        return 'IntraVox';
+        return 'Inicio';
     }
 
     public function prepare(INotification $notification, string $languageCode): INotification {

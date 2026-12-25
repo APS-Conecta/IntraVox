@@ -22,7 +22,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The RSS feed and the feed reader use the language Nextcloud gives an account (IntraVox#154).
+ * The RSS feed and the feed reader use the language Nextcloud gives an account (IntraVox#154);
+ * the RSS feed is titled «Inicio» (IntraVox#92).
  * «ana» has no language of her own and the server gives her Spanish; «bea» has Dutch, «eva» English.
  */
 class FeedLanguageTest extends TestCase {
@@ -41,8 +42,8 @@ class FeedLanguageTest extends TestCase {
         return $this->makeFolder("/$language", ['page' => $page]);
     }
 
-    /** The page titles in $owner's feed, requested by $reader (null = no session). */
-    private function feedTitles(string $owner, ?string $reader): array {
+    /** The $scope feed of $owner, requested by $reader (null = no session). */
+    private function feed(string $owner, ?string $reader, string $scope = 'language'): \SimpleXMLElement {
         $mount = new MountName('IntraVox');
         $root = $this->createMock(IRootFolder::class);
         $root->method('getUserFolder')->with($owner)->willReturn($this->makeFolder("/$owner/files", [
@@ -56,8 +57,21 @@ class FeedLanguageTest extends TestCase {
         $languages->method('isLanguageEnabled')->willReturn(true);
 
         $feeds = $this->buildOver(FeedService::class, $mount, $root, $languages, $this->users(), $this->context($reader, $this->factory(self::LANGUAGES)));
-        $xml = simplexml_load_string($feeds->generateFeed($owner, ['scope' => 'language'], 'https://nube.example/feed')['xml']);
-        return array_map(static fn (\SimpleXMLElement $item): string => (string)$item->title, $xml->xpath('//item'));
+        return simplexml_load_string($feeds->generateFeed($owner, ['scope' => $scope], 'https://nube.example/feed')['xml']);
+    }
+
+    /** The page titles in $owner's feed, requested by $reader (null = no session). */
+    private function feedTitles(string $owner, ?string $reader): array {
+        return array_map(static fn (\SimpleXMLElement $item): string => (string)$item->title, $this->feed($owner, $reader)->xpath('//item'));
+    }
+
+    public function testTheRssFeedIsTitledInicio(): void {
+        $this->assertSame('Inicio — ES', (string)$this->feed('ana', null)->channel->title);
+        $this->assertSame('Inicio', (string)$this->feed('ana', null, 'all')->channel->title);
+
+        // The feed of an account that no longer exists: the empty one.
+        $empty = $this->buildOver(FeedService::class, new MountName('IntraVox'))->generateFeed('ana', [], 'https://nube.example/feed')['xml'];
+        $this->assertSame('Inicio', (string)simplexml_load_string($empty)->channel->title);
     }
 
     public function testTheRssFeedCarriesThePagesOfItsOwnersLanguage(): void {

@@ -17,7 +17,7 @@
     <!-- Header with page title and actions -->
     <div class="intravox-header">
       <div class="header-left">
-        <h1 v-if="!isEditMode">{{ currentPage?.title || 'IntraVox' }}</h1>
+        <h1 v-if="!isEditMode">{{ currentPage?.title || 'Inicio' }}</h1>
         <input
           v-else
           v-model="editableTitle"
