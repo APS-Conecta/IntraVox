@@ -119,29 +119,26 @@ class BreadcrumbBuilder {
             // Try to find parent page by its folder path
             try {
                 $parentPage = $findParent($accumulatedPath);
-                if ($parentPage) {
-                    $breadcrumb[] = [
-                        'id' => $part,
-                        'uniqueId' => $parentPage['uniqueId'],
-                        'title' => $parentPage['title'],
-                        'path' => $parentPage['path'],
-                        'url' => '#' . $parentPage['uniqueId'],
-                        'current' => false
-                    ];
-                } else {
-                    // No page found for this folder - use folder name as label but don't make clickable
-                    $breadcrumb[] = [
-                        'id' => $part,
-                        'uniqueId' => null,
-                        'title' => ucfirst(str_replace('-', ' ', $part)),
-                        'path' => $accumulatedPath,
-                        'url' => null,
-                        'current' => false
-                    ];
-                }
             } catch (\Exception $e) {
-                // Parent page not found or error loading it
-                // Use folder name as fallback
+                $parentPage = null; // unreadable parent: folder name, as for no page
+            }
+
+            // The homepage's own folder: already the first entry.
+            if ($homeUniqueId !== null && ($parentPage['uniqueId'] ?? null) === $homeUniqueId) {
+                continue;
+            }
+
+            if ($parentPage) {
+                $breadcrumb[] = [
+                    'id' => $part,
+                    'uniqueId' => $parentPage['uniqueId'],
+                    'title' => $parentPage['title'],
+                    'path' => $parentPage['path'],
+                    'url' => '#' . $parentPage['uniqueId'],
+                    'current' => false
+                ];
+            } else {
+                // No page found for this folder - use folder name as label but don't make clickable
                 $breadcrumb[] = [
                     'id' => $part,
                     'uniqueId' => null,
