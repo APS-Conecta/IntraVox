@@ -20,8 +20,10 @@ needs. It reads three things:
 3. `vendor/composer/installed.json`: the Composer packages that `composer install --no-dev` puts in
    `vendor/`.
 
-The «Dependency audit» job of `.github/workflows/ci.yml` runs it with `--check`, which fails when a
-package or a version changes and this file does not.
+The «Dependency audit» job of `.github/workflows/ci.yml` runs it with `--check`, which fails when the
+part below the marker is not what the build gives. It does not find a stale row in the table above
+the marker, nor a package inside a `dist` that has no source map and no entry in `UNMAPPED`: a person
+checks both when the version of a host package changes.
 
 Name, version and licence are those of the installed package's metadata, and the licence texts are
 those of its licence file. The version of an «inside» row is that of the installed copy the licence
