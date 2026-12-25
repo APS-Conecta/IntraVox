@@ -8,6 +8,7 @@
 import { test, expect } from '@playwright/test'
 import { isOnHost } from '../../src/utils/urlHost.js'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { leaveEditMode } from './support/edit-mode.mjs'
 import { BASE, importSeed, occ, writeSeedPage } from './support/instance.mjs'
 
 const PAGE = '/index.php/apps/intravox/p/page-video-host'
@@ -88,12 +89,6 @@ async function openVideoEditor(page, src) {
 async function closeEditor(dialog, name) {
 	await dialog.getByRole('button', { name, exact: true }).click()
 	await expect(dialog).toHaveCount(0)
-}
-
-/** Leaves edit mode, so the page's lock is released. */
-async function leaveEditMode(page) {
-	await page.getByRole('button', { name: 'Cancelar edición' }).click()
-	await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeEnabled()
 }
 
 /** The platform the editor names, or none. */

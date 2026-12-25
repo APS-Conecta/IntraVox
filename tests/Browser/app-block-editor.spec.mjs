@@ -9,6 +9,7 @@
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { leaveEditMode } from './support/edit-mode.mjs'
 import { BASE, importSeed, occ } from './support/instance.mjs'
 import { AXE_VIEWPORT, expectWcag21Aa } from './support/axe.mjs'
 import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
@@ -43,12 +44,6 @@ async function savePage(page) {
 	const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/pages/page-app-block-editor'))
 	await press(page, page.getByRole('button', { name: 'Guardar cambios' }))
 	expect((await saved).ok(), 'saving the page').toBe(true)
-}
-
-/** Leaving edit mode releases the page's lock, so the next test finds the page free. */
-async function leaveEditMode(page) {
-	await press(page, page.getByRole('button', { name: 'Cancelar edición' }))
-	await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeEnabled()
 }
 
 /** Picks «Bloque de aplicación» in the open picker; answers the block's editor, which opens. */
