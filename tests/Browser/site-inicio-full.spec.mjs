@@ -327,19 +327,31 @@ test('an app not in the facts has no tile and no block', async ({ page }) => {
 	}
 })
 
+/** Opens the accesos in the links editor, from «Inicio»; answers its dialog. The buttons are reached with the keyboard: they move as the pointer nears. */
+const editAccesos = async (page) => {
+	const press = async (button) => {
+		await button.focus()
+		await page.keyboard.press('Enter')
+	}
+	await press(page.getByRole('button', { name: 'Editar página', exact: true }))
+	await press(page.locator('.widget-wrapper').filter({ has: accesos(page) }).getByRole('button', { name: 'Editar widget' }))
+	return page.getByRole('dialog', { name: 'Editar enlaces' })
+}
+
+/** The page's requests for the page tree, from here on. */
+const treeLoads = (page) => {
+	const loads = []
+	page.on('request', (sent) => { if (sent.url().includes('/apps/intravox/api/pages/tree')) loads.push(sent.url()) })
+	return loads
+}
+
 test('the jefatura\'s save in the editor keeps the accesos\' groups', async ({ page, request }) => {
 	const written = await readInicio(request)
 	try {
 		page.setDefaultTimeout(20_000)
 		await login(page, accounts.jefatura, INICIO)
-		// The editor's buttons are reached with the keyboard: they move as the pointer nears.
-		const press = async (button) => {
-			await button.focus()
-			await page.keyboard.press('Enter')
-		}
-		await press(page.getByRole('button', { name: 'Editar página', exact: true }))
-		await press(page.locator('.widget-wrapper').filter({ has: accesos(page) }).getByRole('button', { name: 'Editar widget' }))
-		const dialog = page.getByRole('dialog', { name: 'Editar enlaces' })
+		const trees = treeLoads(page)
+		const dialog = await editAccesos(page)
 		await expect(dialog.getByRole('combobox', { name: 'Diseño:' })).toHaveValue('row')
 		const group = dialog.getByRole('textbox', { name: 'Grupo:' })
 		// Only the one-row layout asks for a group.
@@ -349,6 +361,8 @@ test('the jefatura\'s save in the editor keeps the accesos\' groups', async ({ p
 		await expect(group).toHaveCount(10)
 		await expect(group.first()).toHaveValue('Día a día')
 		await group.first().fill('Cada día')
+		// Each load holds a lock on every page file until it ends: loads in a row keep a save out.
+		expect(trees, 'the ten links\' page pickers share one load of the page tree').toHaveLength(1)
 		await dialog.getByRole('button', { name: 'Guardar' }).click()
 		const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/pages/page-inicio'))
 		await page.getByRole('button', { name: 'Guardar cambios' }).click()
@@ -362,6 +376,22 @@ test('the jefatura\'s save in the editor keeps the accesos\' groups', async ({ p
 		await restoreInicio(request, written)
 		occ(['intravox:site', FULL])
 	}
+})
+
+test('a link added in the editor loads the page tree afresh', async ({ page }) => {
+	const settled = watchApi(page)
+	await login(page, accounts.jefatura, INICIO)
+	const trees = treeLoads(page)
+	const dialog = await editAccesos(page)
+	await expect(dialog.getByRole('textbox', { name: 'Grupo:' })).toHaveCount(10)
+	await settled()
+	await dialog.getByRole('button', { name: 'Añadir enlace' }).click()
+	await expect(dialog.getByRole('textbox', { name: 'Grupo:' })).toHaveCount(11)
+	await expect.poll(() => trees.length).toBe(2)
+	await settled()
+	await dialog.getByRole('button', { name: 'Cancelar' }).click()
+	await page.getByRole('button', { name: 'Cancelar edición' }).click()
+	await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeVisible()
 })
 
 test('a links block keeps each link\'s target, and a row without a title or groups is named «Enlaces»', async ({ page }) => {
