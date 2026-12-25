@@ -106,7 +106,7 @@ class FeedService {
         $lastModified = !empty($pages) ? ($pages[0]['modified'] ?? 0) : 0;
 
         // Build feed title
-        $feedTitle = 'IntraVox';
+        $feedTitle = 'Inicio';
         if ($scope === 'language') {
             $feedTitle .= ' — ' . strtoupper($this->getUserLanguage($userId));
         }
@@ -737,6 +737,6 @@ class FeedService {
      * Build an empty RSS feed (used for error cases).
      */
     private function buildEmptyFeed(string $feedUrl): string {
-        return $this->buildRssXml([], 'IntraVox', $feedUrl, $this->urlGenerator->getAbsoluteURL('/apps/intravox'));
+        return $this->buildRssXml([], 'Inicio', $feedUrl, $this->urlGenerator->getAbsoluteURL('/apps/intravox'));
     }
 }
