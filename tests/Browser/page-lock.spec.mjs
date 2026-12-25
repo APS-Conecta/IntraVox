@@ -28,7 +28,7 @@ const indicator = (page) => page.locator('.page-lock-indicator')
 const pick = (page, id) => page.evaluate((hash) => { window.location.hash = hash }, id)
 
 /** The locks the admin holds in a test, released whether or not it passed. */
-const locked = []
+const adminLocks = []
 let admin
 
 /** The admin takes the edit lock of page $id. */
@@ -39,11 +39,11 @@ async function lockAsAdmin(browser, id) {
 	}
 	const response = await admin.page.request.post(`${PAGES_API}/${id}/lock`, { headers: admin.headers })
 	expect(response.status(), await response.text()).toBe(200)
-	locked.push(id)
+	adminLocks.push(id)
 }
 
 test.afterEach(async () => {
-	for (const id of locked.splice(0)) {
+	for (const id of adminLocks.splice(0)) {
 		const response = await admin.page.request.delete(`${PAGES_API}/${id}/lock`, { headers: admin.headers })
 		expect(response.status(), await response.text()).toBe(200)
 	}
