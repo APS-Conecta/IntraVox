@@ -849,6 +849,10 @@ interface IAPIWidgetV2 extends IWidget {
     public function getItemsV2(string $userId, ?string $since = null, int $limit = 7): WidgetItems;
 }
 
+interface IButtonWidget extends IWidget {
+    public function getWidgetButtons(string $userId): array;
+}
+
 interface IManager {
     public function lazyRegisterWidget(string $widgetClass, string $appId): void;
     public function getWidgets(): array;
@@ -915,6 +919,32 @@ final class WidgetItem {
     private string $iconUrl = '';
     private string $sinceId = '';
     private string $overlayIconUrl = '';
+}
+
+/** One button a dashboard widget declares: its kind, the address it opens and its text. */
+class WidgetButton {
+    public const TYPE_NEW = 'new';
+    public const TYPE_MORE = 'more';
+    public const TYPE_SETUP = 'setup';
+
+    public function __construct(
+        private string $type,
+        private string $link,
+        private string $text,
+    ) {
+    }
+
+    public function getType(): string {
+        return $this->type;
+    }
+
+    public function getLink(): string {
+        return $this->link;
+    }
+
+    public function getText(): string {
+        return $this->text;
+    }
 }
 
 /** What one dashboard widget's item API answers: the items plus the widget's own empty text. */
