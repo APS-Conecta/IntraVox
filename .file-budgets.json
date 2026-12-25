@@ -251,7 +251,7 @@
     "src/components/UserSelect.vue": 381,
     "src/components/WelcomeScreen.vue": 233,
     "src/components/Widget.vue": 1417,
-    "src/components/WidgetEditor.vue": 1392,
+    "src/components/WidgetEditor.vue": 1389,
     "src/components/WidgetPicker.vue": 217,
     "src/components/feed/FeedArticleModal.vue": 467,
     "src/components/feed/FeedItem.vue": 612,

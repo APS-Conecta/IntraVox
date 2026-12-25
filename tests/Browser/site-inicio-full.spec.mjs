@@ -14,6 +14,7 @@ import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support
 import { createAviso, deleteAsAdmin, modifiedAt, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { basicAuth, daysOutAt } from './support/dav.mjs'
+import { leaveEditMode } from './support/edit-mode.mjs'
 import { requestToken } from './support/favorites.mjs'
 import { FACTS, INICIO_API, readInicio, restoreInicio } from './support/inicio.mjs'
 import { enableStoreApp, importSeed, installFixtureApp, occ, removeFixtureApp, SEAM } from './support/instance.mjs'
@@ -292,8 +293,7 @@ test('«Tu día» shows its heading and line with its first block, and never to 
 		// Whoever edits the page sees the section all the same.
 		await jefatura.getByRole('button', { name: 'Editar página', exact: true }).click()
 		await expect(jefatura.getByRole('heading', { level: 2, name: 'Tu día' })).toBeVisible()
-		await jefatura.getByRole('button', { name: 'Cancelar edición' }).click()
-		await expect(jefatura.getByRole('button', { name: 'Editar página', exact: true })).toBeVisible()
+		await leaveEditMode(jefatura)
 
 		expect((await readInicio(request)).equals(before), 'the page file is unchanged').toBe(true)
 	} finally {
@@ -390,8 +390,8 @@ test('a link added in the editor loads the page tree afresh', async ({ page }) =
 	await expect.poll(() => trees.length).toBe(2)
 	await settled()
 	await dialog.getByRole('button', { name: 'Cancelar' }).click()
-	await page.getByRole('button', { name: 'Cancelar edición' }).click()
-	await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeVisible()
+	await expect(dialog).toHaveCount(0)
+	await leaveEditMode(page)
 })
 
 test('a links block keeps each link\'s target, and a row without a title or groups is named «Enlaces»', async ({ page }) => {

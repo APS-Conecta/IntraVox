@@ -861,16 +861,13 @@ export default {
 
       try {
         const urlObj = new URL(url);
-        const host = urlObj.hostname.toLowerCase();
 
-        // YouTube - Normalize host (handle www., m., music.)
-        const normalizedHost = host.replace('www.', '').replace('m.', '').replace('music.', '');
-
-        if (normalizedHost === 'youtube.com' || normalizedHost === 'youtu.be' || normalizedHost === 'youtube-nocookie.com') {
+        // YouTube
+        if (isOnHost(urlObj, 'youtube.com', 'youtu.be', 'youtube-nocookie.com')) {
           this.detectedPlatform = 'YouTube';
           let videoId = null;
 
-          if (normalizedHost === 'youtu.be') {
+          if (isOnHost(urlObj, 'youtu.be')) {
             // Short URL: https://youtu.be/VIDEO_ID or https://youtu.be/VIDEO_ID?t=120
             videoId = urlObj.pathname.slice(1).split(/[/?]/)[0];
           } else {

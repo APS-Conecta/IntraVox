@@ -101,6 +101,9 @@ test('the video editor names a pasted address\u2019s platform by its whole host 
 	const address = dialog.getByRole('textbox', { name: 'URL del vídeo:' })
 
 	for (const [pasted, platform, kept] of [
+		['https://www.youtube.com/watch?v=muestra0001', 'YouTube', 'https://www.youtube-nocookie.com/embed/muestra0001'],
+		['https://youtu.be/muestra0001', 'YouTube', 'https://www.youtube-nocookie.com/embed/muestra0001'],
+		['https://ym.outube.com/watch?v=muestra0001', null, 'https://ym.outube.com/watch?v=muestra0001'],
 		['https://vimeo.com/123456789', 'Vimeo', 'https://player.vimeo.com/video/123456789'],
 		['https://vimeo.com.example.org/video/123456789', null, 'https://vimeo.com.example.org/video/123456789'],
 		['https://www.dailymotion.com/video/x8muestra', 'Dailymotion', 'https://www.dailymotion.com/embed/video/x8muestra'],

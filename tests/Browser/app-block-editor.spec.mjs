@@ -141,6 +141,7 @@ test('a widget list that cannot load says so in the editor', async ({ page }) =>
 	const dialog = await addAppBlock(page, await openPicker(page))
 	await expect(dialog.getByText('No se pudo cargar la lista de widgets.')).toBeVisible()
 	await press(page, dialog.getByRole('button', { name: 'Cancelar' }))
+	await tabTo(page, page.getByRole('button', { name: 'Cancelar edición' }))
 	await leaveEditMode(page)
 })
 
@@ -154,6 +155,7 @@ test('the header row and a side column open the app block editor too', async ({ 
 		await press(page, dialog.getByRole('button', { name: 'Cancelar' }))
 		await expect(dialog).toHaveCount(0)
 	}
+	await tabTo(page, page.getByRole('button', { name: 'Cancelar edición' }))
 	await leaveEditMode(page)
 })
 
