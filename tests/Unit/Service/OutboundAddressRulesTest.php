@@ -14,6 +14,7 @@ use OCA\IntraVox\Service\Feed\FeedArticleStore;
 use OCA\IntraVox\Service\Feed\FeedImageProxy;
 use OCA\IntraVox\Service\Feed\FeedResponseReader;
 use OCA\IntraVox\Service\FeedReaderService;
+use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\LmsOAuthService;
 use OCA\IntraVox\Service\LmsTokenService;
 use OCA\IntraVox\Service\Sanitize\MediaSanitizer;
@@ -22,6 +23,7 @@ use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
 use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsIcs;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsOwnOriginConfig;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -38,6 +40,7 @@ use Psr\Log\LoggerInterface;
 class OutboundAddressRulesTest extends TestCase {
 	use BuildsIcs;
 	use BuildsOwnOriginConfig;
+	use BuildsServiceDoubles;
 
 	private const FEED = 'https://93.184.216.34/feed';
 	/** An address the rules refuse: its host does not resolve. */
@@ -88,6 +91,7 @@ class OutboundAddressRulesTest extends TestCase {
 			new FeedResponseReader(),
 			$proxy,
 			$articles,
+			$this->doubleOrBuild(FolderContext::class),
 		);
 	}
 

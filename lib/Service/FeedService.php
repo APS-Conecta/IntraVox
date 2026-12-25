@@ -6,10 +6,10 @@ namespace OCA\IntraVox\Service;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
-use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
+use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Folder\MountName;
 use OCA\IntraVox\Service\Path\PagePathHelper;
 use OCA\IntraVox\Service\Language\LanguageResolver;
@@ -29,10 +29,10 @@ class FeedService {
         private IRootFolder $rootFolder,
         private IUserManager $userManager,
         private IURLGenerator $urlGenerator,
-        private IConfig $config,
         private LoggerInterface $logger,
         private LanguageService $languageService,
         private MountName $mountName,
+        private FolderContext $folders,
     ) {}
 
     /**
@@ -613,11 +613,10 @@ class FeedService {
     }
 
     /**
-     * Get the user's language preference from Nextcloud settings.
+     * The language Nextcloud gives the feed's owner, whoever reads the feed.
      */
     private function getUserLanguage(string $userId): string {
-        $lang = $this->config->getUserValue($userId, 'core', 'lang', LanguageResolver::DEFAULT_LANGUAGE);
-        $langCode = strtolower(substr($lang, 0, 2));
+        $langCode = $this->folders->userLanguage($userId);
         return $this->languageService->isLanguageEnabled($langCode)
             ? $langCode
             : LanguageResolver::DEFAULT_LANGUAGE;

@@ -42,7 +42,6 @@ class PageSearchLanguageTest extends TestCase {
             $index,
             $this->buildOver(PageLister::class, $this->fakeFolderContextWithNullRead()),
             $this->fakePageReadReturning(['uniqueId' => 'page']),
-            $this->config(),
             $this->context($uid, $this->factory(['ana' => 'es_419', 'bea' => 'nl'])),
         );
         return array_column($provider->search($this->person($uid), $query)->getEntries(), 'title');

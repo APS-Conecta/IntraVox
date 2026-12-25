@@ -169,9 +169,9 @@ final class FolderContext {
         return $node;
     }
 
-    /** The user's language as Nextcloud gives it (forced, own, browser's, server default), as a base code. */
-    public function userLanguage(): string {
-        $userId = $this->userId();
+    /** The language Nextcloud gives $userId (forced, own, browser's, server default), as a base code; null = the current user. */
+    public function userLanguage(?string $userId = null): string {
+        $userId ??= $this->userId();
         if (!$userId) {
             return LanguageResolver::DEFAULT_LANGUAGE;
         }

@@ -39,7 +39,7 @@ IntraVox provides a personal RSS feed for each user, allowing them to follow int
 | **My language** | Only pages from your current Nextcloud language folder (e.g., `en/`, `nl/`) |
 | **All languages** | Pages from all available language folders |
 
-When using "My language", the feed dynamically uses your current Nextcloud language setting. If you change your Nextcloud language, the feed automatically shows pages from the new language.
+When using "My language", the feed dynamically uses your current Nextcloud language setting. If you have not chosen a language, it uses the one Nextcloud gives you. If you change your Nextcloud language, the feed automatically shows pages from the new language.
 
 ### Managing Your Feed
 

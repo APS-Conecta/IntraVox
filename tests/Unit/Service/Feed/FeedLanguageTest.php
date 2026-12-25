@@ -55,7 +55,7 @@ class FeedLanguageTest extends TestCase {
         $languages = $this->createMock(LanguageService::class);
         $languages->method('isLanguageEnabled')->willReturn(true);
 
-        $feeds = $this->buildOver(FeedService::class, $mount, $root, $languages, $this->config(), $this->users(), $this->context($reader, $this->factory(self::LANGUAGES)));
+        $feeds = $this->buildOver(FeedService::class, $mount, $root, $languages, $this->users(), $this->context($reader, $this->factory(self::LANGUAGES)));
         $xml = simplexml_load_string($feeds->generateFeed($owner, ['scope' => 'language'], 'https://nube.example/feed')['xml']);
         return array_map(static fn (\SimpleXMLElement $item): string => (string)$item->title, $xml->xpath('//item'));
     }
@@ -90,7 +90,7 @@ class FeedLanguageTest extends TestCase {
         $clients = $this->createMock(IClientService::class);
         $clients->method('newClient')->willReturn($client);
 
-        $this->buildOver(FeedReaderService::class, $clients, $this->config(), $this->context('bea', $this->factory(self::LANGUAGES)))
+        $this->buildOver(FeedReaderService::class, $clients, $this->context('bea', $this->factory(self::LANGUAGES)))
             ->fetchFeed('rss', ['url' => 'https://93.184.216.34/feed'], userId: $userId);
 
         $this->assertSame([$expected], $asked);
