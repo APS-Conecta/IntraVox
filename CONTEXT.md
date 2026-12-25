@@ -48,9 +48,9 @@ suite ADR-0016.
 file or image that a staff edit touched.
 
 **App block** («Bloque de aplicación») — a widget that shows the viewer's own items from another
-app's Nextcloud dashboard widget (title, subtitle, link, icon, and an «Abrir …» link). It returns
-nothing, and the block hides, when that widget is not registered, not available to the viewer, or
-the page is viewed through a public share. Local to this fork (ADR-0001).
+app's Nextcloud dashboard widget (title, subtitle, link, icon, the widget's own buttons and an
+«Abrir …» link). It returns nothing, and the block hides, when that widget is not registered, not
+available to the viewer, or the page is viewed through a public share. Local to this fork (ADR-0001).
 
 **Site header** — the one site-wide header every page shows, pinned while scrolling: the
 establishment's name, its «comuna · servicio de salud» line and the navigation. Configured once
