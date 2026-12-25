@@ -541,6 +541,7 @@ export default {
       // Page locking
       pageLocks: {}, // Each page's edit lock, under its id: a late answer lands on the page it was asked for
       lockHeartbeatTimer: null,
+      lockRequest: Promise.resolve(), // The latest edit lock request, its release included
       // Global engagement settings (loaded from API)
       globalEngagementSettings: {
         allowPageReactions: true,
@@ -1293,7 +1294,7 @@ export default {
           // Smart background refresh - only if cache is older than 2 minutes
           const cacheAge = CacheService.getAge(cacheKey);
           const minRefreshAge = 2 * 60 * 1000; // 2 minutes
-          if (!cacheAge || cacheAge > minRefreshAge) {
+          if (cacheAge > minRefreshAge) {
             this.refreshPageInBackground(pageId, cacheKey);
           }
           return;
@@ -1371,11 +1372,18 @@ export default {
       updateMetaTag('twitter:card', 'summary', 'name');
       updateMetaTag('twitter:title', this.currentPage.title, 'name');
     },
-    async startEditMode() {
+    startEditMode() {
       const pageId = this.currentPage?.uniqueId;
       if (!pageId) return;
 
       const selection = this.pageSelection;
+      // One request at a time: the release of an earlier one would free a later lock on the same page
+      const request = () => this.requestEditLock(pageId, selection);
+      this.lockRequest = this.lockRequest.then(request, request);
+      return this.lockRequest;
+    },
+    async requestEditLock(pageId, selection) {
+      if (selection !== this.pageSelection) return;
       try {
         // Acquire page lock before entering edit mode
         const lockUrl = generateUrl(`/apps/intravox/api/pages/${pageId}/lock`);
@@ -1415,7 +1423,7 @@ export default {
           }));
         } else {
           // The server may have taken the lock before it failed to answer
-          if (selection !== this.pageSelection) this.releasePageLock(pageId);
+          if (selection !== this.pageSelection) await this.releasePageLock(pageId);
           // TRANSLATORS: {error} is the technical reason, usually in English
           showError(this.t('intravox', 'Could not start editing: {error}', { error: err.message }));
         }
@@ -1714,12 +1722,10 @@ export default {
             // The backend already returned the freshly created page through
             // PageService::getPage() (which runs enrichWithPathData + the
             // sanitize pipeline) so we have a fully populated payload right
-            // here. Trying to re-fetch via selectPage() can race with
-            // pageDataCache / parent folder listings that haven't yet
-            // refreshed and intermittently 404 — sending the user back to
-            // the home page. Use the response directly and warm both the
-            // local pages array and the frontend CacheService so any
-            // subsequent navigation hits an immediate cache.
+            // here. Fetching it can race with pageDataCache / parent folder
+            // listings that haven't yet refreshed and intermittently 404.
+            // Warm both the local pages array and the frontend CacheService
+            // with the response, so selectPage() opens it without a fetch.
 
             // 1. Append to local pages list (no loadPages refresh — that
             //    re-runs its tail-end selectPage(home) which would steal
@@ -1736,22 +1742,13 @@ export default {
               CacheService.delete('pages-list');
             }
 
-            // 2. Warm the per-page cache with the backend response so
-            //    selectPage() finds it without an API roundtrip.
+            // 2. Warm the per-page cache with the backend response.
             CacheService.set(`page-${newPage.uniqueId}`, newPage);
 
-            // 3. Update URL hash before navigating so any concurrent
-            //    page-list refresh doesn't redirect us home.
-            showPageInUrl(newPage.uniqueId);
-
-            // 4. Mount the editor.
-            this.currentPage = newPage;
-            this.breadcrumb = newPage.breadcrumb || [];
-            this.isEditMode = false;
-            this.updatePageMetadata();
-
-            await this.$nextTick();
-            await this.startEditMode();
+            // 3. Open it as any other pick, so a page still on its way is dropped.
+            await this.selectPage(newPage.uniqueId);
+            // Edit mode (with lock), unless a newer pick replaced it
+            if (this.currentPage?.uniqueId === newPage.uniqueId) await this.startEditMode();
           }
         } else {
           showError(this.t('intravox', 'Could not create page: {error}', { error: response.data.error || this.t('intravox', 'Unknown error') }));

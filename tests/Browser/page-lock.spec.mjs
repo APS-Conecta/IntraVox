@@ -33,15 +33,15 @@ const pick = (page, id) => page.evaluate((hash) => { window.location.hash = hash
 const adminLocks = []
 let admin
 
-/** The admin takes the edit lock of page $id. */
-async function lockAsAdmin(browser, id) {
+/** The admin asks for the edit lock of page $id, answered $status: 200 takes it, 409 refuses it. */
+async function lockAsAdmin(browser, id, status = 200) {
 	if (!admin) {
 		const page = await (await browser.newContext()).newPage()
 		admin = { page, headers: await sessionHeaders(page, ADMIN) }
 	}
 	const response = await admin.page.request.post(`${PAGES_API}/${id}/lock`, { headers: admin.headers })
-	expect(response.status(), await response.text()).toBe(200)
-	adminLocks.push(id)
+	if (response.ok()) adminLocks.push(id)
+	expect(response.status(), await response.text()).toBe(status)
 }
 
 test.afterEach(async () => {
@@ -165,6 +165,38 @@ for (const [answer, end, left] of [
 	})
 }
 
+test('a second «Editar página» on a page someone came back to keeps its lock', async ({ page, browser }) => {
+	const settled = watchApi(page)
+	await login(page, accounts.jefatura, '/apps/intravox/')
+	await expect(editButton(page)).toBeVisible()
+	await settled()
+	const home = await page.evaluate(() => window.location.hash)
+	const help = await ayudaId(page)
+	await pick(page, help)
+	await expect(heading(page, 'Ayuda')).toBeVisible()
+	await settled()
+
+	const lock = await hold(page, lockRequest(help), 'POST')
+	await editButton(page).click()
+	await lock.requested()
+	await pick(page, home)
+	await expect(heading(page, 'Inicio')).toBeVisible()
+	await pick(page, help)
+	await expect(heading(page, 'Ayuda')).toBeVisible()
+	await editButton(page).click()
+	await settled(1)
+
+	await lock.release()
+	await settled()
+	await expect(titleField(page)).toBeVisible()
+	await lockAsAdmin(browser, help, 409)
+
+	// Leaving the page frees its lock for the later tests.
+	await pick(page, home)
+	await expect(heading(page, 'Inicio')).toBeVisible()
+	await settled()
+})
+
 /** Each way of creating a page titled $title under the open one, answering the new page's id. */
 const CREATE = {
 	blank: async (page, title) => {
@@ -198,6 +230,40 @@ for (const [kind, create] of Object.entries(CREATE)) {
 		}
 	})
 }
+
+test('a pick in flight when a template page is created does not replace it', async ({ page, browser }) => {
+	const settled = watchApi(page)
+	const title = `Página nueva con otra en camino ${Date.now()}`
+	await login(page, accounts.jefatura, '/apps/intravox/')
+	await expect(editButton(page)).toBeVisible()
+	await settled()
+	const reads = []
+	page.on('request', (request) => { if (request.method() === 'GET') reads.push(new URL(request.url()).pathname) })
+	const creation = await hold(page, /\/apps\/intravox\/api\/pages\/from-template$/, 'POST')
+	const picked = await hold(page, new RegExp(`/apps/intravox/api/pages/${SECTOR}$`), 'GET')
+
+	// The clock stands still, so the new page is opened in the millisecond that caches it.
+	await page.clock.setFixedTime(new Date())
+	const created = avisoFromTemplate(page, title)
+	await creation.requested()
+	await pick(page, SECTOR)
+	await picked.requested()
+	await creation.release()
+	const id = await created
+	try {
+		await settled(1)
+		// The new page is open while the picked one is still on its way.
+		await expect.soft(page.locator('.loading')).toHaveCount(0)
+		await picked.release()
+		await settled()
+		await expect(titleField(page)).toHaveValue(title)
+		await expect(page).toHaveURL(new RegExp(`#${id}$`))
+		// The creation's answer is the page: nothing fetches it a second time.
+		expect(reads.filter((path) => path.endsWith(`/api/pages/${id}`))).toEqual([])
+	} finally {
+		await deleteAsAdmin(browser, [`${PAGES_API}/${id}`])
+	}
+})
 
 test('a page picked twice is left with one Back', async ({ page }) => {
 	const settled = watchApi(page)
