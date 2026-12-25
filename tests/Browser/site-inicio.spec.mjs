@@ -5,8 +5,9 @@
 // command»): the seed is what gestion-aio's welcome step writes today (the loose «Inicio»
 // at the language root), and the command writes «Inicio» from the sample establishment
 // facts into its own page folder — the page opens at its uniqueId, the address the app
-// lands on, with the title, the accesos and the two sections. The home URL opens that page and the menu's «Inicio» entry, which the seed
-// points at the loose file, opens it too. The command runs as the admin, whose language the beforeAll sets to Spanish —
+// lands on, with the title, the accesos and «Del establecimiento»; «Tu día» hides where the
+// instance has none of its apps. The home URL opens that page and the menu's «Inicio» entry,
+// which the seed points at the loose file, opens it too. The command runs as the admin, whose language the beforeAll sets to Spanish —
 // the content language the pages land in. Invalid facts are the committed
 // facts-missing-servicio seed: the command refuses them naming the field.
 
@@ -26,11 +27,10 @@ test.beforeAll(() => {
 	occ(['intravox:site', FACTS])
 })
 
-/** The command's page, told from the loose file's by its accesos and sections. */
+/** The command's page, told from the loose file's by its accesos and its section of the establishment. */
 async function expectNewInicio(page) {
 	await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
 	await expect(page.getByRole('navigation', { name: 'Accesos a las aplicaciones' })).toBeVisible()
-	await expect(page.getByRole('heading', { level: 2, name: 'Tu día' })).toBeVisible()
 	await expect(page.getByRole('heading', { level: 2, name: 'Del establecimiento' })).toBeVisible()
 	// The site header names the establishment: the content does not repeat it.
 	await expect(page.locator('#intravox-main-content').getByText('SUR Chanavayita')).toHaveCount(0)

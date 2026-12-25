@@ -14,6 +14,7 @@ import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, occ } from './support/instance.mjs'
 import { AXE_VIEWPORT, expectWcag21Aa } from './support/axe.mjs'
 import { blockTitled, favorite, requestToken, STAFF_FILES } from './support/favorites.mjs'
+import { watchApi } from './support/requests.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -147,6 +148,19 @@ test('an item renders with or without its link, icon and subtitle, a long subtit
 	await expect(block.getByRole('link', { name: /^Abrir/ })).toHaveCount(0)
 	// The sparse item is plain text: no link, no icon, no subtitle.
 	await expect(block.locator('li').filter({ hasText: 'Elemento escueto' }).locator('a, img, .app-block-item-subtitle')).toHaveCount(0)
+})
+
+test('a section hides only when app blocks are all it has below and none of them shows', async ({ page }) => {
+	await login(page, accounts.staff)
+	const settled = watchApi(page)
+	const answered = page.waitForResponse((r) => r.url().includes('/api/app-block/not-a-registered-widget'), { timeout: 30_000 })
+	await page.goto('/index.php/apps/intravox/#page-app-block-sections')
+	await answered
+	await settled()
+
+	const sections = page.locator('.page-viewer').getByRole('heading', { level: 2 })
+	await expect(sections).toHaveText(['Sección con un texto', 'Sección con su contenido', 'Sección final'])
+	await expect(page.getByText('Línea de la sección sin bloques visibles.')).toBeHidden()
 })
 
 test('a block whose request fails renders no block', async ({ page }) => {

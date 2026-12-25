@@ -17,6 +17,7 @@ test.beforeAll(() => {
 	ensureSampleAccounts()
 	importSeed('sample-page')
 	importSeed('app-block-v1')
+	importSeed('app-block')
 })
 
 const PAGE_ID = 'page-app-block-v1'
@@ -52,6 +53,10 @@ test('a public share shows no app block and makes no widget call', async ({ page
 	// when nothing is left in flight.
 	await page.waitForLoadState('networkidle')
 	await expect(page.locator('.app-block-widget')).toHaveCount(0)
+	// A section of app blocks alone has nothing to show here, so it hides.
+	await page.goto(`/index.php/apps/intravox/s/${token}#page-app-block-sections`)
+	await expect(page.getByRole('heading', { name: 'Sección final' })).toBeVisible()
+	await expect(page.getByText('Línea de la sección sin bloques visibles.')).toBeHidden()
 	expect(calls).toEqual([])
 })
 

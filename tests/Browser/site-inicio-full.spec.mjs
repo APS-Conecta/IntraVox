@@ -18,12 +18,15 @@ import { requestToken } from './support/favorites.mjs'
 import { FACTS, INICIO_API, readInicio, restoreInicio } from './support/inicio.mjs'
 import { enableStoreApp, importSeed, installFixtureApp, occ, removeFixtureApp, SEAM } from './support/instance.mjs'
 import { expectAvisoTeam } from './support/news.mjs'
+import { hold, watchApi } from './support/requests.mjs'
 import { publishCalendar } from './support/published-calendar.mjs'
 
 /** The instance's own origin: the address the container reaches itself at. */
 const OWN_ORIGIN = 'http://localhost'
 const SEED = new URL('./support/seeds/site-inicio-full/', import.meta.url)
 const FULL = `${SEAM}/support/seeds/site-inicio-full/facts-efemerides.json`
+/** «Tu día» with one block alone, «Mis días». */
+const MY_DAY = `${SEAM}/support/seeds/site-inicio-full/facts-my-day.json`
 
 const INICIO = '/index.php/apps/intravox/#page-inicio'
 const EVENT = 'Día mundial de muestra'
@@ -236,6 +239,68 @@ test('«Metas sanitarias» shows once its widget is registered, with no edit to 
 		expect((await readInicio(request)).equals(before), 'the page was not edited').toBe(true)
 	} finally {
 		removeFixtureApp('seam_metas')
+	}
+})
+
+test('«Tu día» shows its heading and line with its first block, and never to a viewer without blocks', async ({ page, browser, request }) => {
+	const MY_DAYS_API = '/apps/intravox/api/app-block/recursos_humanos-mis-dias'
+	const context = await browser.newContext()
+	const jefatura = await context.newPage()
+	const sections = (viewer) => content(viewer).getByRole('heading', { level: 2 })
+	const line = (viewer) => content(viewer).getByText('Solo tú ves esta fila.')
+	/** Opens «Inicio» at the «Tu día» section with its block's answer held: neither its heading nor its line shows. */
+	const openHeld = async (viewer) => {
+		const answer = await hold(viewer, `**${MY_DAYS_API}*`)
+		const settled = watchApi(viewer)
+		await viewer.goto('/index.php/apps/intravox/#page-inicio#h-tu-dia')
+		await answer.requested()
+		await expect(sections(viewer)).toHaveText(['Del establecimiento'])
+		await expect(line(viewer)).toBeHidden()
+		return { release: answer.release, settled }
+	}
+	try {
+		occ(['intravox:site', MY_DAY])
+		// The staff account is in this group and the jefatura is not.
+		occ(['app:enable', 'seam_widgets', '--groups', 'IntraVox Users'])
+		await login(jefatura, accounts.jefatura)
+		await login(page, accounts.staff)
+		// Nextcloud keeps the enabled apps cached for some seconds after an occ write.
+		const items = async (viewer) => (await (await viewer.request.get(`/index.php${MY_DAYS_API}`)).json()).items.length
+		await expect.poll(() => items(jefatura), { timeout: 60_000 }).toBe(0)
+		await expect.poll(() => items(page), { timeout: 60_000 }).toBe(1)
+		const before = await readInicio(request)
+
+		// Low enough that the section starts below the screen.
+		await page.setViewportSize({ width: 1280, height: 300 })
+		const staff = await openHeld(page)
+		await page.getByRole('button', { name: 'Estructura de páginas' }).click()
+		await page.getByRole('tab', { name: 'En esta página' }).click()
+		const toc = page.getByRole('tabpanel', { name: 'En esta página' }).getByRole('button')
+		await expect(toc).toHaveText(['Del establecimiento'])
+		await staff.release()
+		await expect(sections(page)).toHaveText(['Tu día', 'Del establecimiento'])
+		await expect(line(page)).toBeVisible()
+		// The contents list names the section, and the link to it reaches it.
+		await expect(toc).toHaveText(['Tu día', 'Del establecimiento'])
+		await expect(sections(page).first()).toBeInViewport()
+
+		const other = await openHeld(jefatura)
+		await other.release()
+		await other.settled()
+		await expect(sections(jefatura)).toHaveText(['Del establecimiento'])
+		await expect(line(jefatura)).toBeHidden()
+		// Whoever edits the page sees the section all the same.
+		await jefatura.getByRole('button', { name: 'Editar página', exact: true }).click()
+		await expect(jefatura.getByRole('heading', { level: 2, name: 'Tu día' })).toBeVisible()
+		await jefatura.getByRole('button', { name: 'Cancelar edición' }).click()
+		await expect(jefatura.getByRole('button', { name: 'Editar página', exact: true })).toBeVisible()
+
+		expect((await readInicio(request)).equals(before), 'the page file is unchanged').toBe(true)
+	} finally {
+		await context.close()
+		// Enabled for everyone again.
+		occ(['app:enable', 'seam_widgets'])
+		occ(['intravox:site', FULL])
 	}
 })
 
