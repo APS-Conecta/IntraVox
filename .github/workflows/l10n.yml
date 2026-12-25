@@ -35,9 +35,14 @@ on:
       - 'scripts/check-l10n-sync.js'
       - 'scripts/lib/l10n-bot-visibility.js'
 
+# The job only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
