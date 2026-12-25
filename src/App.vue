@@ -381,6 +381,7 @@ import { loadState } from '@nextcloud/initial-state';
 import { translate } from '@nextcloud/l10n';
 import { showSuccess, showError } from '@nextcloud/dialogs';
 import { generateSlug } from './utils/slug';
+import { showPageInUrl, updateMetaTag } from './utils/pageInBrowser';
 import PageTreeSelect from './components/PageTreeSelect.vue';
 import { NcButton, NcDialog, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue';
 import ContentSave from 'vue-material-design-icons/ContentSave.vue';
@@ -1283,7 +1284,7 @@ export default {
           this.loading = false;
 
           // Update URL and metadata immediately from cache
-          if (updateUrl && this.currentPage) window.location.hash = `#${this.currentPage.uniqueId}`;
+          if (updateUrl && this.currentPage) showPageInUrl(this.currentPage.uniqueId);
           this.updatePageMetadata();
 
           // Check if this page is locked by another user
@@ -1318,7 +1319,7 @@ export default {
         CacheService.set(cacheKey, response.data);
 
         // Update URL hash if requested - use uniqueId for permanent links
-        if (updateUrl && this.currentPage) window.location.hash = `#${this.currentPage.uniqueId}`;
+        if (updateUrl && this.currentPage) showPageInUrl(this.currentPage.uniqueId);
 
         // Update page title and meta tags for better link previews
         this.updatePageMetadata();
@@ -1361,36 +1362,28 @@ export default {
       document.title = `${this.currentPage.title} - Inicio`;
 
       // Update or create Open Graph meta tags for better link previews
-      this.updateMetaTag('og:title', this.currentPage.title);
-      this.updateMetaTag('og:type', 'article');
-      this.updateMetaTag('og:url', window.location.href);
-      this.updateMetaTag('og:site_name', 'IntraVox');
+      updateMetaTag('og:title', this.currentPage.title);
+      updateMetaTag('og:type', 'article');
+      updateMetaTag('og:url', window.location.href);
+      updateMetaTag('og:site_name', 'IntraVox');
 
       // Twitter Card tags
-      this.updateMetaTag('twitter:card', 'summary', 'name');
-      this.updateMetaTag('twitter:title', this.currentPage.title, 'name');
-    },
-    updateMetaTag(property, content, attrName = 'property') {
-      // Try to find existing meta tag
-      let meta = document.querySelector(`meta[${attrName}="${property}"]`);
-
-      if (!meta) {
-        // Create new meta tag if it doesn't exist
-        meta = document.createElement('meta');
-        meta.setAttribute(attrName, property);
-        document.head.appendChild(meta);
-      }
-
-      meta.setAttribute('content', content);
+      updateMetaTag('twitter:card', 'summary', 'name');
+      updateMetaTag('twitter:title', this.currentPage.title, 'name');
     },
     async startEditMode() {
       const pageId = this.currentPage?.uniqueId;
       if (!pageId) return;
 
+      const selection = this.pageSelection;
       try {
         // Acquire page lock before entering edit mode
         const lockUrl = generateUrl(`/apps/intravox/api/pages/${pageId}/lock`);
         const response = await axios.post(lockUrl);
+        if (selection !== this.pageSelection) {
+          await this.releasePageLock(pageId);
+          return;
+        }
 
         if (response.data.success) {
           // Lock acquired — enter edit mode
@@ -1421,6 +1414,8 @@ export default {
             displayName: lock?.displayName || this.t('intravox', 'Someone'),
           }));
         } else {
+          // The server may have taken the lock before it failed to answer
+          if (selection !== this.pageSelection) this.releasePageLock(pageId);
           // TRANSLATORS: {error} is the technical reason, usually in English
           showError(this.t('intravox', 'Could not start editing: {error}', { error: err.message }));
         }
@@ -1475,13 +1470,14 @@ export default {
       }
     },
     /**
-     * Release the current page lock
+     * Release the lock of the open page and stop keeping it alive
      */
     async releaseLock() {
       this.stopLockHeartbeat();
       const pageId = this.currentPage?.uniqueId;
-      if (!pageId) return;
-
+      if (pageId) await this.releasePageLock(pageId);
+    },
+    async releasePageLock(pageId) {
       try {
         const url = generateUrl(`/apps/intravox/api/pages/${pageId}/lock`);
         await axios.delete(url);
@@ -1746,12 +1742,13 @@ export default {
 
             // 3. Update URL hash before navigating so any concurrent
             //    page-list refresh doesn't redirect us home.
-            window.location.hash = `#${newPage.uniqueId}`;
+            showPageInUrl(newPage.uniqueId);
 
             // 4. Mount the editor.
             this.currentPage = newPage;
             this.breadcrumb = newPage.breadcrumb || [];
             this.isEditMode = false;
+            this.updatePageMetadata();
 
             await this.$nextTick();
             await this.startEditMode();
