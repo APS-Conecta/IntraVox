@@ -641,7 +641,7 @@ class FeedService {
         $xml->startElement('channel');
         $xml->writeElement('title', $feedTitle);
         $xml->writeElement('link', $baseUrl);
-        $xml->writeElement('description', 'IntraVox intranet pages feed');
+        $xml->writeElement('description', 'Páginas de Inicio');
         $xml->writeElement('lastBuildDate', (new \DateTime())->format(\DateTime::RSS));
 
         // Self-referencing atom:link (best practice)
