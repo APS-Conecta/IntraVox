@@ -65,10 +65,10 @@ class PageController extends Controller {
                 && $this->appManager->isEnabledForUser('metavox', $user)
         );
 
-        // The site header the site command set; null until it has run, and for a
-        // public share visitor, whose page keeps its own header.
-        $header = $user === null ? '' : $this->config->getAppValue('intravox', SiteService::HEADER_KEY, '');
-        $this->initialState->provideInitialState('siteHeader', json_decode($header, true));
+        // The site header, once the site command has set it; a public share keeps its own.
+        if ($user !== null && ($header = $this->config->getAppValue('intravox', SiteService::HEADER_KEY, '')) !== '') {
+            $this->initialState->provideInitialState('siteHeader', json_decode($header, true));
+        }
     }
 
     /**
