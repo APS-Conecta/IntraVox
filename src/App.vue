@@ -1414,16 +1414,16 @@ export default {
       } catch (err) {
         if (err.response?.status === 409) {
           // Lock denied — another user is editing
-          const lock = err.response.data.lock;
-          this.pageLocks[pageId] = lock;
+          this.pageLocks[pageId] = err.response.data.lock;
+          if (selection !== this.pageSelection) return;
           // TRANSLATORS: {displayName} is the name of the person who holds the edit lock
           showError(this.t('intravox', '{displayName} is editing this page', {
             // TRANSLATORS: Stands in for {displayName} when the name of the user holding the page lock is unknown
-            displayName: lock?.displayName || this.t('intravox', 'Someone'),
+            displayName: this.pageLocks[pageId]?.displayName || this.t('intravox', 'Someone'),
           }));
         } else {
           // The server may have taken the lock before it failed to answer
-          if (selection !== this.pageSelection) await this.releasePageLock(pageId);
+          if (selection !== this.pageSelection) return this.releasePageLock(pageId);
           // TRANSLATORS: {error} is the technical reason, usually in English
           showError(this.t('intravox', 'Could not start editing: {error}', { error: err.message }));
         }
