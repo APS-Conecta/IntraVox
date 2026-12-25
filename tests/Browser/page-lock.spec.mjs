@@ -198,3 +198,17 @@ for (const [kind, create] of Object.entries(CREATE)) {
 		}
 	})
 }
+
+test('a page picked twice is left with one Back', async ({ page }) => {
+	const settled = watchApi(page)
+	await login(page, accounts.staff, '/apps/intravox/')
+	await expect(heading(page, 'Inicio')).toBeVisible()
+	await settled()
+	for (let picks = 0; picks < 2; picks++) {
+		await ayuda(page).click()
+		await expect(heading(page, 'Ayuda')).toBeVisible()
+		await settled()
+	}
+	await page.goBack()
+	await expect(heading(page, 'Inicio')).toBeVisible()
+})
