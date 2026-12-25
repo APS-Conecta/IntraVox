@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-  <div v-if="items.length || emptyText || url" class="app-block-widget">
+  <div v-if="shown" class="app-block-widget">
     <h3 v-if="widget.title" class="app-block-title">{{ widget.title }}</h3>
 
     <ul v-if="items.length" class="app-block-list">
@@ -38,6 +38,7 @@ export default {
       required: true,
     },
   },
+  emits: ['shown'],
   data() {
     return {
       // What the server answered for the widget; empty until its own request
@@ -49,9 +50,21 @@ export default {
     };
   },
   computed: {
+    shown() {
+      return Boolean(this.items.length || this.emptyText || this.url);
+    },
     openLabel() {
       // Vue escapes the text itself, so the title goes in unescaped.
       return t('intravox', 'Open {name}', { name: this.title }, undefined, { escape: false });
+    },
+  },
+  watch: {
+    // Told at once as well: a block back on the page is hidden until its new answer.
+    shown: {
+      immediate: true,
+      handler(shown) {
+        this.$emit('shown', shown);
+      },
     },
   },
   mounted() {

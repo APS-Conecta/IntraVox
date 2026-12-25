@@ -144,6 +144,7 @@
         v-if="!shareToken"
         :key="`${widget.widgetId}:${widget.count}`"
         :widget="widget"
+        @shown="$emit('block-shown', $event)"
       />
     </template>
 
@@ -276,7 +277,7 @@ export default {
       default: ''
     }
   },
-  emits: ['update', 'focus', 'blur', 'navigate'],
+  emits: ['update', 'focus', 'blur', 'navigate', 'block-shown'],
   data() {
     return {
       localContent: this.widget.content || '',

@@ -40,6 +40,7 @@
     <div class="page-viewer">
       <div
         v-for="(row, rowIndex) in page.layout.rows"
+        v-show="!hiddenSections.includes(row)"
         :key="rowIndex"
         class="page-row"
         :class="{ 'collapsible-row': row.collapsible, 'has-background': !!row.backgroundColor }"
@@ -82,6 +83,7 @@
                 :editable="false"
                 :row-background-color="row.backgroundColor || ''"
                 :share-token="shareToken"
+                @block-shown="shownBlocks[widget.widgetId] = $event"
                 @navigate="$emit('navigate', $event)"
               />
             </div>
@@ -131,7 +133,7 @@ import Widget from './Widget.vue';
 import ReactionBar from './reactions/ReactionBar.vue';
 import CommentSection from './reactions/CommentSection.vue';
 import { getPageReactions } from '../services/CommentService.js';
-import { makeUniqueAnchorId, scrollToHashAnchor } from '../utils/headingAnchors.js';
+import { makeUniqueAnchorId, parseFragment, scrollToHashAnchor } from '../utils/headingAnchors.js';
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue';
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue';
 import { translate } from '@nextcloud/l10n';
@@ -173,6 +175,7 @@ export default {
     return {
       pageReactions: {},
       userReactions: [],
+      shownBlocks: {}, // Whether each app block shows, by its dashboard widget id
       collapsedRows: {} // Track collapsed state for collapsible rows in view mode
     };
   },
@@ -213,6 +216,23 @@ export default {
       assign(layout.sideColumns?.left?.widgets);
       assign(layout.sideColumns?.right?.widgets);
       return map;
+    },
+    /**
+     * The section rows (a heading, and text at most) that have only app blocks below
+     * them, up to the next section, and none of those shows to this viewer (yet).
+     */
+    hiddenSections() {
+      const rows = this.page?.layout?.rows || [];
+      const widgetsOf = (row) => row.widgets || [];
+      const isSection = (row) => widgetsOf(row).some((w) => w.type === 'heading')
+        && widgetsOf(row).every((w) => w.type === 'heading' || w.type === 'text');
+      return rows.filter((row, index) => {
+        if (!isSection(row)) return false;
+        const below = rows.slice(index + 1);
+        const next = below.findIndex(isSection);
+        const blocks = below.slice(0, next === -1 ? below.length : next).flatMap(widgetsOf);
+        return blocks.length > 0 && blocks.every((w) => w.type === 'app' && !this.shownBlocks[w.widgetId]);
+      });
     },
     /**
      * Check if reactions are allowed on this page
@@ -394,6 +414,17 @@ export default {
     this.$nextTick(() => scrollToHashAnchor());
   },
   watch: {
+    // A section that appears after the page rendered joins the table of contents, and a
+    // link to it scrolls only then.
+    hiddenSections(hidden, before) {
+      const revealed = before.filter((row) => !hidden.includes(row));
+      if (!revealed.length) return;
+      this.$emit('rows-changed');
+      const { anchorId } = parseFragment(window.location.hash);
+      if (revealed.some((row) => row.widgets.some((w) => this.anchorIdForWidget(w) === anchorId))) {
+        this.$nextTick(() => scrollToHashAnchor());
+      }
+    },
     'page.uniqueId': {
       immediate: true,
       handler() {

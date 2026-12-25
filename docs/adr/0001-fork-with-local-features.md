@@ -73,7 +73,9 @@ their owner, never restated.
   - **App block:** a widget type that renders another app's Nextcloud dashboard widget for the
     viewer; the page sanitizer's widget whitelist carries it. The page editor's widget picker
     offers it, with its own settings editor, and the picker's cards are buttons so a keyboard
-    reaches them (IntraVox#49).
+    reaches them (IntraVox#49). When a page is viewed, a heading row with only app blocks
+    below it, up to the next heading row, hides until one of them shows; a pull that rewrites
+    `PageViewer.vue` keeps this (IntraVox#135).
   - **News team label:** the item field `team` above, plus the «Aviso» template and the Avisos
     pages setting upstream's page-level reactions on and comments off, on avisos only.
   - **Aviso notification:** a page under «Avisos/Establecimiento» notifies the storage root's
