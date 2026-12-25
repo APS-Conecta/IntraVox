@@ -2360,6 +2360,8 @@ export default {
 
 <style scoped>
 #intravox-app {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 100vw;
   min-height: 100%;
@@ -2373,7 +2375,6 @@ export default {
   display: flex;
   position: relative;
   flex: 1;
-  min-height: 0;
   width: 100%;
 }
 
@@ -2564,7 +2565,6 @@ export default {
   max-width: min(1600px, 95vw);
   margin: 0 auto;
   width: 100%;
-  min-height: calc(100vh - 200px); /* Ensure content takes up space */
   box-sizing: border-box;
   flex: 1;
   /* Naast het structuur-paneel mag brede content (tabellen) het paneel niet

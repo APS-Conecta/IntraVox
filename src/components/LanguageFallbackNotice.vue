@@ -118,7 +118,6 @@ export default {
 	justify-content: center;
 	align-items: flex-start;
 	width: 100%;
-	min-height: calc(100vh - 50px);
 	padding: 60px 20px 40px 20px;
 	background: var(--color-main-background);
 	box-sizing: border-box;
