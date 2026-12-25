@@ -5,6 +5,7 @@ namespace OCA\IntraVox\Tests\Unit\Service\Feed;
 
 use OCA\IntraVox\Service\Feed\FeedArticleStore;
 use OCA\IntraVox\Service\Sanitize\HtmlSanitizer;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
 use OCP\ICache;
 use PHPUnit\Framework\TestCase;
 
@@ -12,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * The article store: what it keeps, what it refuses, and who may read it.
  */
 class FeedArticleStoreTest extends TestCase {
+    use BuildsServiceDoubles;
+
     private FeedArticleStore $store;
     private ICache $cache;
     /** @var array<string, string> */
@@ -20,19 +23,7 @@ class FeedArticleStoreTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        // An in-memory stand-in for Redis. Real enough for the behaviour under
-        // test — set/get by key — without a server in the unit suite.
-        $this->cache = $this->createMock(ICache::class);
-        $this->cache->method('set')->willReturnCallback(
-            function (string $k, $v): bool {
-                $this->opslag[$k] = (string)$v;
-                return true;
-            }
-        );
-        $this->cache->method('get')->willReturnCallback(
-            fn(string $k) => $this->opslag[$k] ?? null
-        );
-
+        $this->cache = $this->arrayCache($this->opslag);
         $this->store = new FeedArticleStore(new HtmlSanitizer(), $this->cache);
     }
 

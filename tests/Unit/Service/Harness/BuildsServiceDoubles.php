@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Service\Harness;
 
 use OCA\IntraVox\Service\Folder\FolderContext;
+use OCP\ICache;
+use OCP\ICacheFactory;
 
 /**
  * Facade-free service-double helper (COMMIT 0, fase-10 harness split).
@@ -11,6 +13,30 @@ use OCA\IntraVox\Service\Folder\FolderContext;
  * deps when it is final. Lifted verbatim out of BuildsPageService.
  */
 trait BuildsServiceDoubles {
+    /** A cache over $store; no entry expires by itself. @param array<string, mixed> $store */
+    protected function arrayCache(array &$store): ICache {
+        $cache = $this->createMock(ICache::class);
+        $cache->method('get')->willReturnCallback(static function (string $key) use (&$store): mixed { return $store[$key] ?? null; });
+        $cache->method('hasKey')->willReturnCallback(static function (string $key) use (&$store): bool { return isset($store[$key]); });
+        $cache->method('set')->willReturnCallback(static function (string $key, mixed $value) use (&$store): bool {
+            $store[$key] = $value;
+            return true;
+        });
+        $cache->method('remove')->willReturnCallback(static function (string $key) use (&$store): bool {
+            unset($store[$key]);
+            return true;
+        });
+        return $cache;
+    }
+
+    /** A factory whose distributed caches all keep their entries in $store. @param array<string, mixed> $store */
+    protected function arrayCacheFactory(array &$store): ICacheFactory {
+        $factory = $this->createMock(ICacheFactory::class);
+        $factory->method('isAvailable')->willReturn(true);
+        $factory->method('createDistributed')->willReturn($this->arrayCache($store));
+        return $factory;
+    }
+
     /**
      * Mock $class, or — when it is final and therefore not doubleable — build a
      * real one and recurse for its own final dependencies (PageShapeSanitizer

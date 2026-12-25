@@ -6,11 +6,10 @@ namespace OCA\IntraVox\Tests\Unit\Service\People;
 
 use OCA\IntraVox\Service\UserService;
 use OCA\IntraVox\Service\People\ProfileFilterMatcher;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
 use OCP\Accounts\IAccount;
 use OCP\Accounts\IAccountManager;
 use OCP\Accounts\IAccountProperty;
-use OCP\ICache;
-use OCP\ICacheFactory;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -46,6 +45,8 @@ use Psr\Log\LoggerInterface;
  * read it back.
  */
 class CohortWarmupAudienceTest extends TestCase {
+	use BuildsServiceDoubles;
+
 	/**
 	 * Scopes mirror a real instance: displayname is federated (visible to
 	 * anonymous share visitors), role and organisation are local.
@@ -64,31 +65,6 @@ class CohortWarmupAudienceTest extends TestCase {
 			'organisation' => ['value' => 'Sales', 'scope' => IAccountManager::SCOPE_LOCAL],
 		],
 	];
-
-	/** An ICache backed by a plain array, so TTLs never enter into it. */
-	private function makeCache(array &$store): ICache {
-		$cache = $this->createMock(ICache::class);
-		$cache->method('get')->willReturnCallback(
-			fn(string $key) => $store[$key] ?? null
-		);
-		$cache->method('set')->willReturnCallback(
-			function (string $key, $value) use (&$store): bool {
-				$store[$key] = $value;
-				return true;
-			}
-		);
-		$cache->method('remove')->willReturnCallback(
-			function (string $key) use (&$store): bool {
-				unset($store[$key]);
-				return true;
-			}
-		);
-		$cache->method('hasKey')->willReturnCallback(
-			fn(string $key): bool => isset($store[$key])
-		);
-
-		return $cache;
-	}
 
 	/**
 	 * @param bool $loggedIn whether the service has a session user, i.e.
@@ -153,9 +129,6 @@ class CohortWarmupAudienceTest extends TestCase {
 			$session->method('getUser')->willReturn(null);
 		}
 
-		$cacheFactory = $this->createMock(ICacheFactory::class);
-		$cacheFactory->method('isAvailable')->willReturn(true);
-		$cacheFactory->method('createDistributed')->willReturn($this->makeCache($store));
 
 		return new UserService(
 			$userManager,
@@ -169,7 +142,7 @@ class CohortWarmupAudienceTest extends TestCase {
 			null,
 			null,
 			null,
-			$cacheFactory,
+			$this->arrayCacheFactory($store),
 			$session,
 			null
 		);

@@ -5,7 +5,7 @@ namespace OCA\IntraVox\Tests\Unit\Service\Feed;
 
 use OCA\IntraVox\Service\Feed\FeedArticleStore;
 use OCA\IntraVox\Service\Sanitize\HtmlSanitizer;
-use OCP\ICache;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  * @see HtmlSanitizerTest for the sanitizer's own behaviour.
  */
 class FeedSanitizerHardeningTest extends TestCase {
+    use BuildsServiceDoubles;
+
     private FeedArticleStore $store;
     /** @var array<string, string> */
     private array $opslag = [];
@@ -33,14 +35,7 @@ class FeedSanitizerHardeningTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $cache = $this->createMock(ICache::class);
-        $cache->method('set')->willReturnCallback(function (string $k, $v): bool {
-            $this->opslag[$k] = (string)$v;
-            return true;
-        });
-        $cache->method('get')->willReturnCallback(fn(string $k) => $this->opslag[$k] ?? null);
-
-        $this->store = new FeedArticleStore(new HtmlSanitizer(), $cache);
+        $this->store = new FeedArticleStore(new HtmlSanitizer(), $this->arrayCache($this->opslag));
     }
 
     /** Store one body and read back exactly what a reader would receive. */
