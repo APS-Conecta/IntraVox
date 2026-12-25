@@ -25,6 +25,7 @@ on:
       - 'scripts/extract-en-json.js'
       - 'scripts/check-l10n-sync.js'
       - 'scripts/lib/l10n-bot-visibility.js'
+      - '.github/workflows/l10n.yml'
   pull_request:
     paths:
       - 'src/**'
@@ -34,10 +35,16 @@ on:
       - 'scripts/extract-en-json.js'
       - 'scripts/check-l10n-sync.js'
       - 'scripts/lib/l10n-bot-visibility.js'
+      - '.github/workflows/l10n.yml'
+
+# The job only reads the repository.
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
