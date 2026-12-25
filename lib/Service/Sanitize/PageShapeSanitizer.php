@@ -56,8 +56,8 @@ final class PageShapeSanitizer {
      * so a single fixed allowlist entry can never match every space.
      *
      * Matching is boundary-safe (see sanitizeVideoEmbedUrl): the host must equal
-     * the base OR end with '.' . $base, so evilvideo-dns.com and
-     * video-dns.com.attacker.com are NOT matched.
+     * the base OR end with '.' . $base and hold only characters a host name can
+     * hold, so evilvideo-dns.com and video-dns.com.attacker.com are NOT matched.
      *
      * Keep this in sync with WILDCARD_VIDEO_DOMAINS in
      * src/components/WidgetEditor.vue (frontend Save-gate).
@@ -1303,9 +1303,9 @@ final class PageShapeSanitizer {
                 break;
             }
             // Wildcard base domains (e.g. video-dns.com) also match any of their
-            // subdomains. Boundary-safe: only true subdomains (leading '.') match.
+            // subdomains: a leading '.', and only characters a host name can hold.
             if (in_array($allowedHost, self::WILDCARD_VIDEO_DOMAINS, true)
-                && str_ends_with($host, '.' . $allowedHost)) {
+                && preg_match('/^[\w.-]+\.' . preg_quote($allowedHost, '/') . '$/D', $host)) {
                 $isAllowed = true;
                 break;
             }

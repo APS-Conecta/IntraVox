@@ -41,11 +41,11 @@ class WidgetSanitizerSpecTest extends TestCase {
 		$this->sanitizer = $this->sanitizerWithOwnOrigin(null);
 	}
 
-	/** A sanitizer whose instance answers at $ownOrigin (overwrite.cli.url), or with none set when null. */
-	private function sanitizerWithOwnOrigin(?string $ownOrigin): PageShapeSanitizer {
+	/** A sanitizer whose instance answers at $ownOrigin (overwrite.cli.url), or with none set when null, and allows $videoDomains, or the default ones when null. */
+	private function sanitizerWithOwnOrigin(?string $ownOrigin, ?array $videoDomains = null): PageShapeSanitizer {
 		$config = $this->ownOriginConfig($ownOrigin);
 		$config->method('getAppValue')->willReturnCallback(
-			static fn(string $app, string $key, $default = null) => $default
+			static fn(string $app, string $key, $default = null) => $key === 'video_domains' && $videoDomains !== null ? json_encode($videoDomains) : $default
 		);
 
 		return new PageShapeSanitizer(
@@ -283,6 +283,39 @@ class WidgetSanitizerSpecTest extends TestCase {
 	public function testDividerAcceptsAWellFormedHeight(): void {
 		$result = $this->sanitizer->sanitizeWidget(['type' => 'divider', 'height' => '12px']);
 		$this->assertSame('12px', $result['height']);
+	}
+
+	/** A video's host, and whether a site that allows www.youtube-nocookie.com and video-dns.com shows it. */
+	public static function videoHosts(): array {
+		return [
+			'an allowed host' => ['www.youtube-nocookie.com', true],
+			'a base host' => ['video-dns.com', true],
+			'a customer of a base host' => ['space-1a.video-dns.com', true],
+			'the allowed name in front' => ['www.youtube-nocookie.com.example.org', false],
+			'the allowed name at the end' => ['notwww.youtube-nocookie.com', false],
+			'a subdomain of a host that is no base' => ['a.www.youtube-nocookie.com', false],
+			'a base name in front' => ['video-dns.com.example.org', false],
+			'a base name at the end, no dot' => ['notvideo-dns.com', false],
+			'a character no host name has' => ['a!b.video-dns.com', false],
+			'upper case' => ['WWW.YOUTUBE-NOCOOKIE.COM', false],
+			'a trailing dot' => ['www.youtube-nocookie.com.', false],
+		];
+	}
+
+	/** @dataProvider videoHosts */
+	public function testAVideoIsShownOnlyFromAnAllowedHost(string $host, bool $shown): void {
+		$url = "https://$host/embed/muestra";
+		$video = $this->sanitizerWithOwnOrigin(null, ['https://www.youtube-nocookie.com', 'https://video-dns.com'])
+			->sanitizeWidget(['type' => 'video', 'src' => $url, 'originalSrc' => $url]);
+
+		$this->assertSame(!$shown, $video['blocked']);
+		$this->assertSame($shown ? $url : '', $video['src']);
+	}
+
+	public function testAnAllowedVideoLosesItsPort(): void {
+		$video = $this->sanitizer->sanitizeWidget(['type' => 'video', 'src' => 'https://www.youtube-nocookie.com:8443/embed/muestra']);
+
+		$this->assertSame('https://www.youtube-nocookie.com/embed/muestra', $video['src']);
 	}
 
 	public function testVideoCastsFlagsAndDropsUnknownKeys(): void {

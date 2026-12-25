@@ -13,6 +13,7 @@
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { createLanguageShare } from './support/dav.mjs'
+import { leaveEditMode } from './support/edit-mode.mjs'
 import { FACTS } from './support/inicio.mjs'
 import { importSeed, occ } from './support/instance.mjs'
 import { openGroup, rewriteNavigation } from './support/menu.mjs'
@@ -197,7 +198,7 @@ test('in edit mode the skip link lands on the title input', async ({ page }) => 
 	await page.keyboard.press('Enter')
 	await expect(input).toBeFocused()
 	await expectTargets(page, '.intravox-header :is(a, button)')
-	await page.getByRole('button', { name: 'Cancelar edición' }).click()
+	await leaveEditMode(page)
 })
 
 /** Every visible element $selector matches measures at least 44 × 44 px; it fails too when it matches none. */

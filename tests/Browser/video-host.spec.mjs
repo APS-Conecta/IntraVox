@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: 2026 APS Conecta
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A video's platform follows its whole host name (ticket IntraVox#167): an allowed server whose
+// name only contains a platform's name is not taken for that platform, on the page or in the
+// widget editor. The addresses are fictional and every request to them is answered here.
+
+import { test, expect } from '@playwright/test'
+import { isOnHost } from '../../src/utils/urlHost.js'
+import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { leaveEditMode } from './support/edit-mode.mjs'
+import { BASE, importSeed, occ, writeSeedPage } from './support/instance.mjs'
+
+const PAGE = '/index.php/apps/intravox/p/page-video-host'
+const PEERTUBE = 'https://youtube.com.example.org/videos/embed/muestra'
+
+/** The page's videos, each with autoplay and loop on: its address, its platform's name in the editor, and the options its player gets. */
+const VIDEOS = [
+	[PEERTUBE, 'PeerTube', { p2p: '0', peertubeLink: '0', autoplay: '1', muted: '1', loop: '1' }],
+	['https://www.youtube-nocookie.com/embed/muestra0001', 'YouTube', { autoplay: '1', mute: '1', loop: '1', playlist: 'muestra0001' }],
+	['https://youtube-nocookie.com.example.org/embed/muestra', null, { autoplay: '1', loop: '1' }],
+	['https://player.vimeo.com/video/123456789', 'Vimeo', { autoplay: '1', muted: '1', loop: '1' }],
+	['https://player.vimeo.com.example.org/embed/muestra', null, { autoplay: '1', loop: '1' }],
+	['https://www.dailymotion.com/embed/video/x8muestra', 'Dailymotion', { autoplay: '1', mute: '1' }],
+	['https://dailymotion.com.example.org/embed/muestra', null, { autoplay: '1', loop: '1' }],
+	['https://player.twitch.tv/?video=123', 'Twitch', { video: '123', autoplay: 'true', muted: 'true' }],
+	['https://twitch.tv.example.org/embed/muestra', null, { autoplay: '1', loop: '1' }],
+	['https://www.tiktok.com/embed/v2/123', 'TikTok', { autoplay: '1', loop: '1' }],
+	['https://tiktok.com.example.org/embed/muestra', null, { autoplay: '1', loop: '1' }],
+]
+
+test.beforeAll(() => {
+	ensureSampleAccounts()
+	occ(['config:app:set', 'intravox', 'video_domains', '--value', JSON.stringify(VIDEOS.map(([src]) => new URL(src).origin))])
+	importSeed('sample-page')
+	const widgets = VIDEOS.map(([src], i) => ({ id: `video-${i}`, type: 'video', column: 1, order: i + 1, title: src, src, autoplay: true, loop: true }))
+	writeSeedPage('video-host', { uniqueId: 'page-video-host', title: 'Videos de muestra', layout: { rows: [{ id: 'row-1', columns: 1, widgets }] } })
+	importSeed('video-host')
+})
+
+test.afterAll(() => {
+	occ(['config:app:delete', 'intravox', 'video_domains'])
+})
+
+test.beforeEach(async ({ page }) => {
+	await page.route(/^https:\/\//, (route) => route.fulfill({ contentType: 'text/html', body: '' }))
+})
+
+test('an address is on a host by its whole name', () => {
+	for (const [address, expected] of [
+		['https://youtube.com/watch', true],
+		['https://www.youtube.com/watch', true],
+		['https://WWW.YouTube.COM/watch', true],
+		['https://www.youtube.com:8443/watch', true],
+		['https://www.youtube.com./watch', true],
+		['https://youtube.com.example.org/watch', false],
+		['https://notyoutube.com/watch', false],
+		['https://youtube.community/watch', false],
+		['https://example.org/youtube.com', false],
+		['https://youtube.com@example.org/watch', false],
+		['youtube.com', false],
+		['', false],
+	]) {
+		expect.soft(isOnHost(address, 'vimeo.com', 'youtube.com'), `«${address}» on youtube.com`).toBe(expected)
+	}
+})
+
+/** The player of the page's video at $src, whose title is its address. */
+const player = (page, src) => page.locator(`iframe[title="${src}"]`)
+
+test('a page plays a look-alike server\u2019s video as that server\u2019s, not as the platform\u2019s', async ({ page }) => {
+	await login(page, accounts.staff, PAGE)
+
+	for (const [src, , options] of VIDEOS) {
+		const shown = new URL(await player(page, src).getAttribute('src'))
+		expect(Object.fromEntries(shown.searchParams), src).toEqual(options)
+	}
+})
+
+/** Opens the editor of the page's video at $src, in edit mode, with the keyboard: a block's buttons show on hover or focus. Answers its dialog. */
+async function openVideoEditor(page, src) {
+	await page.locator('.widget-wrapper').filter({ has: player(page, src) }).getByRole('button', { name: 'Editar widget' }).press('Enter')
+	const dialog = page.getByRole('dialog')
+	await expect(dialog.getByRole('textbox', { name: 'URL del vídeo:' })).toBeVisible()
+	return dialog
+}
+
+/** Closes the editor $dialog with its button $name. */
+async function closeEditor(dialog, name) {
+	await dialog.getByRole('button', { name, exact: true }).click()
+	await expect(dialog).toHaveCount(0)
+}
+
+/** The platform the editor names, or none. */
+const expectPlatform = (dialog, platform, address) => expect(dialog.locator('.detected-platform strong'), address).toHaveText(platform ? [platform] : [])
+
+test('the video editor names a pasted address\u2019s platform by its whole host name', async ({ page }) => {
+	await login(page, accounts.jefatura, PAGE)
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
+	const dialog = await openVideoEditor(page, PEERTUBE)
+	const address = dialog.getByRole('textbox', { name: 'URL del vídeo:' })
+
+	for (const [pasted, platform, kept] of [
+		['https://www.youtube.com/watch?v=muestra0001', 'YouTube', 'https://www.youtube-nocookie.com/embed/muestra0001'],
+		['https://youtu.be/muestra0001', 'YouTube', 'https://www.youtube-nocookie.com/embed/muestra0001'],
+		['https://ym.outube.com/watch?v=muestra0001', null, 'https://ym.outube.com/watch?v=muestra0001'],
+		['https://vimeo.com/123456789', 'Vimeo', 'https://player.vimeo.com/video/123456789'],
+		['https://vimeo.com.example.org/video/123456789', null, 'https://vimeo.com.example.org/video/123456789'],
+		['https://www.dailymotion.com/video/x8muestra', 'Dailymotion', 'https://www.dailymotion.com/embed/video/x8muestra'],
+		['https://dailymotion.com.example.org/video/x8muestra', null, 'https://dailymotion.com.example.org/video/x8muestra'],
+		['https://dai.ly/x8muestra', 'Dailymotion', 'https://www.dailymotion.com/embed/video/x8muestra'],
+		['https://dai.ly.example.org/x8muestra', null, 'https://dai.ly.example.org/x8muestra'],
+		['https://www.tiktok.com/@muestra/video/123', 'TikTok', 'https://www.tiktok.com/embed/v2/123'],
+		['https://tiktok.com.example.org/video/123', null, 'https://tiktok.com.example.org/video/123'],
+		['https://www.twitch.tv/videos/123', 'Twitch', `https://player.twitch.tv/?video=123&parent=${new URL(BASE).hostname}`],
+		['https://twitch.tv.example.org/videos/123', null, 'https://twitch.tv.example.org/videos/123'],
+	]) {
+		await address.fill(pasted)
+		await address.blur()
+		await expect(address, pasted).toHaveValue(kept)
+		await expectPlatform(dialog, platform, pasted)
+	}
+
+	await closeEditor(dialog, 'Cancelar')
+	await leaveEditMode(page)
+})
+
+test('the video editor keeps the address pasted from a look-alike server', async ({ page }) => {
+	await login(page, accounts.jefatura, PAGE)
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
+	let dialog = await openVideoEditor(page, PEERTUBE)
+	await dialog.getByRole('textbox', { name: 'URL del vídeo:' }).fill('https://player.vimeo.com.example.org/w/muestra2')
+	await dialog.getByRole('textbox', { name: 'URL del vídeo:' }).blur()
+	await expectPlatform(dialog, 'PeerTube')
+	await closeEditor(dialog, 'Guardar')
+
+	dialog = await openVideoEditor(page, PEERTUBE)
+	await expect(dialog.getByRole('textbox', { name: 'URL del vídeo:' })).toHaveValue('https://player.vimeo.com.example.org/videos/embed/muestra2?p2p=0&peertubeLink=0')
+	await closeEditor(dialog, 'Cancelar')
+	await leaveEditMode(page)
+})
+
+test('the video editor names the platform of a video saved without the address a person typed', async ({ page }) => {
+	await page.route('**/api/pages/page-video-host', async (route) => {
+		if (route.request().method() !== 'GET') return route.fallback()
+		const response = await route.fetch()
+		const body = (await response.text()).replaceAll(/"originalSrc":"[^"]*",?/g, '')
+		await route.fulfill({ response, body })
+	})
+	await login(page, accounts.jefatura, PAGE)
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
+
+	for (const [src, platform] of VIDEOS) {
+		const dialog = await openVideoEditor(page, src)
+		await expectPlatform(dialog, platform, src)
+		await closeEditor(dialog, 'Cancelar')
+	}
+	await leaveEditMode(page)
+})
