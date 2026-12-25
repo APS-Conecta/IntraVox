@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Service\Sanitize;
 
 use OCA\IntraVox\Constants;
+use OCA\IntraVox\Service\VideoDomainPolicy;
 use OCP\IConfig;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
@@ -1302,10 +1303,9 @@ final class PageShapeSanitizer {
                 $isAllowed = true;
                 break;
             }
-            // Wildcard base domains (e.g. video-dns.com) also match any of their
-            // subdomains: a leading '.', and only characters a host name can hold.
+            // Wildcard base domains (e.g. video-dns.com) also match any of their subdomains.
             if (in_array($allowedHost, self::WILDCARD_VIDEO_DOMAINS, true)
-                && preg_match('/^[\w.-]+\.' . preg_quote($allowedHost, '/') . '$/D', $host)) {
+                && VideoDomainPolicy::isOnHost($host, $allowedHost)) {
                 $isAllowed = true;
                 break;
             }

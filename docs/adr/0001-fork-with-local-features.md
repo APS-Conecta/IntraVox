@@ -61,7 +61,8 @@ their owner, never restated.
   «Enter text …» and the two save-conflict messages), worded register-neutral because upstream's
   Spanish uses «tú». This fork has no Transifex bot, so nothing here deletes them. A pull that
   rewrites those files carries them over, and an upstream translation of the same msgid replaces
-  ours.
+  ours, except in the texts for staff: their Spanish calls the app «Inicio», and
+  `SpanishAppNameTest` names each one that says «IntraVox» (IntraVox#188).
 - Once provisioned, setup leaves a group folder that was already there to the administrator:
   `SetupService::configureGroupfolderPermissions()` returns before it adds any group, and only a
   folder the same run created gets IntraVox's groups and their rights (gestion-aio#112).
