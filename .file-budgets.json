@@ -195,7 +195,7 @@
     "src/App.vue": 2728,
     "src/admin/components/ConfluenceImport.vue": 594,
     "src/components/AdminSettings.vue": 4530,
-    "src/components/AppBlockWidget.vue": 160,
+    "src/components/AppBlockWidget.vue": 165,
     "src/components/AppBlockWidgetEditor.vue": 94,
     "src/components/Breadcrumb.vue": 117,
     "src/components/CalendarWidget.vue": 539,

@@ -12,7 +12,7 @@
           <img v-if="item.iconUrl" :src="item.iconUrl" alt="" class="app-block-item-icon" loading="lazy" decoding="async">
           <span class="app-block-item-title">{{ item.title }}</span>
         </component>
-        <span v-if="item.subtitle" class="app-block-item-subtitle">{{ item.subtitle }}</span>
+        <span v-if="item.subtitle" class="app-block-item-subtitle" :title="item.subtitle">{{ item.subtitle }}</span>
       </li>
     </ul>
     <p v-else-if="emptyText" class="app-block-empty">{{ emptyText }}</p>
@@ -141,6 +141,11 @@ a.app-block-item-link:focus-visible .app-block-item-title {
 .app-block-item-subtitle {
   padding-left: 40px;
   color: var(--color-text-maxcontrast);
+  overflow: hidden;
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .app-block-empty {
