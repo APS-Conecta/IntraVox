@@ -106,4 +106,34 @@ class BreadcrumbBuilderTest extends TestCase {
 
         $this->assertSame('Home', $crumb[0]['title']);
     }
+
+    public function testAnUnreadableParentIsNamedByItsFolder(): void {
+        $crumb = $this->build(
+            ['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'en/some-dept/x'],
+            homepage: 'page-home',
+            findParent: fn() => throw new \RuntimeException('unreadable')
+        );
+
+        $this->assertSame(['Home', 'Some dept', 'X'], array_column($crumb, 'title'));
+    }
+
+    public function testAPageInTheHomepagesFolderNamesTheHomepageOnce(): void {
+        $crumb = $this->build(
+            ['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'en/start/x'],
+            homepage: 'page-home',
+            findParent: fn(string $path) => ['uniqueId' => 'page-home', 'title' => 'Start', 'path' => $path]
+        );
+
+        $this->assertSame(['page-home', 'page-x'], array_column($crumb, 'uniqueId'));
+    }
+
+    public function testAParentWithoutAUniqueIdStaysWhenNoHomepageIsNamed(): void {
+        $crumb = $this->build(
+            ['uniqueId' => 'page-x', 'title' => 'X', 'path' => 'en/dept/x'],
+            homepage: 'home',
+            findParent: fn(string $path) => ['uniqueId' => null, 'title' => 'Dept', 'path' => $path]
+        );
+
+        $this->assertSame(['Home', 'Dept', 'X'], array_column($crumb, 'title'));
+    }
 }
