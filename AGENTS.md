@@ -32,6 +32,8 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
 - **Generated artifacts:** `docs/route-table.md` and `docs/route-table.nl.md`
   (`npm run route-table`). `js/` is build output, untracked: the release workflow builds
   it (`.github/workflows/release.yml`); a clone runs `npm ci && npm run build`.
+  `THIRD-PARTY-NOTICES.md` below its marker (`scripts/third-party-notices.js`; its header names the
+  build it needs): a change of a shipped dependency regenerates it.
 - **Walls are load-bearing.** A refactor never removes the server-side guard (`PAGE_PROTECTED`).
 - **The storage root is one configured name** (`groupfolder_name`,
   `lib/Service/Folder/MountName.php`), never a string literal — every resolver, the path stripper

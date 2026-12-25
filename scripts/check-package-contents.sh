@@ -95,6 +95,7 @@ echo "Checking $TARBALL (package root: $ROOT)"
 echo "App structure:"
 require_exact "appinfo/info.xml"              "app metadata"
 require_exact "lib/AppInfo/Application.php"   "application bootstrap"
+require_exact "THIRD-PARTY-NOTICES.md"        "third-party notices"
 
 echo "Composer dependencies:"
 require_exact "vendor/autoload.php"                          "composer autoloader"
