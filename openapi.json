@@ -550,7 +550,7 @@
         "tags": [
           "App Block"
         ],
-        "description": "Answers the items of one installed app's dashboard widget for the current user, read through core's dashboard widget manager, so it works with the Dashboard app disabled. The V2 item API when the widget has it, the V1 one otherwise; a V1 widget's `emptyText` is empty. A widget that serves the viewer answers `items`, `emptyText`, `title` and `url`, with `url` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
+        "description": "Answers the items of one installed app's dashboard widget for the current user, read through core's dashboard widget manager, so it works with the Dashboard app disabled. The V2 item API when the widget has it, the V1 one otherwise; a V1 widget's `emptyText` is empty. A widget that serves the viewer answers `items`, `emptyText`, `title`, `url` and `buttons`, with `url` and `buttons` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
         "parameters": [
           {
             "name": "widgetId",
@@ -575,7 +575,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A widget that serves the viewer answers `items`, `emptyText`, `title` and `url`, with `url` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
+            "description": "A widget that serves the viewer answers `items`, `emptyText`, `title`, `url` and `buttons`, with `url` and `buttons` empty when the widget has none; an unregistered or unavailable widget answers `{items: []}` alone, which hides the block.",
             "content": {
               "application/json": {
                 "schema": {
@@ -592,6 +592,25 @@
                     },
                     "url": {
                       "type": "string"
+                    },
+                    "buttons": {
+                      "type": "array",
+                      "description": "The buttons the widget declares; one without a text, with an unsafe address or with the text of an earlier one is left out.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "text",
+                          "link"
+                        ],
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "link": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     },
                     "items": {
                       "type": "array",
