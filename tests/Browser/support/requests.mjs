@@ -6,7 +6,10 @@
 
 import { expect } from '@playwright/test'
 
-/** Holds the first request for $url (of $method, when given) until it is released or aborted; the others pass. */
+/**
+ * Holds the first request for $url (of $method, when given) until it is released, aborted or
+ * failed (the server acts on it, but the app gets an error); the others pass.
+ */
 export async function hold(page, url, method) {
 	let held
 	await page.route(url, (route) => {
@@ -17,6 +20,10 @@ export async function hold(page, url, method) {
 		requested: () => expect.poll(() => Boolean(held)).toBe(true),
 		release: () => held.continue(),
 		abort: () => held.abort(),
+		fail: async () => {
+			await held.fetch()
+			await held.fulfill({ status: 500 })
+		},
 	}
 }
 
