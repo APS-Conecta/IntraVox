@@ -99,7 +99,16 @@ test('a widget id nothing registers renders no block', async ({ page }) => {
 	await expect(page.getByText(GHOST_TITLE)).toHaveCount(0)
 })
 
-test('an item renders with or without its link, icon and subtitle', async ({ page }) => {
+/** A message as long as Talk's can be: many lines in any block, its last words far past the second. */
+const LONG_SUBTITLE = `${'Recuerden la reunión de coordinación de mañana. '.repeat(20)}Nos vemos en la sala dos.`
+
+/** An address with no space to break at, wider than the block. */
+const UNBROKEN_SUBTITLE = `https://ejemplo.cl/${'a'.repeat(400)}`
+
+/** How many lines tall the element is shown. */
+const linesShown = (locator) => locator.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
+
+test('an item renders with or without its link, icon and subtitle, a long subtitle in two lines', async ({ page }) => {
 	await login(page, accounts.staff, APP_BLOCK_PAGE)
 	// The instance's widget always answers full items; a widget may answer a
 	// sparse one, and the block must render it as plain text, not an empty frame.
@@ -111,20 +120,29 @@ test('an item renders with or without its link, icon and subtitle', async ({ pag
 					{ subtitle: 'un subtítulo de prueba', title: 'Elemento con todo', link: APP_BLOCK_PAGE, iconUrl: '/index.php/apps/intravox/img/app.svg' },
 					{ subtitle: '', title: 'Elemento escueto', link: '', iconUrl: '' },
 					{ subtitle: '', title: 'Elemento con icono', link: '', iconUrl: '/index.php/apps/intravox/img/app.svg' },
+					{ subtitle: LONG_SUBTITLE, title: 'Mensaje largo', link: '', iconUrl: '' },
+					{ subtitle: UNBROKEN_SUBTITLE, title: 'Dirección larga', link: '', iconUrl: '' },
 				],
 			},
 		})
 	})
 	await page.reload()
 	const block = blockTitled(page, FAVORITES_TITLE)
-	await expect(block.locator('li')).toHaveCount(3)
+	await expect(block.locator('li')).toHaveCount(5)
 	// An icon without a link is shown all the same.
 	const iconOnly = block.locator('li').filter({ hasText: 'Elemento con icono' })
 	await expect(iconOnly.locator('img')).toHaveCount(1)
 	await expect(iconOnly.locator('a')).toHaveCount(0)
 	// The full item carries its link, its icon and its subtitle.
 	await expect(block.locator('li').filter({ hasText: 'Elemento con todo' }).locator('a img, a, .app-block-item-subtitle')).toHaveCount(3)
-	await expect(block.locator('.app-block-item-subtitle')).toHaveText('un subtítulo de prueba')
+	const subtitleOf = (title) => block.locator('li').filter({ hasText: title }).locator('.app-block-item-subtitle')
+	await expect(subtitleOf('Elemento con todo')).toHaveText('un subtítulo de prueba')
+	expect(await linesShown(subtitleOf('Elemento con todo'))).toBe(1)
+	// A long subtitle takes two lines, and its title holds the text they leave out.
+	for (const [title, subtitle] of [['Mensaje largo', LONG_SUBTITLE], ['Dirección larga', UNBROKEN_SUBTITLE]]) {
+		await expect.soft(subtitleOf(title)).toHaveAttribute('title', subtitle)
+		expect.soft(await linesShown(subtitleOf(title)), title).toBe(2)
+	}
 	// An answer with no widget URL draws no «Abrir …».
 	await expect(block.getByRole('link', { name: /^Abrir/ })).toHaveCount(0)
 	// The sparse item is plain text: no link, no icon, no subtitle.
