@@ -6,7 +6,8 @@
 // while a long page scrolls, the skip link «Saltar al contenido» is the app's first focusable
 // element and lands on the page title without touching the address, no focused element ends
 // under the header, header, menu and title bar targets measure 44 × 44 px, and on a low
-// viewport (400 % zoom) the bar scrolls away with the page.
+// viewport (400 % zoom) the bar scrolls away with the page. The foot of a long page ends on
+// the screen (ticket APS-Conecta/IntraVox#133), and what fits the screen does not scroll.
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -42,6 +43,9 @@ const scrollToEnd = async (page) => {
 	await app.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }))
 	await expect.poll(() => app.evaluate((el) => el.scrollTop)).toBeGreaterThan(300)
 }
+
+/** How far the app's scrolling layer scrolls, in pixels. */
+const scrollRange = (page) => page.locator('#app-intravox').evaluate((el) => el.scrollHeight - el.clientHeight)
 
 /** Where the focused element is: null outside the app's main content and footer. */
 const focusedInContent = (page) => page.evaluate(() => {
@@ -275,4 +279,82 @@ test('on a low viewport the bar scrolls away and the focused element is visible'
 	await page.locator('#intravox-main-content a').first().focus()
 	expect(await walk(page, 'Tab', 30)).toBeGreaterThan(20)
 	expect(await walk(page, 'Shift+Tab', 30)).toBeGreaterThan(20)
+})
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+	test(`the foot of a long page ends on the screen, ${viewport.width} px wide`, async ({ page }) => {
+		await page.setViewportSize(viewport)
+		await page.route('**/apps/intravox/api/footer**', (route) => route.fulfill({ json: { content: 'Posta de Salud Rural Chanavayita' } }))
+		await login(page, accounts.staff, LONG)
+		await open(page)
+		const header = page.locator('.intravox-site-header')
+		const start = (await header.boundingBox()).y
+		const footer = page.locator('.intravox-footer')
+		await expect(footer).toContainText('Posta de Salud Rural Chanavayita')
+		// Scrolled again while the page still grows (its comments load late). Nextcloud's #content
+		// clips a little above the window's edge; a scroll position rounds to a whole pixel.
+		await expect.poll(async () => {
+			await scrollToEnd(page)
+			return footer.evaluate((el) => el.getBoundingClientRect().bottom - document.querySelector('#content').getBoundingClientRect().bottom)
+		}, 'pixels of the footer below the visible page').toBeLessThanOrEqual(1)
+		expect((await header.boundingBox()).y).toBeCloseTo(start, 0)
+		expect(await page.evaluate(() => document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight)).toBe(0)
+	})
+
+	test(`the last link of a shared long page clears Nextcloud's footer, ${viewport.width} px wide`, async ({ browser, request }) => {
+		const anonymous = await browser.newContext({ viewport })
+		const share = await anonymous.newPage()
+		await share.goto(`${APP}s/${await createLanguageShare(request)}#page-largo`)
+		const last = share.locator('#intravox-main-content a').last()
+		await expect(last).toBeVisible()
+		await scrollToEnd(share)
+		const box = await last.boundingBox()
+		expect(box.y + box.height).toBeLessThanOrEqual((await share.locator('footer.guest-box').boundingBox()).y)
+		await anonymous.close()
+	})
+}
+
+test('what fits the screen does not scroll', async ({ page, browser, request }) => {
+	await login(page, accounts.staff)
+	// The page list, held: the app shows its loading state.
+	let release
+	const held = new Promise((resolve) => { release = resolve })
+	await page.route(/\/apps\/intravox\/api\/pages(\?|$)/, async (route) => {
+		await held
+		await route.continue()
+	})
+	await page.goto(LONG)
+	await expect(page.locator('.app-content-wrapper > .loading')).toBeVisible()
+	expect(await scrollRange(page)).toBe(0)
+	release()
+
+	const anonymous = await browser.newContext()
+	const share = await anonymous.newPage()
+	const address = `${APP}s/${await createLanguageShare(request)}#page-avisos`
+	const fits = async (state) => {
+		await expect(share.locator(state)).toBeVisible()
+		expect(await scrollRange(share), state).toBe(0)
+	}
+	await share.goto(address)
+	await fits('.public-content')
+
+	// The share's page, held and then refused, for each state that stands in for the page.
+	for (const [response, state] of [
+		[{ status: 404, json: {} }, '.public-error'],
+		[{ status: 401, json: { passwordRequired: true } }, '.public-password-challenge'],
+	]) {
+		let answer
+		const waiting = new Promise((resolve) => { answer = resolve })
+		await share.route('**/apps/intravox/api/share/*/page/*', async (route) => {
+			await waiting
+			await route.fulfill(response)
+		})
+		await share.goto('about:blank')
+		await share.goto(address)
+		await fits('.public-loading')
+		answer()
+		await fits(state)
+		await share.unroute('**/apps/intravox/api/share/*/page/*')
+	}
+	await anonymous.close()
 })
