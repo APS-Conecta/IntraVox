@@ -538,7 +538,7 @@ export default {
       // RSS Feed settings modal
       showFeedSettings: false,
       // Page locking
-      pageLock: null,
+      pageLocks: {}, // Each page's edit lock, under its id: a late answer lands on the page it was asked for
       lockHeartbeatTimer: null,
       // Global engagement settings (loaded from API)
       globalEngagementSettings: {
@@ -550,6 +550,9 @@ export default {
     };
   },
   computed: {
+    pageLock() {
+      return this.pageLocks[this.currentPage?.uniqueId] || null;
+    },
     /**
      * Publication-status badge for the current page (view mode, editors only).
      * Uses the backend's effectivePublishState (draft | scheduled | expired |
@@ -1252,6 +1255,7 @@ export default {
         // Release any active lock when navigating away from a page being edited
         if (this.isEditMode && this.currentPage?.uniqueId !== pageId) {
           await this.releaseLock();
+          if (selection !== this.pageSelection) return;
           if (this.originalPage) {
             this.currentPage = structuredClone(this.originalPage);
           }
@@ -1393,7 +1397,7 @@ export default {
           this.originalPage = structuredClone(this.currentPage);
           this.editableTitle = this.currentPage?.title || '';
           this.isEditMode = true;
-          this.pageLock = null;
+          this.pageLocks[pageId] = null;
 
           // Clear any version preview - user should edit current version
           this.clearVersionPreview();
@@ -1410,7 +1414,7 @@ export default {
         if (err.response?.status === 409) {
           // Lock denied — another user is editing
           const lock = err.response.data.lock;
-          this.pageLock = lock;
+          this.pageLocks[pageId] = lock;
           // TRANSLATORS: {displayName} is the name of the person who holds the edit lock
           showError(this.t('intravox', '{displayName} is editing this page', {
             // TRANSLATORS: Stands in for {displayName} when the name of the user holding the page lock is unknown
@@ -1465,9 +1469,9 @@ export default {
       try {
         const url = generateUrl(`/apps/intravox/api/pages/${pageId}/lock`);
         const response = await axios.get(url);
-        this.pageLock = response.data.lock || null;
+        this.pageLocks[pageId] = response.data.lock || null;
       } catch (err) {
-        this.pageLock = null;
+        this.pageLocks[pageId] = null;
       }
     },
     /**
@@ -1481,7 +1485,7 @@ export default {
       try {
         const url = generateUrl(`/apps/intravox/api/pages/${pageId}/lock`);
         await axios.delete(url);
-        this.pageLock = null;
+        this.pageLocks[pageId] = null;
       } catch (err) {
         // Best effort — lock will auto-expire after 15 minutes
         console.warn('[IntraVox] Failed to release lock:', err.message);
@@ -1548,7 +1552,7 @@ export default {
       try {
         const url = generateUrl(`/apps/intravox/api/pages/${pageId}/lock/force-release`);
         await axios.post(url);
-        this.pageLock = null;
+        this.pageLocks[pageId] = null;
         showSuccess(this.t('intravox', 'Page unlocked'));
       } catch (err) {
         // TRANSLATORS: {error} is the technical reason, usually in English
@@ -1558,11 +1562,6 @@ export default {
     async savePage() {
       if (!this.currentPage || !this.currentPage.uniqueId) {
         throw new Error(this.t('intravox', 'No page to save'));
-      }
-
-      // Ensure uniqueId exists (for legacy pages that don't have it yet)
-      if (!this.currentPage.uniqueId) {
-        this.currentPage.uniqueId = this.generateUniqueId();
       }
 
       const url = generateUrl(`/apps/intravox/api/pages/${this.currentPage.uniqueId}`);

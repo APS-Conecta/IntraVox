@@ -13,6 +13,7 @@ import { ADMIN, accounts, ensureSampleAccounts, login, sessionHeaders } from './
 import { PAGES_API } from './support/avisos.mjs'
 import { FACTS } from './support/inicio.mjs'
 import { importSeed, occ } from './support/instance.mjs'
+import { hold, watchApi } from './support/requests.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -27,38 +28,6 @@ const ayuda = (page) => page.locator('a.nav-link', { hasText: 'Ayuda' })
 const ayudaId = async (page) => (await ayuda(page).getAttribute('href')).slice(1)
 const heading = (page, name) => page.getByRole('heading', { level: 1, name })
 const pageRequest = (id) => new RegExp(`/apps/intravox/api/pages/${id}$`)
-
-/** Holds the first request for $url until it is released or aborted; later ones pass. */
-async function hold(page, url) {
-	let held
-	await page.route(url, (route) => {
-		if (held) return route.continue()
-		held = route
-	})
-	return {
-		requested: () => expect.poll(() => Boolean(held)).toBe(true),
-		release: () => held.continue(),
-		abort: () => held.abort(),
-	}
-}
-
-/** Starts counting the app's requests in flight; the returned wait ends when only $left are. */
-function watchApi(page) {
-	let pending = 0
-	const api = (request) => request.url().includes('/apps/intravox/api/')
-	page.on('request', (request) => { if (api(request)) pending++ })
-	for (const event of ['requestfinished', 'requestfailed']) {
-		page.on(event, (request) => { if (api(request)) pending-- })
-	}
-	// Two frames let the app act on an answer before the count of requests in flight is read.
-	const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-	// The count is read on both sides of them: an answer that arrives during them is not yet acted on.
-	return (left = 0) => expect.poll(async () => {
-		const before = pending
-		await frames()
-		return before === left ? pending : before
-	}).toBe(left)
-}
 
 /** The held request ends, the app settles, and the picked page is still open. */
 async function releaseAndKeep(held, settled, picked) {
