@@ -141,7 +141,11 @@ jobs:
               mkdir -p "$root/$3"
               touch "$root/$3/file"
             fi
-            tar -czf "$work/$1.tar.gz" -C "$work/$1" intravox
+            # The release's listing nearly fills a 64 KiB pipe; this one overflows it, after
+            # every path the guard looks for, so a reader that stops early always breaks the pipe.
+            mkdir "$root/zz"
+            (cd "$root/zz" && touch $(printf 'a-listing-longer-than-the-pipe-buffer-%04d ' $(seq 2000)))
+            tar --sort=name -czf "$work/$1.tar.gz" -C "$work/$1" intravox
           }
 
           make_pkg good vendor
