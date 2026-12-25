@@ -272,7 +272,7 @@
     "src/components/people/PeopleLayoutList.vue": 70,
     "src/components/people/PersonItem.vue": 839,
     "src/components/reactions/CommentItem.vue": 392,
-    "src/components/reactions/CommentSection.vue": 466,
+    "src/components/reactions/CommentSection.vue": 464,
     "src/components/reactions/ReactionBar.vue": 157,
     "src/components/reactions/ReactionPicker.vue": 105
   }
