@@ -1366,7 +1366,7 @@ export default {
       updateMetaTag('og:title', this.currentPage.title);
       updateMetaTag('og:type', 'article');
       updateMetaTag('og:url', window.location.href);
-      updateMetaTag('og:site_name', 'IntraVox');
+      updateMetaTag('og:site_name', 'Inicio');
 
       // Twitter Card tags
       updateMetaTag('twitter:card', 'summary', 'name');

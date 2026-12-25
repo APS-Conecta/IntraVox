@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The app is called «Inicio» for Spanish staff (ticket IntraVox#74): in the top menu and in
-// the browser tab's title, and in the heading of a page with no title (ticket IntraVox#92). The
-// sample accounts' language is Spanish (support/accounts.mjs).
+// the browser tab's title, in the heading of a page with no title (ticket IntraVox#92), and in
+// the site name a shared link's preview shows (ticket IntraVox#186). The sample accounts'
+// language is Spanish (support/accounts.mjs).
 
 import { test, expect } from '@playwright/test'
 import { accounts, ADMIN, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -14,7 +15,7 @@ test.beforeAll(() => {
 	importSeed('sample-page')
 })
 
-test('the top menu entry and the tab title read «Inicio»', async ({ page }) => {
+test('the top menu entry, the tab title and the site name read «Inicio»', async ({ page }) => {
 	await login(page, accounts.staff, '/index.php/apps/intravox/p/page-sample')
 
 	// Nextcloud 34's app menu names the open app on its button.
@@ -26,6 +27,8 @@ test('the top menu entry and the tab title read «Inicio»', async ({ page }) =>
 	// The homepage is the page in home/ (the sample page): App.vue builds its title as «<page> - <app>».
 	await page.goto('/index.php/apps/intravox')
 	await expect.poll(() => page.title()).toBe('Página de ejemplo - Inicio')
+	// The server sends no site name with the homepage: this one is the script's.
+	await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Inicio')
 })
 
 test('a page with no title has the heading «Inicio»', async ({ page }) => {
