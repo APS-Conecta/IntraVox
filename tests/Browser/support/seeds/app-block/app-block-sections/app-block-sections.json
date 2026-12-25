@@ -1,0 +1,148 @@
+{
+  "uniqueId": "page-app-block-sections",
+  "title": "Secciones de bloques",
+  "layout": {
+    "rows": [
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "heading",
+            "column": 1,
+            "order": 1,
+            "level": 2,
+            "content": "Sección sin bloques visibles"
+          },
+          {
+            "type": "text",
+            "column": 1,
+            "order": 2,
+            "content": "Línea de la sección sin bloques visibles."
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "app",
+            "column": 1,
+            "order": 1,
+            "widgetId": "not-a-registered-widget",
+            "title": "Bloque fantasma"
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "app",
+            "column": 1,
+            "order": 1,
+            "widgetId": "not-a-registered-widget",
+            "title": "Otro bloque fantasma"
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "heading",
+            "column": 1,
+            "order": 1,
+            "level": 2,
+            "content": "Sección con un texto"
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "app",
+            "column": 1,
+            "order": 1,
+            "widgetId": "not-a-registered-widget",
+            "title": "Bloque fantasma"
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "text",
+            "column": 1,
+            "order": 1,
+            "content": "Texto bajo los bloques."
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "heading",
+            "column": 1,
+            "order": 1,
+            "level": 2,
+            "content": "Sección con su contenido"
+          },
+          {
+            "type": "text",
+            "column": 1,
+            "order": 2,
+            "content": "Contenido de la sección."
+          },
+          {
+            "type": "links",
+            "column": 1,
+            "order": 3,
+            "layout": "list",
+            "columns": 1,
+            "items": [
+              {
+                "text": "Enlace de la sección",
+                "url": "https://ejemplo.cl/",
+                "icon": "link",
+                "target": "_blank"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "app",
+            "column": 1,
+            "order": 1,
+            "widgetId": "not-a-registered-widget",
+            "title": "Bloque fantasma"
+          }
+        ]
+      },
+      {
+        "columns": 1,
+        "widgets": [
+          {
+            "type": "heading",
+            "column": 1,
+            "order": 1,
+            "level": 2,
+            "content": "Sección final"
+          },
+          {
+            "type": "text",
+            "column": 1,
+            "order": 2,
+            "content": "Nada sigue a esta sección."
+          }
+        ]
+      }
+    ]
+  }
+}

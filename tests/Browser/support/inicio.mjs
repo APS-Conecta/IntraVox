@@ -27,11 +27,11 @@ export async function readInicio(request) {
 	return response.body()
 }
 
-/** The jefatura saves «Inicio» with her own first heading, from her own session on $page; answers the session's headers. */
+/** The jefatura saves «Inicio» with her own heading over the avisos, from her own session on $page; answers the session's headers. */
 export async function editInicio(page) {
 	const headers = await sessionHeaders(page, accounts.jefatura)
 	const inicio = await (await page.request.get(INICIO_API, { headers })).json()
-	inicio.layout.rows.flatMap((row) => row.widgets).find((widget) => widget.type === 'heading').content = 'Nuestro Inicio'
+	inicio.layout.rows.flatMap((row) => row.widgets).findLast((widget) => widget.type === 'heading').content = 'Nuestro Inicio'
 	const saved = await page.request.put(INICIO_API, { headers, data: inicio })
 	expect(saved.status(), await saved.text()).toBe(200)
 	return headers
