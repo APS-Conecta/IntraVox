@@ -44,4 +44,18 @@ trait BuildsServiceDoubles {
             return new $class(...$args);
         }
     }
+
+    /** A real $class over $given, each where its constructor asks for that type, and doubles elsewhere. */
+    protected function buildOver(string $class, object ...$given): object {
+        $args = array_map(function (\ReflectionParameter $param) use ($given): object {
+            $type = $param->getType()->getName();
+            foreach ($given as $object) {
+                if ($object instanceof $type) {
+                    return $object;
+                }
+            }
+            return $this->doubleOrBuild($type);
+        }, (new \ReflectionClass($class))->getConstructor()->getParameters());
+        return new $class(...$args);
+    }
 }

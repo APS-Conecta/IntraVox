@@ -9,6 +9,7 @@ use OCA\IntraVox\Service\Feed\FeedArticleStore;
 use OCA\IntraVox\Service\Feed\FeedImageProxy;
 use OCA\IntraVox\Service\Feed\FeedResponseReader;
 use OCA\IntraVox\Service\Feed\FeedTokenResolver;
+use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Sanitize\MediaSanitizer;
 use OCA\IntraVox\Service\Sanitize\OutboundRequest;
 use OCA\IntraVox\Service\Sanitize\OutboundUrlValidator;
@@ -174,6 +175,7 @@ class FeedReaderService {
         private FeedResponseReader $responses,
         private FeedImageProxy $imageProxy,
         private FeedArticleStore $articleStore,
+        private FolderContext $folders,
         private ?OidcTokenBridge $oidcTokenBridge = null,
     ) {
         if ($this->cacheFactory->isAvailable()) {
@@ -2279,18 +2281,11 @@ class FeedReaderService {
     }
 
     /**
-     * Build Accept-Language header value from the user's Nextcloud language preference.
+     * The Accept-Language value for the language Nextcloud gives the account; English without one.
      */
     private function buildAcceptLanguage(?string $userId): string {
-        if ($userId === null) {
-            return 'en';
-        }
-        $lang = $this->config->getUserValue($userId, 'core', 'lang', 'en');
-        $langCode = explode('_', $lang)[0];
-        if ($langCode === 'en' || $langCode === '') {
-            return 'en';
-        }
-        return $langCode . ',en;q=0.9';
+        $langCode = $userId === null ? 'en' : $this->folders->userLanguage($userId);
+        return $langCode === 'en' ? 'en' : $langCode . ',en;q=0.9';
     }
 
     /**

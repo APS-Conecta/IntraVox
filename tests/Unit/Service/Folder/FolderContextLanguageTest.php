@@ -12,11 +12,11 @@ use OCA\IntraVox\Service\Language\LanguageResolver;
 use OCA\IntraVox\Service\LanguageService;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\PageIndexService;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsPersonLanguages;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use OCP\IL10N;
-use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\L10N\IFactory;
@@ -28,56 +28,24 @@ use Psr\Log\LoggerInterface;
  * forced, else their own, else their browser's, else the server's default), as a base code.
  */
 class FolderContextLanguageTest extends TestCase {
-
-    /** The account has no language of its own, and its stored value is never consulted. */
-    private function config(): IConfig {
-        $config = $this->createMock(IConfig::class);
-        $config->method('getUserValue')->willReturnArgument(3);
-        return $config;
-    }
-
-    private function user(string $uid): IUser {
-        $user = $this->createMock(IUser::class);
-        $user->method('getUID')->willReturn($uid);
-        return $user;
-    }
-
-    /** Nextcloud answers $language for exactly the account $uid. */
-    private function factory(string $uid, string $language): IFactory {
-        $factory = $this->createMock(IFactory::class);
-        $factory->method('getUserLanguage')->willReturnCallback(fn (?IUser $user = null): string => $user?->getUID() === $uid ? $language : 'xx');
-        return $factory;
-    }
-
-    private function users(string $uid): IUserManager {
-        $users = $this->createMock(IUserManager::class);
-        $users->method('get')->willReturnCallback(fn (string $id): ?IUser => $id === $uid ? $this->user($uid) : null);
-        return $users;
-    }
-
-    private function context(?string $userId, IFactory $factory, ?IUserSession $session = null): FolderContext {
-        return new FolderContext(
-            $this->createMock(IRootFolder::class),
-            $userId,
-            $this->config(),
-            $this->createMock(LanguageService::class),
-            new LanguageResolver(),
-            new PageLocator($this->createMock(PageIndexService::class), $this->createMock(LoggerInterface::class)),
-            userSession: $session,
-            l10nFactory: $factory,
-            userManager: $this->users('ana'),
-        );
-    }
+    use BuildsPersonLanguages;
 
     public function testTheLanguageIsTheOneNextcloudGivesTheAccountAsABaseCode(): void {
-        $this->assertSame('es', $this->context('ana', $this->factory('ana', 'es_419'))->userLanguage());
+        $this->assertSame('es', $this->context('ana', $this->factory(['ana' => 'es_419']))->userLanguage());
+    }
+
+    public function testANamedAccountGetsItsOwnLanguageAndNotTheReadersOne(): void {
+        $factory = $this->factory(['ana' => 'es', 'bea' => 'nl']);
+
+        $this->assertSame('es', $this->context('bea', $factory)->userLanguage('ana'));
+        $this->assertSame('es', $this->context(null, $factory)->userLanguage('ana'));
     }
 
     public function testAnOccCommandAsksForTheAccountItLoggedInLate(): void {
         $session = $this->createMock(IUserSession::class);
-        $session->method('getUser')->willReturn($this->user('ana'));
+        $session->method('getUser')->willReturn($this->person('ana'));
 
-        $this->assertSame('es', $this->context(null, $this->factory('ana', 'es'), $session)->userLanguage());
+        $this->assertSame('es', $this->context(null, $this->factory(['ana' => 'es']), $session)->userLanguage());
     }
 
     public function testLoggedOutKeepsTheFallbackAndDoesNotAsk(): void {
@@ -101,7 +69,7 @@ class FolderContextLanguageTest extends TestCase {
         (new Application())->register($context);
 
         $session = $this->createMock(IUserSession::class);
-        $session->method('getUser')->willReturn($this->user('ana'));
+        $session->method('getUser')->willReturn($this->person('ana'));
         $services = [
             IRootFolder::class => $this->createMock(IRootFolder::class),
             IUserSession::class => $session,
@@ -110,8 +78,8 @@ class FolderContextLanguageTest extends TestCase {
             LanguageResolver::class => new LanguageResolver(),
             PageLocator::class => new PageLocator($this->createMock(PageIndexService::class), $this->createMock(LoggerInterface::class)),
             IL10N::class => $this->createMock(IL10N::class),
-            IFactory::class => $this->factory('ana', 'es'),
-            IUserManager::class => $this->users('ana'),
+            IFactory::class => $this->factory(['ana' => 'es']),
+            IUserManager::class => $this->users(),
         ];
         $container = new class($services) {
             public function __construct(private array $services) {

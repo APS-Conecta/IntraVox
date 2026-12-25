@@ -102,6 +102,7 @@ their owner, never restated.
   - **The person's language:** `FolderContext::userLanguage()` answers the language Nextcloud
     gives the account (the forced one, else its own, else the browser's, else the server's
     default), and the site command writes in `es` (`InicioPage::LANGUAGE`) whatever language
-    `admin` has (IntraVox#152).
+    `admin` has (IntraVox#152). The RSS feed (its owner's language), the feed reader and the title
+    search ask it too (IntraVox#154).
   - **Browser test seam:** a CI job that runs a real Nextcloud with the site command and drives
     it with a browser, axe included.

@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Search;
 
+use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Listing\PageLister;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Publication\PublicationStateService;
 use OCA\IntraVox\Service\Search\PageSearchEngine;
-use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -25,7 +25,7 @@ class PageSearchProvider implements IProvider {
     private PageLister $pageLister;
     private \OCA\IntraVox\Service\Read\PageReadService $pageRead;
     private PageIndexService $pageIndexService;
-    private IConfig $config;
+    private FolderContext $folders;
     private IL10N $l10n;
     private IURLGenerator $urlGenerator;
     private PublicationStateService $publicationState;
@@ -35,7 +35,7 @@ class PageSearchProvider implements IProvider {
         PageLister $pageLister,
         \OCA\IntraVox\Service\Read\PageReadService $pageRead,
         PageIndexService $pageIndexService,
-        IConfig $config,
+        FolderContext $folders,
         IL10N $l10n,
         IURLGenerator $urlGenerator,
         PublicationStateService $publicationState
@@ -44,7 +44,7 @@ class PageSearchProvider implements IProvider {
         $this->pageLister = $pageLister;
         $this->pageRead = $pageRead;
         $this->pageIndexService = $pageIndexService;
-        $this->config = $config;
+        $this->folders = $folders;
         $this->l10n = $l10n;
         $this->urlGenerator = $urlGenerator;
         $this->publicationState = $publicationState;
@@ -129,13 +129,10 @@ class PageSearchProvider implements IProvider {
         try {
             // Try fast indexed search first (DB query, ~1ms).
             //
-            // Normalise the locale to a base code: Nextcloud stores 'nl_NL' or
-            // 'de_DE', while the index stores the language FOLDER name, which
-            // is always a 2-3 letter base code. Passing the raw locale matched
-            // zero rows, so for every user with a regional locale the fast path
-            // silently returned nothing and only the full scan answered.
-            $locale = $this->config->getUserValue($user->getUID(), 'core', 'lang', 'en');
-            $language = explode('_', str_replace('-', '_', $locale))[0];
+            // The index stores the language FOLDER name, always a 2-3 letter base
+            // code, which is what userLanguage() answers; a raw locale such as
+            // 'nl_NL' matches zero rows.
+            $language = $this->folders->userLanguage($user->getUID());
             $indexedResults = $this->pageIndexService->searchByTitle($term, $language, $query->getLimit());
 
             // Title-index hits render first (fast path). We no longer return

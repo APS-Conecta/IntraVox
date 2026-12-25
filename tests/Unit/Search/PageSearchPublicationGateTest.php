@@ -4,12 +4,12 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Search;
 
 use OCA\IntraVox\Search\PageSearchProvider;
+use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Listing\PageLister;
 use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\Publication\PublicationStateService;
 use OCA\IntraVox\Service\Search\PageSearchEngine;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsPageRead;
-use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
@@ -52,7 +52,7 @@ class PageSearchPublicationGateTest extends TestCase {
 			$this->doubleOrBuild(PageLister::class),
 			$pageRead ?? $this->fakePageReadReturning($this->page),
 			$this->createMock(PageIndexService::class),
-			$this->createMock(IConfig::class),
+			$this->doubleOrBuild(FolderContext::class),
 			$l10n,
 			$this->createMock(IURLGenerator::class),
 			$this->publicationState,
