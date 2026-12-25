@@ -62,6 +62,12 @@ const expectCommentsInside = async (page) => {
 	expect(section, 'the comments end inside the content area').toBeLessThanOrEqual(await right(page.getByRole('main')))
 }
 
+/** Draws the page of this id in place, and waits for its heading. */
+const show = async (page, id, heading) => {
+	await page.evaluate((hash) => { window.location.hash = hash }, id)
+	await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible()
+}
+
 /** The store apps this spec added, to take away again. */
 const installed = []
 
@@ -171,18 +177,14 @@ test('«Inicio» lists the newest four avisos, newest first, each with its team'
 
 test('the accesos work with Nextcloud below a path', async ({ page }) => {
 	await login(page, accounts.staff, INICIO)
-	const show = async (id, heading) => {
-		await page.evaluate((hash) => { window.location.hash = hash }, id)
-		await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible()
-	}
 	// Both pages loaded once, so that drawing them again asks the server for nothing.
 	await expect(accesos(page)).toBeVisible()
-	await show('page-ayuda', 'Ayuda')
-	await show('page-inicio', 'Inicio')
+	await show(page, 'page-ayuda', 'Ayuda')
+	await show(page, 'page-inicio', 'Inicio')
 	// The instance serves at the root: stand in for one below «/nube».
 	await page.evaluate(() => { window._oc_webroot = '/nube' })
-	await show('page-ayuda', 'Ayuda')
-	await show('page-inicio', 'Inicio')
+	await show(page, 'page-ayuda', 'Ayuda')
+	await show(page, 'page-inicio', 'Inicio')
 	await expect(accesos(page).getByRole('link', { name: 'Archivos' })).toHaveAttribute('href', '/nube/apps/files/')
 })
 
@@ -212,8 +214,7 @@ test('on a phone «Inicio» is one column and the accesos scroll sideways', asyn
 	await expectWcag21Aa(page)
 
 	await expectCommentsInside(page)
-	await page.evaluate(() => { window.location.hash = 'page-ayuda' })
-	await expect(page.getByRole('heading', { level: 1, name: 'Ayuda', exact: true })).toBeVisible()
+	await show(page, 'page-ayuda', 'Ayuda')
 	await expectCommentsInside(page)
 })
 
