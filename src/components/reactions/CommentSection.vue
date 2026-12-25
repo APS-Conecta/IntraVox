@@ -312,6 +312,8 @@ export default {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
 	margin-bottom: 16px;
 }
 
@@ -406,10 +408,6 @@ export default {
 }
 
 /* Inline reply styles */
-.comment-wrapper {
-	/* Wrapper for comment + inline reply */
-}
-
 .comment-section__inline-reply {
 	display: flex;
 	gap: 10px;
