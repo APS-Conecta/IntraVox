@@ -2281,10 +2281,15 @@ class FeedReaderService {
     }
 
     /**
-     * The Accept-Language value for the language Nextcloud gives the account; English without one.
+     * The Accept-Language value for the language Nextcloud gives the account. Without an account:
+     * English on a public share, the server's language for the refresh job.
      */
     private function buildAcceptLanguage(?string $userId): string {
-        $langCode = $userId === null ? 'en' : $this->folders->userLanguage($userId);
+        $langCode = match (true) {
+            $userId !== null => $this->folders->userLanguage($userId),
+            $this->imageProxy->getShareToken() !== null => 'en',
+            default => $this->folders->serverLanguage(),
+        };
         return $langCode === 'en' ? 'en' : $langCode . ',en;q=0.9';
     }
 
@@ -2456,6 +2461,6 @@ class FeedReaderService {
      * image URLs, and those are route-specific. See FeedResponseReader::cacheKey().
      */
     private function buildCacheKey(string $sourceType, array $config, ?string $userId = null): string {
-        return $this->responses->cacheKey($sourceType, $config, $userId, $this->imageProxy->getShareToken());
+        return $this->responses->cacheKey($sourceType, $config, $userId, $this->imageProxy->getShareToken(), $this->buildAcceptLanguage($userId));
     }
 }

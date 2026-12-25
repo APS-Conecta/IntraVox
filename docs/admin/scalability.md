@@ -43,8 +43,8 @@ that queues.
 
 **Redis is the single most valuable addition.** Without a distributed cache each
 PHP worker keeps its own copy, so a hundred workers fetch the same feed a hundred
-times. With it, one fetch serves them all. Configure it as both
-`memcache.distributed` and `memcache.locking`.
+times. With it, one fetch serves every reader of the same language. Configure it
+as both `memcache.distributed` and `memcache.locking`.
 
 **Readers keep the cache warm themselves.** An entry counts as fresh for 15
 minutes and is still served for an hour after that, with exactly one request
@@ -54,8 +54,11 @@ instance, the rarer that is. No configuration is needed for this.
 
 `FeedRefreshJob` refreshes *configured feed connections* (the LMS and
 issue-tracker integrations set up in the admin screen) every 10 minutes. It does
-not pre-warm RSS URLs entered on a widget; those rely on the mechanism above. If
-you use connections, the job needs Nextcloud's cron on system cron rather than
+not pre-warm RSS URLs entered on a widget; those rely on the mechanism above. The
+job has no account, so it asks for the server's language (`force_language`, else
+`default_language`).
+
+If you use connections, the job needs Nextcloud's cron on system cron rather than
 AJAX — AJAX cron only runs when somebody loads a page, which is exactly when you
 do not want to be fetching.
 

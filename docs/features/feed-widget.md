@@ -401,7 +401,7 @@ This tells the external system to return content in Dutch if available, with Eng
 - No admin configuration needed — this is automatic, standard HTTP behavior
 - English (`en`) is used for anonymous/public page visitors
 - Systems that respect `Accept-Language` include Jira, Confluence, SharePoint (Microsoft Graph), OpenProject, Moodle, Canvas, and Brightspace
-- RSS/Atom feeds receive the header too, though most feeds serve content in a fixed language
+- RSS/Atom feeds receive the header too, though most feeds serve content in a fixed language. The server fetches and caches such a feed once per language its readers use, so each reader gets the answer to their own
 
 **Note:** The language header affects system-generated strings (e.g., issue type names, status labels, UI text from APIs) — not user-created content. A Jira issue's title and description are always in the language they were written in, but field labels like "Bug" vs. "Fout" may change.
 
