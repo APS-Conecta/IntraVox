@@ -12,6 +12,7 @@ import { avisoFromTemplate, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { expectTrailFromInicio, menuWithoutInicio } from './support/breadcrumb.mjs'
 import { basicAuth } from './support/dav.mjs'
+import { expectInicioOpen } from './support/inicio.mjs'
 import { BASE, importSeed, occ, SEAM } from './support/instance.mjs'
 import { menuApi } from './support/menu.mjs'
 
@@ -82,7 +83,7 @@ const person = (page, account) => page.locator('.person-item', { hasText: accoun
 
 test('the menu opens each fixed page, and each one passes the axe gate', async ({ page }) => {
 	await login(page, accounts.staff, `${APP}#page-inicio`)
-	await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
+	await expectInicioOpen(page)
 	for (const [entry, title] of [['Protocolos y normativa', 'Protocolos y normativa'], ['Directorio', 'Directorio del personal'], ['Ayuda', 'Ayuda']]) {
 		await page.getByRole('link', { name: entry, exact: true }).click()
 		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()

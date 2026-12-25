@@ -20,6 +20,9 @@ export const INICIO_API = '/index.php/apps/intravox/api/pages/page-inicio'
 export const INICIO_FILE = `${BASE}/remote.php/dav/files/admin/IntraVox/es/inicio/inicio.json`
 const dav = { Authorization: basicAuth(ADMIN) }
 
+/** «Inicio» is open, told by the tab's title: the heading reads «Inicio» until any first page loads. */
+export const expectInicioOpen = (page) => expect(page).toHaveTitle('Inicio - Inicio')
+
 /** The bytes of «Inicio»'s page file, to put back with restoreInicio(). */
 export async function readInicio(request) {
 	const response = await request.get(INICIO_FILE, { headers: dav })

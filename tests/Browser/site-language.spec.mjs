@@ -9,6 +9,7 @@
 
 import { test, expect } from '@playwright/test'
 import { ensureAccount, languageless, sessionHeaders } from './support/accounts.mjs'
+import { expectInicioOpen } from './support/inicio.mjs'
 import { importSeed, occ, SEAM } from './support/instance.mjs'
 import { openGroup, teamLink } from './support/menu.mjs'
 
@@ -24,7 +25,7 @@ test('an account with no language of its own gets the server\'s menu, Team pages
 		occ(['intravox:site', `${SEAM}/support/seeds/site-teams/facts.json`])
 
 		const headers = await sessionHeaders(page, languageless)
-		await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible()
+		await expectInicioOpen(page)
 		await openGroup(page, 'Sectores')
 		await teamLink(page, 'Sector Norte').click()
 		await expect(page.getByRole('heading', { level: 1, name: 'Sector Norte' })).toBeVisible()

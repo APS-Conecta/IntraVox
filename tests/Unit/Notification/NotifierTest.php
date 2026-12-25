@@ -28,6 +28,10 @@ class NotifierTest extends TestCase {
         return $n;
     }
 
+    public function testTheAppIsNamedInicio(): void {
+        $this->assertSame('Inicio', $this->notifier()->getName());
+    }
+
     public function testAvisoGetsASpanishSubjectWithItsTitleAndLink(): void {
         $n = $this->notification('intravox', 'aviso');
         $n->expects($this->once())->method('setParsedSubject')

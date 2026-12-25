@@ -12,7 +12,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { createLanguageShare } from './support/dav.mjs'
-import { FACTS } from './support/inicio.mjs'
+import { expectInicioOpen, FACTS } from './support/inicio.mjs'
 import { importSeed, occ } from './support/instance.mjs'
 import { openGroup, rewriteNavigation, teamLink } from './support/menu.mjs'
 
@@ -152,7 +152,7 @@ test('the menu\'s submenus work from the keyboard', async ({ page, browser }) =>
 	for (type of ['dropdown', 'megamenu']) {
 		await page.goto(`${APP}#page-inicio`)
 		await page.reload()
-		await expect(heading('Inicio')).toBeVisible()
+		await expectInicioOpen(page)
 		await expanded(equipos, false)
 
 		await equipos.focus()
