@@ -397,9 +397,9 @@ This tells the external system to return content in Dutch if available, with Eng
 
 **How it works:**
 
-- The language is determined per-request from the viewing user's Nextcloud setting (Settings → Personal → Language)
+- The language is the one Nextcloud gives the viewing user, determined per request: the forced one, else their own (Settings → Personal → Language), else their browser's, else the server's default
 - No admin configuration needed — this is automatic, standard HTTP behavior
-- English (`en`) is used as fallback when the user's language is not set or for anonymous/public page visitors
+- English (`en`) is used for anonymous/public page visitors
 - Systems that respect `Accept-Language` include Jira, Confluence, SharePoint (Microsoft Graph), OpenProject, Moodle, Canvas, and Brightspace
 - RSS/Atom feeds receive the header too, though most feeds serve content in a fixed language
 
