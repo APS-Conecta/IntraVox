@@ -47,6 +47,17 @@ const scrollToEnd = async (page) => {
 /** How far the app's scrolling layer scrolls, in pixels. */
 const scrollRange = (page) => page.locator('#app-intravox').evaluate((el) => el.scrollHeight - el.clientHeight)
 
+/** Holds the requests to $url until the returned function is called; then $response, or the server, answers them. */
+const holdRoute = async (page, url, response) => {
+	let release
+	const held = new Promise((resolve) => { release = resolve })
+	await page.route(url, async (route) => {
+		await held
+		await (response ? route.fulfill(response) : route.continue())
+	})
+	return release
+}
+
 /** Where the focused element is: null outside the app's main content and footer. */
 const focusedInContent = (page) => page.evaluate(() => {
 	const el = document.activeElement
@@ -116,12 +127,7 @@ test('the header stays at the top and tabbing stays clear of it', async ({ page 
 	await open(page, `${LONG}#h-anexos`)
 	await landed()
 
-	let release
-	const held = new Promise((resolve) => { release = resolve })
-	await page.route('**/apps/intravox/api/footer**', async (route) => {
-		await held
-		await route.continue()
-	})
+	const release = await holdRoute(page, '**/apps/intravox/api/footer**')
 	await page.goto('about:blank')
 	await open(page, `${LONG}#h-anexos`)
 	await landed()
@@ -131,12 +137,7 @@ test('the header stays at the top and tabbing stays clear of it', async ({ page 
 test('the skip link comes first and lands on the page title', async ({ page, browser, request }) => {
 	await login(page, accounts.staff)
 	// The first load, held: with no page list yet every hash is taken for a page.
-	let release
-	const held = new Promise((resolve) => { release = resolve })
-	await page.route(/\/apps\/intravox\/api\/pages(\?|$)/, async (route) => {
-		await held
-		await route.continue()
-	})
+	const release = await holdRoute(page, /\/apps\/intravox\/api\/pages(\?|$)/)
 	await page.goto(LONG)
 	await expect(skipLink(page)).toBeAttached()
 	const address = page.url()
@@ -161,12 +162,7 @@ test('the skip link comes first and lands on the page title', async ({ page, bro
 	const anonymous = await browser.newContext()
 	const share = await anonymous.newPage()
 	// The share's page, held: with no title yet the link does nothing, and the address stays.
-	let show
-	const loading = new Promise((resolve) => { show = resolve })
-	await share.route('**/apps/intravox/api/share/*/page/*', async (route) => {
-		await loading
-		await route.continue()
-	})
+	const show = await holdRoute(share, '**/apps/intravox/api/share/*/page/*')
 	await share.goto(`${APP}s/${await createLanguageShare(request)}#page-largo`)
 	const early = share.url()
 	await skipLink(share).focus()
@@ -307,9 +303,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
 		await share.goto(`${APP}s/${await createLanguageShare(request)}#page-largo`)
 		const last = share.locator('#intravox-main-content a').last()
 		await expect(last).toBeVisible()
-		await scrollToEnd(share)
-		const box = await last.boundingBox()
-		expect(box.y + box.height).toBeLessThanOrEqual((await share.locator('footer.guest-box').boundingBox()).y)
+		// Scrolled again while the page still grows: the share loads its menu after the page.
+		await expect.poll(async () => {
+			await scrollToEnd(share)
+			return last.evaluate((el) => el.getBoundingClientRect().bottom - document.querySelector('footer.guest-box').getBoundingClientRect().top)
+		}, 'pixels of the last link below the top of Nextcloud\'s footer').toBeLessThanOrEqual(0)
 		await anonymous.close()
 	})
 }
@@ -317,12 +315,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
 test('what fits the screen does not scroll', async ({ page, browser, request }) => {
 	await login(page, accounts.staff)
 	// The page list, held: the app shows its loading state.
-	let release
-	const held = new Promise((resolve) => { release = resolve })
-	await page.route(/\/apps\/intravox\/api\/pages(\?|$)/, async (route) => {
-		await held
-		await route.continue()
-	})
+	const release = await holdRoute(page, /\/apps\/intravox\/api\/pages(\?|$)/)
 	await page.goto(LONG)
 	await expect(page.locator('.app-content-wrapper > .loading')).toBeVisible()
 	expect(await scrollRange(page)).toBe(0)
@@ -343,12 +336,7 @@ test('what fits the screen does not scroll', async ({ page, browser, request }) 
 		[{ status: 404, json: {} }, '.public-error'],
 		[{ status: 401, json: { passwordRequired: true } }, '.public-password-challenge'],
 	]) {
-		let answer
-		const waiting = new Promise((resolve) => { answer = resolve })
-		await share.route('**/apps/intravox/api/share/*/page/*', async (route) => {
-			await waiting
-			await route.fulfill(response)
-		})
+		const answer = await holdRoute(share, '**/apps/intravox/api/share/*/page/*', response)
 		await share.goto('about:blank')
 		await share.goto(address)
 		await fits('.public-loading')
