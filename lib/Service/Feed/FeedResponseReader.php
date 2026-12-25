@@ -181,7 +181,7 @@ final class FeedResponseReader {
      *
      * The user split is load-bearing: LMS feeds are personalised, so a shared
      * key would serve one student's deadlines to another. RSS is the same for
-     * everyone and is therefore cached once.
+     * everyone who asks in one language, so it is cached once per $language.
      *
      * The share split is load-bearing for a different reason: the cached body
      * holds fully-formed image URLs, and those differ per route — a logged-in
@@ -191,9 +191,11 @@ final class FeedResponseReader {
      * images on a public share broke roughly half the time. Same feed, two
      * renderings; the key has to say which.
      */
-    public function cacheKey(string $sourceType, array $config, ?string $userId = null, ?string $shareToken = null): string {
+    public function cacheKey(string $sourceType, array $config, ?string $userId = null, ?string $shareToken = null, string $language = ''): string {
         $key = $sourceType . json_encode($config);
-        if ($sourceType !== 'rss') {
+        if ($sourceType === 'rss') {
+            $key .= '_lang_' . $language;
+        } else {
             // Isolate cache per user for LMS feeds (personalized content)
             // Public/anonymous requests get a separate '_public' cache key
             $key .= $userId !== null ? ('_user_' . $userId) : '_public';

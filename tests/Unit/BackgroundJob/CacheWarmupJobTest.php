@@ -12,6 +12,7 @@ use OCA\IntraVox\Service\PageIndexService;
 use OCA\IntraVox\Service\PermissionService;
 use OCA\IntraVox\Service\SetupService;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsCollaboratorFixtures;
+use OCA\IntraVox\Tests\Unit\Service\Harness\LoadsBackgroundJobTypes;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -26,25 +27,7 @@ use Psr\Log\LoggerInterface;
  */
 class CacheWarmupJobTest extends TestCase {
     use BuildsCollaboratorFixtures;
-
-    /**
-     * The unit suite's OCP stubs carry no background-job types. The real ones
-     * from nextcloud/ocp are small and self-contained (psr/clock is the only
-     * outside type), so they are loaded as-is — in dependency order — to let
-     * CacheWarmupJob (a TimedJob) load at all.
-     */
-    public static function setUpBeforeClass(): void {
-        $ocp = __DIR__ . '/../../../vendor/nextcloud/ocp/OCP/';
-        foreach ([
-            'BackgroundJob/IJob.php',
-            'BackgroundJob/IParallelAwareJob.php',
-            'AppFramework/Utility/ITimeFactory.php',
-            'BackgroundJob/Job.php',
-            'BackgroundJob/TimedJob.php',
-        ] as $file) {
-            require_once $ocp . $file;
-        }
-    }
+    use LoadsBackgroundJobTypes;
 
     private function folder(string $name): Folder {
         $f = $this->createMock(Folder::class);

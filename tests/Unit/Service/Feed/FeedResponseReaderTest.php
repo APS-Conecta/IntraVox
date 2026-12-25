@@ -183,7 +183,7 @@ class FeedResponseReaderTest extends TestCase {
         $this->assertNotSame($a, $anon);
     }
 
-    /** RSS is the same for everyone, so it is cached once. */
+    /** RSS is the same for everyone who asks in one language, so accounts share its entry. */
     public function testRssIsCachedOnceForEveryone(): void {
         $config = ['url' => 'https://example.com/feed.xml'];
 
