@@ -20,6 +20,7 @@
 - /AGENTS.md
 - /CONTEXT.md
 - /CHANGELOG.md
+- /changelog.d
 - /package.json
 - /package-lock.json
 - /composer.json
@@ -33,6 +34,9 @@
 - /Dockerfile*
 - /compose*.yaml
 - /compose*.yml
+# lsolesen/pel ships its tests and examples in its own package.
+- /vendor/lsolesen/pel/test
+- /vendor/lsolesen/pel/examples
 # Demo-data images are generated content (upstream's .gitignore rule): a checkout may
 # hold a set from a local run, and the tarball takes none of them.
 - /demo-data/*/images

@@ -30,8 +30,10 @@ if [ ! -f "$TARBALL" ]; then
 fi
 
 # The package root is the single top-level directory inside the tarball.
+# Read $LISTING with <<<, never through a pipe: grep -q stops at its first match,
+# and under pipefail the broken pipe then counts as "no match".
 LISTING=$(tar -tzf "$TARBALL")
-ROOT=$(printf '%s\n' "$LISTING" | head -1 | cut -d/ -f1)
+ROOT="${LISTING%%/*}"
 
 if [ -z "$ROOT" ]; then
     echo "✗ Could not determine package root in $TARBALL" >&2
@@ -64,7 +66,7 @@ pass() {
 
 # require_exact <path-inside-package> <description>
 require_exact() {
-    if printf '%s\n' "$LISTING" | grep -qx "${ROOT}/$1"; then
+    if grep -qx "${ROOT}/$1" <<<"$LISTING"; then
         pass "$2"
     else
         fail "missing $2 (${ROOT}/$1)"
@@ -73,7 +75,7 @@ require_exact() {
 
 # require_prefix <path-prefix-inside-package> <description>
 require_prefix() {
-    if printf '%s\n' "$LISTING" | grep -q "^${ROOT}/$1"; then
+    if grep -q "^${ROOT}/$1" <<<"$LISTING"; then
         pass "$2"
     else
         fail "missing $2 (${ROOT}/$1...)"
@@ -82,9 +84,9 @@ require_prefix() {
 
 # forbid_prefix <path-prefix-inside-package> <description>
 forbid_prefix() {
-    if printf '%s\n' "$LISTING" | grep -q "^${ROOT}/$1"; then
+    if grep -q "^${ROOT}/$1" <<<"$LISTING"; then
         fail "$2 must not ship (${ROOT}/$1...)"
-        printf '%s\n' "$LISTING" | grep "^${ROOT}/$1" | head -3 | sed 's/^/      /' >&2
+        grep -m3 "^${ROOT}/$1" <<<"$LISTING" | sed 's/^/      /' >&2
     else
         pass "no $2"
     fi
@@ -106,6 +108,9 @@ echo "Dev dependencies (must be absent):"
 forbid_prefix "vendor/phpunit/"  "phpunit"
 forbid_prefix "vendor/mockery/"  "mockery"
 forbid_prefix "vendor/bin/"      "vendor binaries"
+# pel's own package ships both, even with --no-dev; .nextcloudignore leaves them out.
+forbid_prefix "vendor/lsolesen/pel/test/"      "tests of lsolesen/pel"
+forbid_prefix "vendor/lsolesen/pel/examples/"  "examples of lsolesen/pel"
 
 echo "Build tooling (must be absent):"
 # scripts/ is build-time only -- nothing under lib/, appinfo/ or templates/
@@ -113,6 +118,7 @@ echo "Build tooling (must be absent):"
 # run-integration-tests.sh carry the dev server's hostname, IP and SSH user as
 # defaults, and this tarball goes to the public App Store.
 forbid_prefix "scripts/" "build scripts"
+forbid_prefix "changelog.d/" "changelog fragments"
 
 echo "Infrastructure details (must be absent):"
 # Belt and braces: even if something else drags a file in, the dev host must
@@ -129,9 +135,9 @@ else
 fi
 
 echo "Secrets (must be absent):"
-if printf '%s\n' "$LISTING" | grep -qE "\.(key|pem|csr|crt)$"; then
+if grep -qE "\.(key|pem|csr|crt)$" <<<"$LISTING"; then
     fail "key/certificate material present in tarball"
-    printf '%s\n' "$LISTING" | grep -E "\.(key|pem|csr|crt)$" | head -3 | sed 's/^/      /' >&2
+    grep -m3 -E "\.(key|pem|csr|crt)$" <<<"$LISTING" | sed 's/^/      /' >&2
 else
     pass "no key/certificate material"
 fi

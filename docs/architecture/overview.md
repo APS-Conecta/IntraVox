@@ -329,14 +329,14 @@ See [Scalability & Enterprise Readiness](../admin/scalability.md) for full detai
 npm install
 
 # Development build with watch
-npm run dev
+npm run watch
 
 # Production build
 npm run build
-
-# Create release tarball
-./create-release.sh
 ```
+
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml) builds and packs the
+release tarball, and publishes it on a `v*` tag.
 
 ## Deployment
 

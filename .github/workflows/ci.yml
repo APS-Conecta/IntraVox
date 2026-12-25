@@ -118,16 +118,16 @@ jobs:
       - uses: actions/checkout@v4
 
       # The guard protects the release contract, so it must itself be known-good.
-      # We build three tarballs — one correct, one without vendor/ (the exact
-      # shape intravox-2.2.0.tar.gz shipped in), and one carrying a dev
-      # dependency — and assert the guard accepts the first and rejects the
-      # other two. A guard that cannot fail proves nothing.
+      # We build one correct tarball, one without vendor/ (the exact shape
+      # intravox-2.2.0.tar.gz shipped in), and one per folder that must not
+      # ship, and assert the guard accepts the first and rejects the others.
+      # A guard that cannot fail proves nothing.
       - name: Self-test the packaging guard
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
 
-          make_pkg() { # $1=name  $2=vendor|novendor|devvendor
+          make_pkg() { # $1=name  $2=vendor|novendor  $3=an extra folder, if any
             local root="$work/$1/intravox"
             mkdir -p "$root/appinfo" "$root/lib/AppInfo"
             touch "$root/appinfo/info.xml" "$root/lib/AppInfo/Application.php" "$root/THIRD-PARTY-NOTICES.md"
@@ -137,16 +137,19 @@ jobs:
                     "$root/vendor/enshrined/svg-sanitize/src/Sanitizer.php" \
                     "$root/vendor/lsolesen/pel/src/Pel.php"
             fi
-            if [ "$2" = "devvendor" ]; then
-              mkdir -p "$root/vendor/phpunit/phpunit"
-              touch "$root/vendor/phpunit/phpunit/phpunit.php"
+            if [ -n "${3:-}" ]; then
+              mkdir -p "$root/$3"
+              touch "$root/$3/file"
             fi
-            tar -czf "$work/$1.tar.gz" -C "$work/$1" intravox
+            # The release's listing nearly fills a 64 KiB pipe; this one overflows it, after
+            # every path the guard looks for, so a reader that stops early always breaks the pipe.
+            mkdir "$root/zz"
+            (cd "$root/zz" && touch $(printf 'a-listing-longer-than-the-pipe-buffer-%04d ' $(seq 2000)))
+            tar --sort=name -czf "$work/$1.tar.gz" -C "$work/$1" intravox
           }
 
           make_pkg good vendor
           make_pkg novendor novendor
-          make_pkg devvendor devvendor
 
           echo "--- a correct package must be accepted"
           ./scripts/check-package-contents.sh "$work/good.tar.gz"
@@ -157,13 +160,16 @@ jobs:
             exit 1
           fi
 
-          echo "--- a package carrying dev dependencies must be rejected"
-          if ./scripts/check-package-contents.sh "$work/devvendor.tar.gz"; then
-            echo "FAIL: the guard accepted a package containing phpunit" >&2
-            exit 1
-          fi
+          for folder in vendor/phpunit/phpunit changelog.d vendor/lsolesen/pel/test vendor/lsolesen/pel/examples; do
+            echo "--- a package carrying $folder must be rejected"
+            make_pkg "with-${folder//\//-}" vendor "$folder"
+            if ./scripts/check-package-contents.sh "$work/with-${folder//\//-}.tar.gz"; then
+              echo "FAIL: the guard accepted a package containing $folder" >&2
+              exit 1
+            fi
+          done
 
-          echo "Packaging guard behaves correctly in all three cases."
+          echo "Packaging guard behaves correctly in every case."
 
   frontend:
     name: Frontend guards
