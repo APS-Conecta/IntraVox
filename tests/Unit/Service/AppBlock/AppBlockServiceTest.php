@@ -8,16 +8,24 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Service\AppBlock;
 
 use OCA\IntraVox\Service\AppBlock\AppBlockService;
+use OCA\IntraVox\Service\Sanitize\UrlSanitizer;
 use OCP\Dashboard\IAPIWidget;
 use OCP\Dashboard\IAPIWidgetV2;
+use OCP\Dashboard\IButtonWidget;
 use OCP\Dashboard\IManager;
 use OCP\Dashboard\IWidget;
+use OCP\Dashboard\Model\WidgetButton;
 use OCP\Dashboard\Model\WidgetItem;
 use OCP\Dashboard\Model\WidgetItems;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /** A widget with both item APIs, which the browser seam cannot tell apart by what it shows. */
 interface BothItemApis extends IAPIWidget, IAPIWidgetV2 {
+}
+
+/** A widget with items and buttons, as «Mis días» of Recursos Humanos is. */
+interface ItemsAndButtons extends IAPIWidgetV2, IButtonWidget {
 }
 
 /**
@@ -25,20 +33,22 @@ interface BothItemApis extends IAPIWidget, IAPIWidgetV2 {
  *
  * Core's widget manager is the only collaborator, so these tests pin the
  * selection the service makes among its widgets: a registered widget with an item
- * API serves its items, empty text, title and URL for the viewer — the V2 API when
+ * API serves its items, empty text, title, URL and buttons for the viewer — the V2 API when
  * it has both — and anything else, an id registered nowhere or a widget with
  * neither item API, answers null, which is the block hiding.
  */
 class AppBlockServiceTest extends TestCase {
 
 	private IManager $manager;
+	private LoggerInterface $logger;
 	private AppBlockService $service;
 
 	protected function setUp(): void {
 		parent::setUp();
 
 		$this->manager = $this->createMock(IManager::class);
-		$this->service = new AppBlockService($this->manager);
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->service = new AppBlockService($this->manager, new UrlSanitizer(), $this->logger);
 	}
 
 	public function testARegisteredV2WidgetServesItsItems(): void {
@@ -80,6 +90,7 @@ class AppBlockServiceTest extends TestCase {
 			'emptyText' => 'No hay favoritos',
 			'title' => 'Archivos favoritos',
 			'url' => 'http://localhost/index.php/apps/files/favorites',
+			'buttons' => [],
 		], $this->service->getBlock('sample-newcomer', 'files-favorites', 3));
 	}
 
@@ -92,6 +103,47 @@ class AppBlockServiceTest extends TestCase {
 		$this->manager->method('getWidgets')->willReturn([$widget]);
 
 		$this->assertSame('', $this->service->getBlock('sample-staff', 'files-favorites', 3)['url']);
+	}
+
+	/** The one registered widget, with one item; the test says what its buttons answer. */
+	private function widgetWithButtons(): ItemsAndButtons&\PHPUnit\Framework\MockObject\MockObject {
+		$widget = $this->createMock(ItemsAndButtons::class);
+		$widget->method('getId')->willReturn('recursos_humanos-mis-dias');
+		$widget->method('getItemsV2')->willReturn(new WidgetItems([new WidgetItem('Feriado legal')]));
+		$this->manager->method('getWidgets')->willReturn([$widget]);
+		return $widget;
+	}
+
+	/** Another app's data: a button is a text and a safe address, and no text names two links. */
+	public function testAWidgetsButtonsAnswerTheirTextAndLinkForTheViewer(): void {
+		$this->widgetWithButtons()->expects($this->once())
+			->method('getWidgetButtons')
+			->with('sample-staff')
+			->willReturn([
+				new WidgetButton(WidgetButton::TYPE_NEW, 'https://localhost/index.php/apps/recursos_humanos/#pedir-dias', 'Pedir días'),
+				new WidgetButton(WidgetButton::TYPE_MORE, 'javascript:alert(1)', 'Con script'),
+				new WidgetButton(WidgetButton::TYPE_MORE, 'https://localhost/index.php/apps/otra', 'Pedir días'),
+				new WidgetButton(WidgetButton::TYPE_MORE, 'https://localhost/index.php/apps/otra', ''),
+				new WidgetButton(WidgetButton::TYPE_SETUP, '/index.php/apps/recursos_humanos/', '<b>Más</b> & más'),
+			]);
+
+		$this->assertSame([
+			['text' => 'Pedir días', 'link' => 'https://localhost/index.php/apps/recursos_humanos/#pedir-dias'],
+			['text' => '<b>Más</b> & más', 'link' => '/index.php/apps/recursos_humanos/'],
+		], $this->service->getBlock('sample-staff', 'recursos_humanos-mis-dias', 3)['buttons']);
+	}
+
+	/** Buttons are another app's code: when it throws, the block keeps the rest and the log names the widget. */
+	public function testAWidgetWhoseButtonsThrowKeepsItsItems(): void {
+		$this->widgetWithButtons()->method('getWidgetButtons')->willThrowException(new \Error('no route'));
+		$this->logger->expects($this->once())
+			->method('warning')
+			->with($this->anything(), ['widgetId' => 'recursos_humanos-mis-dias', 'error' => 'no route']);
+
+		$block = $this->service->getBlock('sample-staff', 'recursos_humanos-mis-dias', 3);
+
+		$this->assertSame(['Feriado legal'], array_column($block['items'], 'title'));
+		$this->assertSame([], $block['buttons']);
 	}
 
 	/** The block shows at most its count, even when a widget answers more than it was asked for. */

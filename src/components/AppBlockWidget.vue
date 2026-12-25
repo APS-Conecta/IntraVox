@@ -17,6 +17,10 @@
     </ul>
     <p v-else-if="emptyText" class="app-block-empty">{{ emptyText }}</p>
 
+    <div v-if="buttons.length" class="app-block-buttons">
+      <a v-for="button in buttons" :key="button.text" :href="button.link" class="app-block-button">{{ button.text }}</a>
+    </div>
+
     <a v-if="url" :href="url" class="app-block-open">{{ openLabel }}</a>
   </div>
 </template>
@@ -47,11 +51,12 @@ export default {
       emptyText: '',
       title: '',
       url: '',
+      buttons: [],
     };
   },
   computed: {
     shown() {
-      return Boolean(this.items.length || this.emptyText || this.url);
+      return Boolean(this.items.length || this.emptyText || this.url || this.buttons.length);
     },
     openLabel() {
       // Vue escapes the text itself, so the title goes in unescaped.
@@ -84,8 +89,8 @@ export default {
           generateUrl(`/apps/intravox/api/app-block/${encodeURIComponent(this.widget.widgetId)}`),
           { params: { count: this.widget.count }, timeout: REQUEST_LIMIT_MS },
         );
-        const { items = [], emptyText = '', title = '', url = '' } = response.data;
-        Object.assign(this, { items, emptyText, title, url });
+        const { items = [], emptyText = '', title = '', url = '', buttons = [] } = response.data;
+        Object.assign(this, { items, emptyText, title, url, buttons });
       } catch {
         // A block that cannot load stays hidden: nothing is set, so the page
         // never shows an error frame for an app block (spec IntraVox#34, story 8).
@@ -167,6 +172,14 @@ a.app-block-item-link:focus-visible .app-block-item-title {
   color: var(--color-text-maxcontrast);
 }
 
+.app-block-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.app-block-button,
 .app-block-open {
   display: inline-flex;
   align-items: center;

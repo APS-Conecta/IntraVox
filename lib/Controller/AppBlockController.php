@@ -51,7 +51,7 @@ class AppBlockController extends Controller {
 	/**
 	 * Get the items of one dashboard widget for the current user
 	 *
-	 * Answers `{items, emptyText, title, url}` with what the widget shows the
+	 * Answers `{items, emptyText, title, url, buttons}` with what the widget shows the
 	 * viewer, `{items: []}` alone when nothing serves this viewer, or 401 when
 	 * no session asked.
 	 *
