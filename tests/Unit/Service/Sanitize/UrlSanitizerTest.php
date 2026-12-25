@@ -105,10 +105,18 @@ class UrlSanitizerTest extends TestCase {
         $this->assertSame($expected, $this->sanitizer->sanitize($expected), 'a second save changes nothing');
     }
 
+    public function testEncodesASpaceInsideAnAddress(): void {
+        $this->assertSame('/a%20b', $this->sanitizer->sanitize('/a b'));
+        $this->assertSame('/index.php/s?q=a%20b', $this->sanitizer->sanitize('/index.php/s?q=a b'));
+        $this->assertSame('tel:+5691234', $this->sanitizer->sanitize('tel:+56 9 1234'));
+        $this->assertSame('/%20/host', $this->sanitizer->sanitize('/ /host'));
+    }
+
     /** @return array<string, array{string}> */
     public static function hiddenSchemes(): array {
         return [
             'accent after the scheme' => ['javascript:alert("día")'],
+            'space inside the scheme' => ['java script:alert(1)'],
             'accent in the scheme' => ['jávascript:alert(1)'],
             'no-break space before the scheme' => ["\u{A0}javascript:alert(1)"],
             'no-break space inside the scheme' => ["java\u{A0}script:alert(1)"],

@@ -156,7 +156,7 @@
     "lib/Service/Sanitize/OwnOrigin.php": 38,
     "lib/Service/Sanitize/PageShapeSanitizer.php": 1393,
     "lib/Service/Sanitize/SanitizesLinksWidget.php": 59,
-    "lib/Service/Sanitize/UrlSanitizer.php": 49,
+    "lib/Service/Sanitize/UrlSanitizer.php": 54,
     "lib/Service/Sanitize/VideoOriginalUrlPreserver.php": 153,
     "lib/Service/Search/PageSearchEngine.php": 156,
     "lib/Service/Search/PageSearchHelper.php": 118,

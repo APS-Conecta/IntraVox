@@ -19,20 +19,25 @@ namespace OCA\IntraVox\Service\Sanitize;
  * mailto/tel/sms have no JavaScript execution path and are part of the
  * default URL allowlist of DOMPurify and HTMLPurifier.
  *
- * What is outside ASCII is percent-encoded as a browser does it, the host
- * included; what is already encoded stays as it is.
+ * Spaces and what is outside ASCII are percent-encoded, the host included (a
+ * browser reads that host as its xn-- name). Around an address, spaces and
+ * invisible characters are dropped; in a phone number, spaces and all that is
+ * outside ASCII. What is already encoded stays as it is.
  */
 final class UrlSanitizer {
+    /** A space or a byte outside ASCII. */
+    private const SPACES_AND_NON_ASCII = '/[ \x80-\xFF]+/';
+
     public function sanitize(string $url): string {
         // A paste leaves invisible characters around an address, and in a phone number.
         $url = preg_replace('/^[\p{Z}\p{Cc}\p{Cf}]+|[\p{Z}\p{Cc}\p{Cf}]+$/u', '', $url) ?? $url;
         $url = preg_replace_callback(
             '/^(?:tel|sms):[^?]+/i',
-            static fn (array $number): string => preg_replace('/[^\x00-\x7F]+/', '', $number[0]),
+            static fn (array $number): string => preg_replace(self::SPACES_AND_NON_ASCII, '', $number[0]),
             $url,
         );
         $url = preg_replace_callback(
-            '/[^\x00-\x7F]+/',
+            self::SPACES_AND_NON_ASCII,
             static fn (array $run): string => rawurlencode($run[0]),
             $url,
         );

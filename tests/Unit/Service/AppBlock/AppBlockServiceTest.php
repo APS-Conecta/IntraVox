@@ -110,6 +110,7 @@ class AppBlockServiceTest extends TestCase {
 		$items = [
 			new WidgetItem('Con script', '', 'javascript:alert(1)'),
 			new WidgetItem('Pedir días', '', '/index.php/apps/recursos_humanos/pedir-días'),
+			new WidgetItem('Con espacio', '', '/a b'),
 		];
 		$v2 = $this->createMock(IAPIWidgetV2::class);
 		$v2->method('getId')->willReturn('v2');
@@ -125,7 +126,7 @@ class AppBlockServiceTest extends TestCase {
 			$block = $this->service->getBlock('sample-staff', $id, 3);
 
 			$this->assertSame(
-				['Con script' => '', 'Pedir días' => '/index.php/apps/recursos_humanos/pedir-d%C3%ADas'],
+				['Con script' => '', 'Pedir días' => '/index.php/apps/recursos_humanos/pedir-d%C3%ADas', 'Con espacio' => '/a%20b'],
 				array_column($block['items'], 'link', 'title'),
 			);
 			$this->assertSame($url, $block['url']);
