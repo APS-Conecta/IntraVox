@@ -105,6 +105,33 @@ class AppBlockServiceTest extends TestCase {
 		$this->assertSame('', $this->service->getBlock('sample-staff', 'files-favorites', 3)['url']);
 	}
 
+	/** Another app's addresses: an unsafe one leaves the item its text, the block no «Abrir …», and an accent is encoded. */
+	public function testAnUnsafeItemLinkOrUrlDoesNotReachThePage(): void {
+		$items = [
+			new WidgetItem('Con script', '', 'javascript:alert(1)'),
+			new WidgetItem('Pedir días', '', '/index.php/apps/recursos_humanos/pedir-días'),
+		];
+		$v2 = $this->createMock(IAPIWidgetV2::class);
+		$v2->method('getId')->willReturn('v2');
+		$v2->method('getUrl')->willReturn('javascript:alert(1)');
+		$v2->method('getItemsV2')->willReturn(new WidgetItems($items));
+		$v1 = $this->createMock(IAPIWidget::class);
+		$v1->method('getId')->willReturn('v1');
+		$v1->method('getUrl')->willReturn('/index.php/apps/recursos_humanos/días');
+		$v1->method('getItems')->willReturn($items);
+		$this->manager->method('getWidgets')->willReturn([$v2, $v1]);
+
+		foreach (['v2' => '', 'v1' => '/index.php/apps/recursos_humanos/d%C3%ADas'] as $id => $url) {
+			$block = $this->service->getBlock('sample-staff', $id, 3);
+
+			$this->assertSame(
+				['Con script' => '', 'Pedir días' => '/index.php/apps/recursos_humanos/pedir-d%C3%ADas'],
+				array_column($block['items'], 'link', 'title'),
+			);
+			$this->assertSame($url, $block['url']);
+		}
+	}
+
 	/** The one registered widget, with one item; the test says what its buttons answer. */
 	private function widgetWithButtons(): ItemsAndButtons&\PHPUnit\Framework\MockObject\MockObject {
 		$widget = $this->createMock(ItemsAndButtons::class);

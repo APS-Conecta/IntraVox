@@ -80,4 +80,58 @@ class UrlSanitizerTest extends TestCase {
     public function testReturnsEmptyForEmptyInput(): void {
         $this->assertSame('', $this->sanitizer->sanitize(''));
     }
+
+    /** @return array<string, array{string, string}> */
+    public static function addressesOutsideAscii(): array {
+        return [
+            'path' => ['/pedir-días', '/pedir-d%C3%ADas'],
+            'query and anchor' => ['https://example.com/a?q=ñandú#día', 'https://example.com/a?q=%C3%B1and%C3%BA#d%C3%ADa'],
+            'already encoded' => ['/pedir-d%C3%ADas', '/pedir-d%C3%ADas'],
+            'half encoded' => ['/d%C3%ADas/año', '/d%C3%ADas/a%C3%B1o'],
+            'mail subject' => ['mailto:office@example.com?subject=Días', 'mailto:office@example.com?subject=D%C3%ADas'],
+            // A browser reads the encoded host as xn--espaa-rta.example; without the letter it is another host.
+            'host' => ['https://españa.example/', 'https://espa%C3%B1a.example/'],
+            'not UTF-8' => ["/d\xEDas", '/d%EDas'],
+            'no-break space in a file name' => ["/Acta\u{A0}1.pdf", '/Acta%C2%A01.pdf'],
+            'invisible characters around a pasted address' => ["\u{FEFF}\u{A0}https://example.com/a\u{A0}\u{200B}", 'https://example.com/a'],
+            'invisible characters in a phone number' => ["tel:\u{202A}+56\u{A0}9\u{A0}1234\u{202C}", 'tel:+5691234'],
+            'message to a phone' => ["sms:+56\u{A0}9?body=Días", 'sms:+569?body=D%C3%ADas'],
+        ];
+    }
+
+    /** @dataProvider addressesOutsideAscii */
+    public function testEncodesWhatIsOutsideAsciiOnce(string $url, string $expected): void {
+        $this->assertSame($expected, $this->sanitizer->sanitize($url));
+        $this->assertSame($expected, $this->sanitizer->sanitize($expected), 'a second save changes nothing');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function hiddenSchemes(): array {
+        return [
+            'accent after the scheme' => ['javascript:alert("día")'],
+            'accent in the scheme' => ['jávascript:alert(1)'],
+            'no-break space before the scheme' => ["\u{A0}javascript:alert(1)"],
+            'no-break space inside the scheme' => ["java\u{A0}script:alert(1)"],
+            'zero-width space inside the scheme' => ["java\u{200B}script:alert(1)"],
+            'full-width letters' => ['ｊａｖａｓｃｒｉｐｔ:alert(1)'],
+            'full-width colon' => ['javascript：alert(1)'],
+            'control character inside the scheme' => ["java\tscript:alert('í')"],
+            'control and invisible characters before the scheme' => ["\x01\u{FEFF}\njavascript:alert(1)"],
+            'byte that is not UTF-8' => ["\xA0javascript:alert(1)"],
+            'encoded letter' => ['%6Aavascript:alert(1)'],
+            'encoded colon' => ['javascript%3Aalert(1)'],
+            'backslashes' => ['\\\\example.com\\día'],
+            'data' => ['data:text/html,día'],
+        ];
+    }
+
+    /** @dataProvider hiddenSchemes */
+    public function testRejectsAnUnsafeSchemeHoweverItIsHidden(string $url): void {
+        $this->assertSame('', $this->sanitizer->sanitize($url));
+    }
+
+    /** What is taken off or encoded never turns a path into another host. */
+    public function testAPathWithAnInvisibleCharacterStaysAPath(): void {
+        $this->assertSame('/%C2%A0/example.com', $this->sanitizer->sanitize("/\u{A0}/example.com"));
+    }
 }
