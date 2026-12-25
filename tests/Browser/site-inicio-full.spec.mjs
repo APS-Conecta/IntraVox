@@ -47,6 +47,20 @@ const HEADINGS = [
 const content = (page) => page.locator('.page-viewer')
 const headings = (page) => content(page).locator('h2, h3')
 const accesos = (page) => page.getByRole('navigation', { name: 'Accesos a las aplicaciones' })
+const comments = (page) => page.locator('.comment-section')
+const commentsTitle = (page) => comments(page).getByRole('heading', { name: 'Comentarios' })
+const commentsSort = (page) => comments(page).locator('.comment-section__sort')
+
+/** The comment section, its sort selector included, ends inside the content area. */
+const expectCommentsInside = async (page) => {
+	const right = async (locator) => {
+		const { x, width } = await locator.boundingBox()
+		return x + width
+	}
+	const section = await right(comments(page))
+	expect(await right(commentsSort(page)), 'the sort selector ends inside the comments').toBeLessThanOrEqual(section)
+	expect(section, 'the comments end inside the content area').toBeLessThanOrEqual(await right(page.getByRole('main')))
+}
 
 /** The store apps this spec added, to take away again. */
 const installed = []
@@ -105,6 +119,10 @@ test('«Inicio» shows its accesos and each section, one heading per block', asy
 	await expect(content(page).locator('.calendar-event .event-title')).toHaveText(EVENT)
 	await expect(content(page).getByRole('link', { name: 'Ver todos los avisos' })).toBeVisible()
 	await expect(page.getByRole('main')).toHaveCount(1)
+	const title = await commentsTitle(page).boundingBox()
+	const sort = await commentsSort(page).boundingBox()
+	expect(sort.x, 'on a desktop the sort selector is beside the title').toBeGreaterThan(title.x + title.width)
+	expect(sort.y, 'on a desktop the sort selector is beside the title').toBeLessThan(title.y + title.height)
 	for (const [group, names] of Object.entries(GROUPS)) {
 		await expect(accesos(page).getByRole('list', { name: group }).getByRole('listitem')).toHaveText(names)
 	}
@@ -192,6 +210,11 @@ test('on a phone «Inicio» is one column and the accesos scroll sideways', asyn
 	await expect(links.last()).toBeInViewport({ ratio: 0.8 })
 	expect(await accesos(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
 	await expectWcag21Aa(page)
+
+	await expectCommentsInside(page)
+	await page.evaluate(() => { window.location.hash = 'page-ayuda' })
+	await expect(page.getByRole('heading', { level: 1, name: 'Ayuda', exact: true })).toBeVisible()
+	await expectCommentsInside(page)
 })
 
 test('«Metas sanitarias» shows once its widget is registered, with no edit to the page', async ({ page, request }) => {
