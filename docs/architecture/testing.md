@@ -26,23 +26,18 @@ phpstan, the frontend guards, and the integration suite when a dev server is
 reachable — and when it is not, it says so and withholds the "safe to push"
 verdict rather than printing green over an unproven build.
 
-On the server, two workflows:
+On the server, five workflows in `.github/workflows/`:
 
 | Workflow | Trigger | What |
 |---|---|---|
-| `.forgejo/workflows/ci.yml` | every branch | unit, phpstan, packaging, frontend guards — PHP 8.2 |
-| `.forgejo/workflows/integration.yml` | PR, main lines, dispatch | the integration suite on NC 32–35 |
+| `ci.yml` | pull request, push to `main` | PHP lint, unit and phpstan on PHP 8.2, the packaging guard's self-test, frontend guards, workflow pins, dependency audit with the `THIRD-PARTY-NOTICES.md` check, secret scan |
+| `browser.yml` | pull request, push to `main` | the Playwright specs of `tests/Browser`, axe gate included, on a throwaway Nextcloud 34 |
+| `l10n.yml` | pull request or push to `main` that changes `src/`, `lib/`, `templates/` or the check's own files | `scripts/check-l10n-sync.js`: the source strings match the manifest and the translation bot can see them |
+| `release.yml` | pull request, `v*` tag | builds and packs the app; on a tag, also signs and publishes it |
+| `aps-agent-rules.yml` | pull request, push to `main` | the organisation's shared agent rules check |
 
-`integration.yml` installs a throwaway Nextcloud plus groupfolders per matrix
-entry and runs `occ intravox:setup` — the app's own provisioning, so a break in
-that path fails CI rather than someone's first install. PHP is paired per NC
-version, read from each branch's `lib/versioncheck.php`: 32 wants 8.1+, 33 and
-34 want 8.2+, and **35 requires 8.3**. Worth knowing when reading `info.xml`,
-which claims `max-version="35"` alongside PHP 8.2 — Nextcloud sets that floor,
-not us, but the pairing reads as if both hold.
-
-`.github/workflows/ci.yml` runs the same fast gate on pushes to `main` and on
-every pull request.
+None of them runs the integration suite: `scripts/run-integration-tests.sh` runs
+it against a dev container.
 
 ## Smoke test
 
