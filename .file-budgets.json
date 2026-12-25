@@ -228,7 +228,7 @@
     "src/components/PageToc.vue": 308,
     "src/components/PageTreeItem.vue": 471,
     "src/components/PageTreeModal.vue": 850,
-    "src/components/PageTreeSelect.vue": 549,
+    "src/components/PageTreeSelect.vue": 541,
     "src/components/PageTreeSelectItem.vue": 274,
     "src/components/PageViewer.vue": 678,
     "src/components/PeopleWidget.vue": 521,

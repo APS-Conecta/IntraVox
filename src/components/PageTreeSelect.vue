@@ -82,8 +82,7 @@
 <script>
 import { translate } from '@nextcloud/l10n';
 import { NcLoadingIcon } from '@nextcloud/vue';
-import axios from '@nextcloud/axios';
-import { generateUrl } from '@nextcloud/router';
+import { loadPageTree } from '../services/pageTree.js';
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue';
 import FileDocument from 'vue-material-design-icons/FileDocument.vue';
 import Magnify from 'vue-material-design-icons/Magnify.vue';
@@ -213,14 +212,7 @@ export default {
     async loadTree() {
       this.loading = true;
       try {
-        const params = {};
-        if (this.language) {
-          params.language = this.language;
-        }
-        if (this.rootPageId) {
-          params.rootPageId = this.rootPageId;
-        }
-        const response = await axios.get(generateUrl('/apps/intravox/api/pages/tree'), { params });
+        const response = await loadPageTree({ language: this.language || null, rootPageId: this.rootPageId || null });
         const tree = response.data.tree || [];
 
         this.tree = tree;
