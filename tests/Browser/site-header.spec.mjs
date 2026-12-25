@@ -6,17 +6,20 @@
 // sample page shows the establishment's name, its «comuna · servicio de salud» line and the
 // menu, inside the app's one banner landmark, with `aria-current` on the current page and
 // `aria-expanded` on «Equipos». The other looks of the menu (mobile, mega menu, public
-// share) are walked once each.
+// share) are walked once each. A page without a site header, and a public share, write no
+// warning about it in Nextcloud's log (ticket APS-Conecta/IntraVox#193).
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { createLanguageShare } from './support/dav.mjs'
 import { expectInicioOpen, FACTS } from './support/inicio.mjs'
-import { importSeed, occ } from './support/instance.mjs'
+import { importSeed, logLines, occ } from './support/instance.mjs'
 import { openGroup, rewriteNavigation, teamLink } from './support/menu.mjs'
 
 const APP = '/index.php/apps/intravox/'
+/** What Nextcloud logs when the app gives the page a site header it refuses. */
+const REFUSED_HEADER = 'Invalid siteHeader data'
 
 /** The site's menu inside $root (a page, or the app's element). */
 const mainMenu = (root) => root.getByRole('navigation', { name: 'Menú principal' })
@@ -61,6 +64,7 @@ test('the site command puts the header and the menu on every page', async ({ pag
 	await login(page, accounts.staff, APP)
 	await reloadUntilBanners(page, 0)
 	await expect(app.locator('.intravox-site-header')).toHaveCount(0)
+	expect(logLines(REFUSED_HEADER)).toEqual([])
 
 	occ(['intravox:site', FACTS])
 	await reloadUntilBanners(page, 1)
@@ -118,6 +122,7 @@ test('the site command puts the header and the menu on every page', async ({ pag
 	const shared = mainMenu(share)
 	await expect(shared.getByRole('link', { name: 'Avisos', exact: true })).toHaveAttribute('aria-current', 'page')
 	await expect(share.locator('.intravox-site-header')).toHaveCount(0)
+	expect(logLines(REFUSED_HEADER)).toEqual([])
 	await anonymous.close()
 })
 
