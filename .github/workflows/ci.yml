@@ -130,7 +130,7 @@ jobs:
           make_pkg() { # $1=name  $2=vendor|novendor|devvendor
             local root="$work/$1/intravox"
             mkdir -p "$root/appinfo" "$root/lib/AppInfo"
-            touch "$root/appinfo/info.xml" "$root/lib/AppInfo/Application.php"
+            touch "$root/appinfo/info.xml" "$root/lib/AppInfo/Application.php" "$root/THIRD-PARTY-NOTICES.md"
             if [ "$2" != "novendor" ]; then
               mkdir -p "$root/vendor/enshrined/svg-sanitize/src" "$root/vendor/lsolesen/pel/src"
               touch "$root/vendor/autoload.php" \
@@ -234,6 +234,12 @@ jobs:
           # abandoned package, and lsolesen/pel is abandoned but not vulnerable
           # — exactly the case the comment above says must not fail the build.
           composer audit --no-dev --format=plain --abandoned=ignore
+
+      - name: THIRD-PARTY-NOTICES.md names what ships
+        run: |
+          npm ci
+          npx webpack --devtool hidden-source-map
+          node scripts/third-party-notices.js --check
 
       - name: npm audit (frontend deps)
         # The @nextcloud/* transitive tree carries advisories we cannot fix from

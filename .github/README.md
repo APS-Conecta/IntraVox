@@ -127,4 +127,4 @@ Este repositorio es un fork de IntraVox, de VoxCloud: [nextcloud/IntraVox](https
 
 ## Licencia
 
-`AGPL-3.0`, en [LICENSE](https://github.com/APS-Conecta/IntraVox/blob/main/LICENSE). Vea el [aviso legal](https://aps-conecta.github.io/documentation/aviso.html).
+`AGPL-3.0`, en [LICENSE](https://github.com/APS-Conecta/IntraVox/blob/main/LICENSE). Los componentes de terceros que lleva la aplicación y sus licencias están en [THIRD-PARTY-NOTICES.md](https://github.com/APS-Conecta/IntraVox/blob/main/THIRD-PARTY-NOTICES.md). Vea el [aviso legal](https://aps-conecta.github.io/documentation/aviso.html).
