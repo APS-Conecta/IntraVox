@@ -393,7 +393,7 @@
           </div>
 
           <!-- Preview -->
-          <div v-if="embedUrl && localWidget.provider !== 'local'" class="video-preview">
+          <div v-if="embedUrl && videoWhitelistLoaded && localWidget.provider !== 'local'" class="video-preview">
             <!-- TRANSLATORS: Label above a preview -->
             <p>{{ t('intravox', 'Preview:') }}</p>
             <!-- Blocked video warning - matches Widget.vue styling -->
@@ -541,6 +541,28 @@ export default {
     };
   },
   async mounted() {
+    // Initialize embedUrl for existing video widgets
+    // This ensures the preview works and src is preserved when editing
+    // Before the requests: after them it would undo what a person typed meanwhile
+    if (this.localWidget.type === 'video' && this.localWidget.provider !== 'local') {
+      // Preserve originalSrc if it exists (from saved widget)
+      const originalUrl = this.localWidget.originalSrc;
+      const embedUrlFromSrc = this.localWidget.src;
+
+      if (originalUrl) {
+        // Widget has originalSrc - use it for the input field and convert to embed
+        this.localWidget.src = originalUrl;
+        this.convertVideoUrl();
+      } else if (embedUrlFromSrc) {
+        // Widget only has src (embed URL) - set embedUrl directly for preview
+        // Keep src as-is since it's already an embed URL
+        this.embedUrl = embedUrlFromSrc;
+        this.localWidget.originalSrc = embedUrlFromSrc; // Preserve for saving
+        // Detect platform from embed URL
+        this.detectPlatformFromEmbedUrl(embedUrlFromSrc);
+      }
+    }
+
     // Fetch server upload limit and video whitelist in parallel
     try {
       const [uploadResponse, whitelistResponse] = await Promise.all([
@@ -560,27 +582,6 @@ export default {
     } catch {
       // Use defaults if fetch fails
       this.videoWhitelistLoaded = true; // Mark as loaded even on error to enable UI
-    }
-
-    // Initialize embedUrl for existing video widgets
-    // This ensures the preview works and src is preserved when editing
-    if (this.localWidget.type === 'video' && this.localWidget.provider !== 'local') {
-      // Preserve originalSrc if it exists (from saved widget)
-      const originalUrl = this.localWidget.originalSrc;
-      const embedUrlFromSrc = this.localWidget.src;
-
-      if (originalUrl) {
-        // Widget has originalSrc - use it for the input field and convert to embed
-        this.localWidget.src = originalUrl;
-        this.convertVideoUrl();
-      } else if (embedUrlFromSrc) {
-        // Widget only has src (embed URL) - set embedUrl directly for preview
-        // Keep src as-is since it's already an embed URL
-        this.embedUrl = embedUrlFromSrc;
-        this.localWidget.originalSrc = embedUrlFromSrc; // Preserve for saving
-        // Detect platform from embed URL
-        this.detectPlatformFromEmbedUrl(embedUrlFromSrc);
-      }
     }
   },
   beforeUnmount() {
