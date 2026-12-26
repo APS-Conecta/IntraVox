@@ -183,6 +183,14 @@ class MediaSanitizerTest extends TestCase {
         $this->sanitizer->sanitizeSVG($payload);
     }
 
+    public function testSvgDropsARemoteAddressWrittenWithEscapes(): void {
+        // svg-sanitize 1.0.0 kept it: the browser reads u\72l( as url( and asks the other server.
+        $payload = '<svg xmlns="http://www.w3.org/2000/svg"><rect mask="u\72l(https://ejemplo.invalid/a.svg#x)" width="9" height="9"/></svg>';
+        $output = $this->sanitizer->sanitizeSVG($payload);
+        $this->assertStringContainsString('<rect', $output);
+        $this->assertStringNotContainsString('ejemplo.invalid', $output);
+    }
+
     public function testSvgRejectsEmptyInput(): void {
         $this->expectException(\Exception::class);
         $this->sanitizer->sanitizeSVG('');
