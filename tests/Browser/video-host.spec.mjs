@@ -163,7 +163,8 @@ test('an address pasted before the server answers stays in the video editor', as
 	await expect(dialog.locator('.preview-container iframe')).toHaveAttribute('src', /^https:\/\/player\.vimeo\.com\/video\/123456789/)
 	await expect(address).toHaveValue('https://player.vimeo.com/video/123456789')
 
-	await closeEditor(dialog, 'Cancelar')
+	await closeEditor(dialog, 'Guardar')
+	await expect(player(page, PEERTUBE)).toHaveAttribute('src', /^https:\/\/player\.vimeo\.com\/video\/123456789/)
 	await leaveEditMode(page)
 })
 
