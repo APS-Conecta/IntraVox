@@ -144,6 +144,30 @@ test('the video editor keeps the address pasted from a look-alike server', async
 	await leaveEditMode(page)
 })
 
+test('an address pasted before the server answers stays in the video editor', async ({ page }) => {
+	let answer
+	const held = new Promise((resolve) => { answer = resolve })
+	await page.route('**/api/settings/video-domains', async (route) => {
+		await held
+		await route.continue()
+	})
+	await login(page, accounts.jefatura, PAGE)
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
+	const dialog = await openVideoEditor(page, PEERTUBE)
+	const address = dialog.getByRole('textbox', { name: 'URL del vídeo:' })
+	await address.fill('https://player.vimeo.com/video/123456789')
+	await address.blur()
+	await expectPlatform(dialog, 'Vimeo')
+	expect.soft(await dialog.getByText('Servicio de vídeo no permitido').count(), 'no warning before the list arrives').toBe(0)
+	answer()
+	await expect(dialog.locator('.preview-container iframe')).toHaveAttribute('src', /^https:\/\/player\.vimeo\.com\/video\/123456789/)
+	await expect(address).toHaveValue('https://player.vimeo.com/video/123456789')
+
+	await closeEditor(dialog, 'Guardar')
+	await expect(player(page, PEERTUBE)).toHaveAttribute('src', /^https:\/\/player\.vimeo\.com\/video\/123456789/)
+	await leaveEditMode(page)
+})
+
 test('the video editor names the platform of a video saved without the address a person typed', async ({ page }) => {
 	await page.route('**/api/pages/page-video-host', async (route) => {
 		if (route.request().method() !== 'GET') return route.fallback()
