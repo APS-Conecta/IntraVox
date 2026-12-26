@@ -23,7 +23,13 @@ if ! "$here/instance.sh" up; then
 fi
 rc=0
 mkdir -p probe; ( bash scripts/browser/probe.sh > probe/probe.log 2>&1 ) & probe=$!
-npx playwright test -c tests/Browser "$@" || rc=$?
+( while :; do echo "$(date -u +%H:%M:%S) $(vmstat 1 2 | tail -1)"; done > probe/vmstat.log ) & vm=$!
+stop=$(( $(date +%s) + ${LOOP_SECONDS:-0} ))
+while :; do
+	npx playwright test -c tests/Browser "$@" || { rc=$?; break; }
+	[ "$(date +%s)" -lt "$stop" ] || break
+done
+date -u +%H:%M:%S.%3N; sleep 15; kill "$vm"
 sleep 3; kill "$probe"
 C="docker compose -f scripts/browser/compose.yaml"
 $C exec -T nextcloud cat /var/log/apache-diag.log > probe/apache.log

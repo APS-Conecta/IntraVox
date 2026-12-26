@@ -36,7 +36,19 @@ up() {
 	# the enabled apps in APCu, and occ cannot invalidate it (APS-Conecta/ia@498500b
 	# Makefile, instance-up; Estadística's Makefile, farmacia d4b7e43).
 	# DIAGNOSIS ONLY (#219)
-	$COMPOSE exec -T nextcloud sh -c 'a2enmod -q status; printf "ExtendedStatus On\nLogFormat \"%%{%%H:%%M:%%S}t.%%{msec_frac}t us=%%D %%X %%s pid=%%P k=%%k %%m %%U\" diag\nCustomLog /var/log/apache-diag.log diag\n<Location /diag-status>\nSetHandler server-status\nRequire all granted\n</Location>\n" > /etc/apache2/conf-enabled/zz-diag.conf; cat /etc/apache2/conf-enabled/zz-diag.conf; cat /usr/local/etc/php/conf.d/redis-session.ini | grep -v path; php -i | grep -E "^redis.session|^Redis Version"'
+	$COMPOSE exec -T nextcloud bash -s <<'IN'
+a2enmod -q status
+cat > /etc/apache2/conf-enabled/zz-diag.conf <<'C'
+ExtendedStatus On
+LogFormat "%{%H:%M:%S}t.%{msec_frac}t us=%D %X %s pid=%P k=%k %m %U" diag
+<Location /diag-status>
+SetHandler server-status
+Require all granted
+</Location>
+C
+sed -i 's#^\s*CustomLog .*#CustomLog /var/log/apache-diag.log diag#' /etc/apache2/sites-enabled/000-default.conf
+IN
+	$COMPOSE exec -T db psql -U nextcloud -d nextcloud -qc "alter system set log_min_duration_statement=300" -c "alter system set log_lock_waits=on" -c "alter system set log_checkpoints=on" -c "select pg_reload_conf()"
 	$COMPOSE restart nextcloud
 	wait_healthy
 	echo "Instance ready at http://$($COMPOSE port nextcloud 80) (admin / admin)"

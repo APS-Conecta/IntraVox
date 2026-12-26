@@ -28,13 +28,13 @@ jobs:
   browser:
     name: Browser (Nextcloud 34 + Playwright + axe)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     # The suite split by spec file, each job on its own runner and throwaway instance. A red
     # job does not cancel the other: every spec reports.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v4
 
@@ -63,7 +63,9 @@ jobs:
         timeout-minutes: 5
 
       - name: The throwaway instance and the axe gate
-        run: ${{ matrix.shard == 7 && 'npm run test:browser -- video-host --grep "pasted before" --repeat-each=3' || 'npm run test:browser -- app-block --repeat-each=4 --max-failures=1' }}
+        env:
+          LOOP_SECONDS: ${{ matrix.shard == 9 && 0 || 900 }}
+        run: ${{ matrix.shard == 9 && 'npm run test:browser -- video-host --grep "pasted before" --repeat-each=3' || 'npm run test:browser -- app-block-editor --grep "an editor adds"' }}
 
       # Traces of the failed tests only: the instance is throwaway and holds sample data.
       - name: The failed tests' traces
