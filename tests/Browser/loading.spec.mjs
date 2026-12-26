@@ -103,7 +103,7 @@ for (const [what, { account, address, mount, started, fills }] of Object.entries
 
 test('the page, its blocks and its panels wait with the shared spinner', async ({ page, request, browser }) => {
 	await login(page, accounts.jefatura)
-	await unanswered(page, /\/apps\/intravox\/api\/(news|calendar|people|feed|photo-story|file-story|templates|pages\/tree|pages\/[^/]+\/(metadata|versions))\b/)
+	await unanswered(page, /\/apps\/intravox\/api\/(news|calendar|people|feed|photo-story|file-story|templates|pages\/tree|pages\/[^/]+\/(comments|metadata|versions))\b/)
 	const content = page.locator('#content')
 
 	await test.step('the page', async () => {
