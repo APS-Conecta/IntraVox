@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The browser seam's throwaway instance (compose.yaml in this directory): up, down, clean.
 #
-#   scripts/browser/instance.sh up      Nextcloud 34 + PostgreSQL + Team folders + this
+#   scripts/browser/instance.sh up      Nextcloud 34 + PostgreSQL + Redis + Team folders + this
 #                                       repo's IntraVox, `occ intravox:setup --skip-demo`
 #                                       (bare: the group folder, the groups and the grants;
 #                                       the sample data lands with the specs)
