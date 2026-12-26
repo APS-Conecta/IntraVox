@@ -12,6 +12,7 @@ import { importSeed } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { createLanguageShare } from './support/dav.mjs'
 import { blockTitled, favorite, requestToken } from './support/favorites.mjs'
+import { unanswered } from './support/requests.mjs'
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
@@ -63,7 +64,7 @@ test('a public share shows no app block and makes no widget call', async ({ page
 test('a widget slower than the limit hides its block and holds up nothing else', async ({ page }) => {
 	await login(page, accounts.staff)
 	// The test double of a slow app: the recommendations block's request is never answered.
-	await page.route('**/api/app-block/recommendations*', () => {})
+	await unanswered(page, '**/api/app-block/recommendations*')
 	const givenUp = page.waitForEvent('requestfailed', {
 		predicate: (sent) => sent.url().includes('/api/app-block/recommendations'),
 		timeout: 30_000,

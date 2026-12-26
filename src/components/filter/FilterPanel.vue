@@ -32,7 +32,7 @@
 		</NcNoteCard>
 
 		<div v-if="loading && facets.length === 0" class="filter-panel__loading">
-			<NcLoadingIcon :size="20" />
+			<Spinner :label="t('intravox', 'Loading …')" />
 		</div>
 
 		<FacetGroup
@@ -55,7 +55,8 @@
 </template>
 
 <script>
-import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcNoteCard } from '@nextcloud/vue'
+import { Spinner } from '../../aps/spinner.js'
 import { translate } from '@nextcloud/l10n'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import FacetGroup from './FacetGroup.vue'
@@ -66,7 +67,7 @@ export default {
 	components: {
 		FacetGroup,
 		Magnify,
-		NcLoadingIcon,
+		Spinner,
 		NcNoteCard,
 	},
 

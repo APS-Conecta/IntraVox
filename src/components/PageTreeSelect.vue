@@ -47,7 +47,7 @@
       <!-- Tree list -->
       <div class="tree-wrapper" ref="treeWrapper">
         <div v-if="loading" class="loading-state">
-          <NcLoadingIcon :size="24" />
+          <Spinner :label="t('intravox', 'Loading page structure …')" />
         </div>
 
         <div v-else-if="filteredTree.length === 0" class="empty-state">
@@ -81,7 +81,7 @@
 
 <script>
 import { translate } from '@nextcloud/l10n';
-import { NcLoadingIcon } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import { loadPageTree } from '../services/pageTree.js';
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue';
 import FileDocument from 'vue-material-design-icons/FileDocument.vue';
@@ -92,7 +92,7 @@ import PageTreeSelectItem from './PageTreeSelectItem.vue';
 export default {
   name: 'PageTreeSelect',
   components: {
-    NcLoadingIcon,
+    Spinner,
     ChevronDown,
     FileDocument,
     Magnify,

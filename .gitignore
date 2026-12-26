@@ -2,8 +2,14 @@
 node_modules/
 # vendor/ is built per-machine: composer install (dev and tests) and the
 # release workflow's composer install --no-dev (the tarball's vendor/) are
-# its only writers — nothing under it is committed.
-vendor/
+# its only writers — nothing under it is committed, except aps-common's
+# vendor/aps/common/src, which `make aps-sync` writes.
+/vendor/*
+!/vendor/aps/
+/vendor/aps/*
+!/vendor/aps/common/
+/vendor/aps/common/*
+!/vendor/aps/common/src/
 
 # Build outputs
 # js/ - NOT ignored, needed for App Store
@@ -109,8 +115,9 @@ l10n/.source-count.js
 
 # The browser seam's run-time seeds: each spec writes its page JSON per run
 # (calendar-link: the publish link; calendar-badge: the calendar ids;
-# site-inicio-full: the Efemérides link; video-host: a block per address it tests).
+# site-inicio-full: the Efemérides link; video-host: a block per address it tests; loading: a block per wait).
 tests/Browser/support/seeds/calendar-link/
 tests/Browser/support/seeds/calendar-badge/
 tests/Browser/support/seeds/video-host/
+tests/Browser/support/seeds/loading/
 tests/Browser/support/seeds/site-inicio-full/facts-efemerides.json

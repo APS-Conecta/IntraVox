@@ -41,10 +41,8 @@
           {{ t('intravox', 'Cancel') }}
         </NcButton>
         <NcButton @click="saveTemplate" type="primary" :disabled="!canSave || saving">
-          <template #icon>
-            <NcLoadingIcon v-if="saving" :size="20" />
-          </template>
-          {{ saving ? t('intravox', 'Saving …') : t('intravox', 'Save template') }}
+          <template v-if="saving" #icon><Spinner in-button /></template>
+          {{ t('intravox', 'Save template') }}
         </NcButton>
       </div>
     </div>
@@ -55,14 +53,15 @@
 import { translate } from '@nextcloud/l10n';
 import { generateUrl } from '@nextcloud/router';
 import axios from '@nextcloud/axios';
-import { NcModal, NcButton, NcLoadingIcon } from '@nextcloud/vue';
+import { NcModal, NcButton } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 
 export default {
   name: 'SaveAsTemplateModal',
   components: {
     NcModal,
     NcButton,
-    NcLoadingIcon
+    Spinner
   },
   props: {
     pageUniqueId: {

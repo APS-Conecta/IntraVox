@@ -83,7 +83,8 @@
 				<NcButton type="primary"
 					:disabled="savingLicense"
 					@click="saveLicenseKey">
-					{{ licenseStep === 'saving' ? t('intravox', 'Saving …') : licenseStep === 'validating' ? t('intravox', 'Validating …') : licenseStep === 'activating' ? t('intravox', 'Activating …') : t('intravox', 'Save & activate') }}
+					<template v-if="licenseStep" #icon><Spinner in-button /></template>
+					{{ t('intravox', 'Save & activate') }}
 				</NcButton>
 				<NcButton v-if="licenseStats && licenseStats.hasLicense"
 					type="tertiary"
@@ -123,7 +124,8 @@
 						<NcButton type="secondary"
 							:disabled="sendingTelemetry"
 							@click="sendTelemetryNow">
-							{{ sendingTelemetry ? t('intravox', 'Sending …') : t('intravox', 'Send report now') }}
+							<template v-if="sendingTelemetry" #icon><Spinner in-button /></template>
+							{{ t('intravox', 'Send report now') }}
 						</NcButton>
 					</NcNoteCard>
 					<NcNoteCard v-if="telemetryMessage" :type="telemetryMessageType" class="telemetry-result">
@@ -164,11 +166,13 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { showError } from '@nextcloud/dialogs'
 import { getLanguage, translate, translatePlural } from '@nextcloud/l10n'
+import { Spinner } from '../aps/spinner.js'
 
 export default {
 	name: 'SupportSettings',
 
 	components: {
+		Spinner,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcNoteCard,
@@ -310,10 +314,8 @@ export default {
 					return
 				}
 
-				this.licenseStep = 'validating'
 				const valRes = await axios.post(generateUrl('/apps/intravox/api/license/validate'))
 				if (valRes.data.success && valRes.data.validation?.valid) {
-					this.licenseStep = 'activating'
 					await axios.post(generateUrl('/apps/intravox/api/license/update-usage'))
 					this.showMessage(this.t('intravox', 'Subscription activated!'), 'success')
 				} else {

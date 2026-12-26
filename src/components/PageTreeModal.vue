@@ -96,8 +96,7 @@
       </div>
 
       <div v-if="loading" class="loading-state">
-        <NcLoadingIcon :size="32" />
-        <p>{{ t('intravox', 'Loading page structure …') }}</p>
+        <Spinner :label="t('intravox', 'Loading page structure …')" />
       </div>
 
       <div v-else-if="error" class="error-state">
@@ -178,7 +177,8 @@
 
 <script>
 import { translate } from '@nextcloud/l10n';
-import { NcModal, NcLoadingIcon, NcButton, NcNoteCard, NcCheckboxRadioSwitch } from '@nextcloud/vue';
+import { NcModal, NcButton, NcNoteCard, NcCheckboxRadioSwitch } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import CollapsibleHint from './CollapsibleHint.vue';
 import Cog from 'vue-material-design-icons/Cog.vue';
 import Close from 'vue-material-design-icons/Close.vue';
@@ -197,7 +197,7 @@ export default {
   name: 'PageTreeModal',
   components: {
     NcModal,
-    NcLoadingIcon,
+    Spinner,
     NcButton,
     NcNoteCard,
     NcCheckboxRadioSwitch,

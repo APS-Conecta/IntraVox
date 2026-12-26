@@ -38,7 +38,7 @@
         </NcButton>
         <NcButton type="primary" :disabled="!canRename" @click="rename">
           <template v-if="saving" #icon>
-            <NcLoadingIcon :size="20" />
+            <Spinner in-button />
           </template>
           <!-- TRANSLATORS: Verb: button -->
           {{ t('intravox', 'Rename') }}
@@ -53,7 +53,8 @@ import { translate } from '@nextcloud/l10n';
 import { generateUrl } from '@nextcloud/router';
 import axios from '@nextcloud/axios';
 import { showError, showSuccess, showWarning } from '@nextcloud/dialogs';
-import { NcModal, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon } from '@nextcloud/vue';
+import { NcModal, NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import { generateSlug } from '../utils/slug';
 
 export default {
@@ -62,7 +63,7 @@ export default {
     NcModal,
     NcButton,
     NcCheckboxRadioSwitch,
-    NcLoadingIcon
+    Spinner
   },
   props: {
     pageId: {

@@ -3,8 +3,7 @@
     <h3 v-if="widget.title" class="calendar-widget-title" :style="titleStyle">{{ widget.title }}</h3>
 
     <div v-if="loading" class="calendar-loading" role="status" aria-live="polite">
-      <NcLoadingIcon :size="32" />
-      <span>{{ t('intravox', 'Loading events …') }}</span>
+      <Spinner :label="t('intravox', 'Loading events …')" />
     </div>
 
     <div v-else-if="error" class="calendar-error" role="alert">
@@ -59,7 +58,7 @@
 </template>
 
 <script>
-import { NcLoadingIcon } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
@@ -70,7 +69,7 @@ import CalendarIcon from 'vue-material-design-icons/Calendar.vue';
 export default {
   name: 'CalendarWidget',
   components: {
-    NcLoadingIcon,
+    Spinner,
     AlertCircle,
     CalendarIcon,
   },

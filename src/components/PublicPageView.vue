@@ -4,8 +4,7 @@
 
 		<!-- Loading state -->
 		<div v-if="loading" class="public-loading" role="status" aria-live="polite">
-			<div class="loading-spinner" />
-			<span>{{ t('intravox', 'Loading …') }}</span>
+			<Spinner :label="t('intravox', 'Loading …')" />
 		</div>
 
 		<!-- Password required state -->
@@ -126,10 +125,12 @@ import Navigation from './Navigation.vue'
 import Footer from './Footer.vue'
 import Breadcrumb from './Breadcrumb.vue'
 import FileTree from 'vue-material-design-icons/FileTree.vue'
+import { Spinner } from '../aps/spinner.js'
 
 export default {
 	name: 'PublicPageView',
 	components: {
+		Spinner,
 		PageViewer,
 		Navigation,
 		Footer,
@@ -512,21 +513,6 @@ export default {
 	flex: 1;
 	gap: 16px;
 	color: var(--color-text-maxcontrast, #666);
-}
-
-.loading-spinner {
-	width: 32px;
-	height: 32px;
-	border: 3px solid var(--color-border, #eee);
-	border-top-color: var(--color-primary, #0082c9);
-	border-radius: 50%;
-	animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-	to {
-		transform: rotate(360deg);
-	}
 }
 
 .public-error {

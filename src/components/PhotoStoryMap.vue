@@ -1,8 +1,7 @@
 <template>
   <div class="ps-map" :class="{ 'ps-map--fullscreen': fullscreen }">
     <div v-if="loading" class="ps-map-state">
-      <NcLoadingIcon :size="24" />
-      <span>{{ t('intravox', 'Loading map …') }}</span>
+      <Spinner :label="t('intravox', 'Loading map …')" />
     </div>
 
     <div v-else-if="fallback" class="ps-map-fallback">
@@ -40,14 +39,14 @@
 import axios from '@nextcloud/axios';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
-import { NcLoadingIcon } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import Map from 'vue-material-design-icons/Map.vue';
 import MapMarker from 'vue-material-design-icons/MapMarker.vue';
 import AlertCircle from 'vue-material-design-icons/AlertCircle.vue';
 
 export default {
   name: 'PhotoStoryMap',
-  components: { NcLoadingIcon, Map, MapMarker, AlertCircle },
+  components: { Spinner, Map, MapMarker, AlertCircle },
   props: {
     folderPath: { type: String, required: true },
     fullscreen: { type: Boolean, default: false },

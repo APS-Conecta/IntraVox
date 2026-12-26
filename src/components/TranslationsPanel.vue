@@ -1,7 +1,7 @@
 <template>
 	<div class="translations-panel">
 		<div v-if="loading" class="loading">
-			{{ t('intravox', 'Loading translations …') }}
+			<Spinner :label="t('intravox', 'Loading translations …')" />
 		</div>
 
 		<template v-else>
@@ -130,6 +130,7 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate, translatePlural } from '@nextcloud/l10n'
+import { Spinner } from '../aps/spinner.js'
 
 /**
  * Manage which pages are language versions of each other.
@@ -140,6 +141,7 @@ import { translate, translatePlural } from '@nextcloud/l10n'
  */
 export default {
 	name: 'TranslationsPanel',
+	components: { Spinner },
 	props: {
 		pageId: {
 			type: String,

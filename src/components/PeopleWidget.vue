@@ -40,8 +40,7 @@
 
       <template #results>
       <div v-if="loading && users.length === 0" class="people-loading">
-        <NcLoadingIcon :size="32" />
-        <span>{{ t('intravox', 'Loading …') }}</span>
+        <Spinner :label="t('intravox', 'Loading …')" />
       </div>
 
       <div v-else-if="error" class="people-error">
@@ -83,10 +82,8 @@
             :disabled="loadingMore"
             @click="loadMore"
           >
-            <template #icon>
-              <NcLoadingIcon v-if="loadingMore" :size="20" />
-            </template>
-            {{ loadingMore ? t('intravox', 'Loading …') : t('intravox', 'Show more') }}
+            <template v-if="loadingMore" #icon><Spinner in-button /></template>
+            {{ t('intravox', 'Show more') }}
           </NcButton>
         </div>
       </template>
@@ -96,8 +93,7 @@
     <!-- Unfiltered mode: the pre-existing markup, unchanged. -->
     <template v-else>
     <div v-if="loading && users.length === 0" class="people-loading">
-      <NcLoadingIcon :size="32" />
-      <span>{{ t('intravox', 'Loading …') }}</span>
+      <Spinner :label="t('intravox', 'Loading …')" />
     </div>
 
     <div v-else-if="error" class="people-error">
@@ -135,10 +131,8 @@
           :disabled="loadingMore"
           @click="loadMore"
         >
-          <template #icon>
-            <NcLoadingIcon v-if="loadingMore" :size="20" />
-          </template>
-          {{ loadingMore ? t('intravox', 'Loading …') : t('intravox', 'Show more') }}
+          <template v-if="loadingMore" #icon><Spinner in-button /></template>
+          {{ t('intravox', 'Show more') }}
         </NcButton>
       </div>
     </template>
@@ -147,7 +141,8 @@
 </template>
 
 <script>
-import { NcLoadingIcon, NcButton } from '@nextcloud/vue';
+import { NcButton } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
@@ -170,7 +165,7 @@ export default {
     FilterableWidgetShell,
     FilterPanel,
     FilterChips,
-    NcLoadingIcon,
+    Spinner,
     NcButton,
     AlertCircle,
     AccountGroup,

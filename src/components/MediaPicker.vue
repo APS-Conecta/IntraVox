@@ -97,8 +97,7 @@
       <!-- Page Media Tab -->
       <div v-if="activeTab === 'page'" id="intravox-media-panel-page" class="tab-panel" role="tabpanel" aria-labelledby="intravox-media-tab-page">
         <div v-if="isLoadingMedia" class="loading-state">
-          <span class="loading-spinner"></span>
-          <p>{{ t('intravox', 'Loading media …') }}</p>
+          <Spinner :label="t('intravox', 'Loading media …')" />
         </div>
 
         <div v-else-if="filteredPageMedia.length === 0" class="empty-state">
@@ -154,8 +153,7 @@
         </div>
 
         <div v-if="isLoadingMedia" class="loading-state">
-          <span class="loading-spinner"></span>
-          <p>{{ t('intravox', 'Loading shared media …') }}</p>
+          <Spinner :label="t('intravox', 'Loading shared media …')" />
         </div>
 
         <div v-else-if="filteredResourcesMedia.length === 0" class="empty-state">
@@ -207,9 +205,7 @@
         :disabled="isUploading || (!selectedFile && !selectedMedia)"
         @click="handleConfirm"
       >
-        <template #icon>
-          <span v-if="isUploading" class="icon-loading-small"></span>
-        </template>
+        <template v-if="isUploading" #icon><Spinner in-button /></template>
         {{ confirmButtonLabel }}
       </NcButton>
     </template>
@@ -252,11 +248,13 @@ import { generateUrl } from '@nextcloud/router'
 import { translate } from '@nextcloud/l10n'
 import { showError } from '@nextcloud/dialogs'
 import { encodeMediaPath } from '../utils/mediaUrl.js'
+import { Spinner } from '../aps/spinner.js'
 
 export default {
   name: 'MediaPicker',
 
   components: {
+    Spinner,
     NcDialog,
     NcButton
   },
@@ -311,9 +309,6 @@ export default {
     },
 
     confirmButtonLabel() {
-      if (this.isUploading) {
-        return this.t('intravox', 'Uploading …')
-      }
       if (this.activeTab === 'upload' && this.selectedFile) {
         // TRANSLATORS: Verb: button or tab
         return this.t('intravox', 'Upload')
@@ -844,21 +839,6 @@ export default {
   color: #666;
 }
 
-.loading-spinner {
-  display: inline-block;
-  width: 32px;
-  height: 32px;
-  border: 3px solid #f3f3f3;
-  border-top: 3px solid #0082c9;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 15px;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
 /* Empty State */
 .empty-state {
   display: flex;
@@ -916,18 +896,6 @@ export default {
 
 .btn-danger:hover:not(:disabled) {
   background: #c0392b;
-}
-
-.spinner {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: currentColor;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-  margin-right: 8px;
-  vertical-align: middle;
 }
 
 /* Breadcrumb Navigation */
