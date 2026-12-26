@@ -542,8 +542,7 @@ export default {
   },
   async mounted() {
     // Initialize embedUrl for existing video widgets
-    // This ensures the preview works and src is preserved when editing
-    // Before the requests: after them it would undo what a person typed meanwhile
+    // so the preview works and src is preserved. Before the requests: after them it would undo what a person typed meanwhile
     if (this.localWidget.type === 'video' && this.localWidget.provider !== 'local') {
       // Preserve originalSrc if it exists (from saved widget)
       const originalUrl = this.localWidget.originalSrc;
