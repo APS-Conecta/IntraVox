@@ -9,6 +9,7 @@ use OCA\IntraVox\Exception\CrossLanguageMoveException;
 use OCA\IntraVox\Exception\ForbiddenException;
 use OCA\IntraVox\Exception\PageConflictException;
 use OCA\IntraVox\Exception\PageNotFoundException;
+use OCA\IntraVox\Exception\StorageRootNotFoundException;
 use OCA\IntraVox\Http\EtagBuilder;
 use OCA\IntraVox\Service\PageLockService;
 use OCA\IntraVox\Service\PermissionService;
@@ -206,12 +207,11 @@ class ApiController extends Controller {
             }
 
             return $response;
-        } catch (\Exception $e) {
+        } catch (StorageRootNotFoundException $e) {
             // If IntraVox folder doesn't exist, return empty array
             // This allows the WelcomeScreen to be shown instead of an error
-            if (strpos($e->getMessage(), 'IntraVox folder not found') !== false) {
-                return new DataResponse([]);
-            }
+            return new DataResponse([]);
+        } catch (\Exception $e) {
             $this->logger->error('IntraVox: listing pages failed', ['error' => $e->getMessage()]);
             return new DataResponse(['error' => 'Could not list pages'], Http::STATUS_INTERNAL_SERVER_ERROR);
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\Folder;
 
+use OCA\IntraVox\Exception\StorageRootNotFoundException;
 use OCA\IntraVox\Service\Language\LanguageResolver;
 use OCA\IntraVox\Service\LanguageService;
 use OCA\IntraVox\Service\Locator\PageLocator;
@@ -142,7 +143,7 @@ final class FolderContext {
     /**
      * The mounted IntraVox folder (formerly the getIntraVoxFolder seam). Uses the
      * user's mounted folder view so GroupFolder ACLs apply; throws "not logged in"
-     * without a user, and a specific "folder not found" when the mount is missing
+     * without a user, and StorageRootNotFoundException when the mount is missing
      * or is not a folder. A test $intraVoxOverride short-circuits the walk.
      */
     public function intraVox(): Folder {
@@ -157,14 +158,9 @@ final class FolderContext {
         if (!$userId) {
             throw new \Exception($this->t('You are not logged in.'));
         }
-        $userFolder = $this->rootFolder->getUserFolder($userId);
-        try {
-            $node = $userFolder->get($this->mountName());
-        } catch (NotFoundException $e) {
-            throw new \Exception($this->t('IntraVox folder not found. Please check that you have access to the IntraVox Team folder.'));
-        }
-        if (!$node instanceof Folder) {
-            throw new \Exception($this->t('IntraVox folder not found. Please check that you have access to the IntraVox Team folder.'));
+        $node = $this->locator->folderOrNull($this->rootFolder->getUserFolder($userId), $this->mountName());
+        if ($node === null) {
+            throw new StorageRootNotFoundException($this->t('IntraVox folder not found. Please check that you have access to the IntraVox Team folder.'));
         }
         return $node;
     }
@@ -304,8 +300,10 @@ final class FolderContext {
      * through languageFolder() or their own explicit ensure.
      */
     public function languageFolderByCode(string $lang): ?Folder {
+        // Outside the try: a missing storage root is not a missing language.
+        $base = $this->intraVox();
         try {
-            $folder = $this->intraVox()->get($lang);
+            $folder = $base->get($lang);
         } catch (NotFoundException $e) {
             return null;
         }

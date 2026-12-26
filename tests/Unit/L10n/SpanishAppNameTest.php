@@ -11,7 +11,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The app is «Inicio» for Spanish staff (IntraVox#188): a Spanish text may say «IntraVox» only
  * when the administration page alone shows it, where the project, its licence notice, its export
- * files and its Team folder are named on purpose.
+ * files and its Team folder are named on purpose. The administration page's notices about a
+ * saved video server have their Spanish too (IntraVox#200).
  */
 class SpanishAppNameTest extends TestCase {
     private const ROOT = __DIR__ . '/../../../';
@@ -36,6 +37,26 @@ class SpanishAppNameTest extends TestCase {
         $forStaff = array_filter(array_keys($named), fn (string $source): bool => !$this->isAdministrationOnly($source));
 
         $this->assertSame([], array_values($forStaff), "$file: say «Inicio» in the Spanish of these texts");
+    }
+
+    /** @dataProvider translationFiles */
+    public function testTheMissingFolderTextNamesInicio(string $file): void {
+        $text = $this->translations($file)['IntraVox folder not found. Please check that you have access to the IntraVox Team folder.'] ?? '';
+
+        $this->assertStringContainsString('Inicio', $text, "$file: the text has its Spanish");
+    }
+
+    /** @dataProvider translationFiles */
+    public function testTheVideoServerNoticesHaveTheirSpanish(string $file): void {
+        foreach ([
+            '%s: commercial platform. Consider privacy-friendly alternatives such as PeerTube.' => 'plataforma comercial',
+            '%s: this platform has significant tracking and privacy concerns. Consider using PeerTube instead.' => 'rastreo y privacidad',
+        ] as $source => $spanish) {
+            $text = $this->translations($file)[$source] ?? '';
+
+            $this->assertStringContainsString($spanish, $text, "$file: «{$source}» has its Spanish");
+            $this->assertSame(1, substr_count($text, '%s'), "$file: «{$source}» names the server once");
+        }
     }
 
     /** The file's texts by their English source; es.js wraps the same JSON object in a call. */

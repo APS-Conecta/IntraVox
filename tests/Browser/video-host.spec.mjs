@@ -3,11 +3,12 @@
 //
 // A video's platform follows its whole host name (ticket IntraVox#167): an allowed server whose
 // name only contains a platform's name is not taken for that platform, on the page or in the
-// widget editor. The addresses are fictional and every request to them is answered here.
+// widget editor. The administration page names the platforms of the servers it saves, in Spanish
+// (ticket IntraVox#200). The addresses are fictional and every request to them is answered here.
 
 import { test, expect } from '@playwright/test'
 import { isOnHost } from '../../src/utils/urlHost.js'
-import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { accounts, ADMIN, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { leaveEditMode } from './support/edit-mode.mjs'
 import { BASE, importSeed, occ, writeSeedPage } from './support/instance.mjs'
 
@@ -36,6 +37,9 @@ test.beforeAll(() => {
 	const widgets = VIDEOS.map(([src], i) => ({ id: `video-${i}`, type: 'video', column: 1, order: i + 1, title: src, src, autoplay: true, loop: true }))
 	writeSeedPage('video-host', { uniqueId: 'page-video-host', title: 'Videos de muestra', layout: { rows: [{ id: 'row-1', columns: 1, widgets }] } })
 	importSeed('video-host')
+	occ(['user:setting', ADMIN.uid, 'core', 'lang', 'es'])
+	// Nextcloud's welcome wizard would cover the settings page.
+	occ(['user:setting', ADMIN.uid, 'firstrunwizard', 'show', '999.0.0'])
 })
 
 test.afterAll(() => {
@@ -156,4 +160,16 @@ test('the video editor names the platform of a video saved without the address a
 		await closeEditor(dialog, 'Cancelar')
 	}
 	await leaveEditMode(page)
+})
+
+test('the notices about saved video servers are in Spanish', async ({ page }) => {
+	await login(page, ADMIN, '/index.php/settings/admin/intravox')
+	await page.getByRole('button', { name: 'Servicios de vídeo', exact: true }).click()
+	await page.getByRole('button', { name: 'Guardar la configuración de vídeo', exact: true }).click()
+
+	const notices = page.locator('.domain-warnings li')
+	await expect(notices.filter({ hasText: 'player.vimeo.com:' }))
+		.toHaveText('player.vimeo.com: plataforma comercial. Considera alternativas que respetan la privacidad, como PeerTube.')
+	await expect(notices.filter({ hasText: 'www.dailymotion.com:' }))
+		.toHaveText('www.dailymotion.com: esta plataforma tiene problemas importantes de rastreo y privacidad. Considera usar PeerTube.')
 })

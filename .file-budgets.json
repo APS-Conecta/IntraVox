@@ -66,7 +66,7 @@
     "lib/Service/FeedTokenService.php": 165,
     "lib/Service/Filter/FacetCalculator.php": 352,
     "lib/Service/Filter/FilterSpec.php": 153,
-    "lib/Service/Folder/FolderContext.php": 507,
+    "lib/Service/Folder/FolderContext.php": 505,
     "lib/Service/Folder/MountName.php": 73,
     "lib/Service/FooterService.php": 234,
     "lib/Service/Format/RelativeTime.php": 38,

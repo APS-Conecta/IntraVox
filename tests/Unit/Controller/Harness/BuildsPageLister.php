@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Controller\Harness;
 
 use OCA\IntraVox\Service\Cache\PageCacheService;
+use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Listing\PageLister;
 use OCA\IntraVox\Service\Locator\PageLocator;
 use OCA\IntraVox\Service\PageIndexService;
@@ -114,8 +115,11 @@ trait BuildsPageLister {
         // A read-language seam that throws: FolderContext's readLanguageFolder()
         // returns the given closure's result, so the exception surfaces on listAll's
         // first line ($this->folders->readLanguageFolder()).
-        $folders = $this->fakeFolderContextThrowingRead($e);
+        return $this->pageListerOver($this->fakeFolderContextThrowingRead($e));
+    }
 
+    /** A real PageLister over $folders and an empty index. */
+    protected function pageListerOver(FolderContext $folders): PageLister {
         return new PageLister(
             $this->createMock(PageLocator::class),
             $this->createMock(PageIndexService::class),
