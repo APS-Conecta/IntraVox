@@ -16,7 +16,15 @@ here="$(dirname "${BASH_SOURCE[0]}")"
 
 # Always down: an instance a failed start leaves behind is still a container with a
 # memory ceiling on a shared host.
-trap '"$here/instance.sh" down' EXIT
+# A red run leaves the server's log beside the traces.
+finish() {
+	if [ "$?" -ne 0 ]; then
+		mkdir -p tests/Browser/test-results
+		docker compose -f "$here/compose.yaml" logs --no-color --timestamps nextcloud >tests/Browser/test-results/server.log 2>&1
+	fi
+	"$here/instance.sh" down
+}
+trap finish EXIT
 
 if ! "$here/instance.sh" up; then
 	exit 1
