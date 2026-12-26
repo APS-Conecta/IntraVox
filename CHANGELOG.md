@@ -6,6 +6,10 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+### Security
+
+- The library that cleans each uploaded SVG picture is `enshrined/svg-sanitize` 1.1.1, for the notices published on 1.0.0: among others, a picture could still load something from another server, or keep the server busy. (#224)
+
 ## [3.4.4] - 2026-12-26 — The suite's shared loading screen, and «Inicio» in the texts for staff
 
 ### Added

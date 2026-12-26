@@ -179,7 +179,7 @@ with the app and is not repeated here.
 | `devlop` | 1.1.0 | MIT | inside `@nextcloud/vue` 9.8.1 | license | https://www.npmjs.com/package/devlop/v/1.1.0 |
 | `dompurify` | 3.4.13 | (MPL-2.0 OR Apache-2.0) | `js/` | LICENSE | https://www.npmjs.com/package/dompurify/v/3.4.13 |
 | `emoji-mart-vue-fast` | 15.0.5 | BSD-3-Clause | `js/` | LICENSE | https://www.npmjs.com/package/emoji-mart-vue-fast/v/15.0.5 |
-| `enshrined/svg-sanitize` | 1.0.0 | GPL-2.0-or-later | `vendor/` | in `vendor/enshrined/svg-sanitize/` | https://github.com/darylldoyle/svg-sanitizer.git |
+| `enshrined/svg-sanitize` | 1.1.1 | GPL-2.0-or-later | `vendor/` | in `vendor/enshrined/svg-sanitize/` | https://github.com/darylldoyle/svg-sanitizer.git |
 | `escape-html` | 1.0.3 | MIT | `js/` | LICENSE | https://www.npmjs.com/package/escape-html/v/1.0.3 |
 | `escape-string-regexp` | 5.0.0 | MIT | inside `@nextcloud/vue` 9.8.1 | license | https://www.npmjs.com/package/escape-string-regexp/v/5.0.0 |
 | `eventemitter3` | 5.0.4 | MIT | `js/` | LICENSE | https://www.npmjs.com/package/eventemitter3/v/5.0.4 |
