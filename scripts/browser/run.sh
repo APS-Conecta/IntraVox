@@ -26,6 +26,7 @@ mkdir -p probe; ( bash scripts/browser/probe.sh > probe/probe.log 2>&1 ) & probe
 ( while :; do echo "$(date -u +%H:%M:%S) $(vmstat 1 2 | tail -1)"; done > probe/vmstat.log ) & vm=$!
 stop=$(( $(date +%s) + ${LOOP_SECONDS:-0} ))
 while :; do
+	rm -f probe/netlog-*.json
 	npx playwright test -c tests/Browser "$@" || { rc=$?; break; }
 	[ "$(date +%s)" -lt "$stop" ] || break
 done

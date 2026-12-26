@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
 
@@ -64,8 +64,9 @@ jobs:
 
       - name: The throwaway instance and the axe gate
         env:
-          LOOP_SECONDS: ${{ matrix.shard == 9 && 0 || 900 }}
-        run: ${{ matrix.shard == 9 && 'npm run test:browser -- video-host --grep "pasted before" --repeat-each=3' || 'npm run test:browser -- app-block-editor --grep "an editor adds"' }}
+          LOOP_SECONDS: 960
+          SW: ${{ matrix.shard > 4 && 'block' || 'allow' }}
+        run: npm run test:browser -- app-block-editor --grep "an editor adds"
 
       # Traces of the failed tests only: the instance is throwaway and holds sample data.
       - name: The failed tests' traces

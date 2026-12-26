@@ -21,6 +21,9 @@ export default defineConfig({
 		baseURL: BASE,
 		locale: 'es-CL',
 		trace: 'retain-on-failure',
+		// DIAGNOSIS ONLY (#219)
+		serviceWorkers: process.env.SW ?? 'allow',
+		launchOptions: { args: [`--log-net-log=${process.cwd()}/probe/netlog-${Date.now()}.json`] },
 	},
 	projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 })
