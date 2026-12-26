@@ -104,7 +104,6 @@ for (const [what, { account, address, mount, started, fills }] of Object.entries
 test('the page, its blocks and its panels wait with the shared spinner', async ({ page, request, browser }) => {
 	await login(page, accounts.jefatura)
 	await unanswered(page, /\/apps\/intravox\/api\/(news|calendar|people|feed|photo-story|file-story|templates|pages\/tree|pages\/[^/]+\/(comments|metadata|versions))\b/)
-	const content = page.locator('#content')
 
 	await test.step('the page', async () => {
 		await unanswered(page, '**/apps/intravox/api/pages')
@@ -117,7 +116,9 @@ test('the page, its blocks and its panels wait with the shared spinner', async (
 
 	await test.step('its blocks', async () => {
 		await page.goto(PAGE)
-		for (const [, label] of BLOCKS) await expectSpinner(content, label)
+		for (const [{ type }, label] of BLOCKS) await expectSpinner(page.locator(`.widget-${type}`), label)
+		// The comments wait at the same time, with the people block's label.
+		await expectSpinner(page.locator('.comment-section'), 'Cargando …')
 	})
 
 	await test.step('its panels', async () => {
