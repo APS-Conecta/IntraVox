@@ -155,7 +155,7 @@ test('an address pasted before the server answers stays in the video editor', as
 	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
 	const dialog = await openVideoEditor(page, PEERTUBE)
 	const address = dialog.getByRole('textbox', { name: 'URL del vídeo:' })
-	await address.fill('https://vimeo.com/123456789')
+	await address.fill('https://player.vimeo.com/video/123456789')
 	await address.blur()
 	await expectPlatform(dialog, 'Vimeo')
 	expect.soft(await dialog.getByText('Servicio de vídeo no permitido').count(), 'no warning before the list arrives').toBe(0)
