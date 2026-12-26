@@ -35,6 +35,8 @@ up() {
 	# Restart AFTER enabling: the web server's PHP processes cache the route collection and
 	# the enabled apps in APCu, and occ cannot invalidate it (APS-Conecta/ia@498500b
 	# Makefile, instance-up; Estadística's Makefile, farmacia d4b7e43).
+	# DIAGNOSIS ONLY (#219)
+	$COMPOSE exec -T nextcloud sh -c 'a2enmod -q status; printf "ExtendedStatus On\nLogFormat \"%%{%%H:%%M:%%S}t.%%{msec_frac}t us=%%D %%X %%s pid=%%P k=%%k %%m %%U\" diag\nCustomLog /var/log/apache-diag.log diag\n<Location /diag-status>\nSetHandler server-status\nRequire all granted\n</Location>\n" > /etc/apache2/conf-enabled/zz-diag.conf; cat /etc/apache2/conf-enabled/zz-diag.conf; cat /usr/local/etc/php/conf.d/redis-session.ini | grep -v path; php -i | grep -E "^redis.session|^Redis Version"'
 	$COMPOSE restart nextcloud
 	wait_healthy
 	echo "Instance ready at http://$($COMPOSE port nextcloud 80) (admin / admin)"

@@ -22,5 +22,11 @@ if ! "$here/instance.sh" up; then
 	exit 1
 fi
 rc=0
+mkdir -p probe; ( bash scripts/browser/probe.sh > probe/probe.log 2>&1 ) & probe=$!
 npx playwright test -c tests/Browser "$@" || rc=$?
+sleep 3; kill "$probe"
+C="docker compose -f scripts/browser/compose.yaml"
+$C exec -T nextcloud cat /var/log/apache-diag.log > probe/apache.log
+$C exec -T nextcloud cat /var/www/html/data/nextcloud.log > probe/nextcloud.log 2>/dev/null
+$C logs --no-color nextcloud db redis 2>&1 | grep -vE '"(GET|POST|PUT|HEAD|PROPFIND|REPORT)' > probe/containers.log
 exit "$rc"

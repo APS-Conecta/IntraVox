@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
 
@@ -63,13 +63,15 @@ jobs:
         timeout-minutes: 5
 
       - name: The throwaway instance and the axe gate
-        run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: ${{ matrix.shard == 7 && 'npm run test:browser -- video-host --grep "pasted before" --repeat-each=3' || 'npm run test:browser -- app-block --repeat-each=4 --max-failures=1' }}
 
       # Traces of the failed tests only: the instance is throwaway and holds sample data.
       - name: The failed tests' traces
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-traces-${{ matrix.shard }}
-          path: tests/Browser/test-results/
+          name: diag-${{ matrix.shard }}
+          path: |
+            tests/Browser/test-results/
+            probe/
           retention-days: 7
