@@ -63,6 +63,10 @@ their owner, never restated.
   rewrites those files carries them over, and an upstream translation of the same msgid replaces
   ours, except in the texts for staff: their Spanish calls the app «Inicio», and
   `SpanishAppNameTest` names each one that says «IntraVox» (IntraVox#188).
+- `FolderContext::intraVox()` throws `StorageRootNotFoundException` when the account has no storage
+  root, and `ApiController::listPages()` answers an empty list by that class. A pull keeps both over
+  upstream's search for the English words in the message, which misses in a translated language
+  (IntraVox#199).
 - Once provisioned, setup leaves a group folder that was already there to the administrator:
   `SetupService::configureGroupfolderPermissions()` returns before it adds any group, and only a
   folder the same run created gets IntraVox's groups and their rights (gestion-aio#112).
