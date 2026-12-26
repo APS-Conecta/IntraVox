@@ -141,4 +141,29 @@ trait BuildsFolderFixtures {
             static function () use ($e): Folder { throw $e; }
         );
     }
+
+    /** A real FolderContext for an account that has $node, or nothing, at the storage root's name; its messages come from $l10n. */
+    protected function fakeFolderContextWithoutStorageRoot(\OCP\IL10N $l10n, ?\OCP\Files\File $node): FolderContext {
+        $userFolder = $this->createMock(Folder::class);
+        if ($node === null) {
+            $userFolder->method('get')->willThrowException(new \OCP\Files\NotFoundException('IntraVox'));
+        } else {
+            $userFolder->method('get')->willReturn($node);
+        }
+        $rootFolder = $this->createMock(\OCP\Files\IRootFolder::class);
+        $rootFolder->method('getUserFolder')->willReturn($userFolder);
+
+        return new FolderContext(
+            $rootFolder,
+            'test-user',
+            $this->createMock(\OCP\IConfig::class),
+            $this->createMock(\OCA\IntraVox\Service\LanguageService::class),
+            new LanguageResolver(),
+            new PageLocator(
+                $this->createMock(\OCA\IntraVox\Service\PageIndexService::class),
+                $this->createMock(LoggerInterface::class)
+            ),
+            l10n: $l10n
+        );
+    }
 }

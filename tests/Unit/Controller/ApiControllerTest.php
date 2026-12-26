@@ -215,14 +215,37 @@ class ApiControllerTest extends TestCase {
         $this->assertEquals('page-3', $data[1]['uniqueId']);
     }
 
-    public function testListPagesReturnsEmptyWhenFolderNotFound(): void {
-        $this->pageLister = $this->fakePageListerThrowing(new \Exception('IntraVox folder not found'));
+    /** @return array<string, array{?string}> what stands at the storage root's name, null for nothing */
+    public static function missingStorageRoots(): array {
+        return ['nothing there' => [null], 'a file there' => [\OCP\Files\File::class]];
+    }
+
+    /**
+     * An account without the storage root gets an empty list, for the welcome screen, in a
+     * language that translates the message too.
+     *
+     * @dataProvider missingStorageRoots
+     */
+    public function testListPagesReturnsEmptyWhenTheStorageRootIsMissing(?string $node): void {
+        $l10n = $this->createMock(\OCP\IL10N::class);
+        $l10n->method('t')->willReturn('IntraVox-Ordner nicht gefunden.');
+        $this->pageLister = $this->pageListerOver($this->fakeFolderContextWithoutStorageRoot($l10n, $node === null ? null : $this->createMock($node)));
         $this->controller = $this->buildController();
 
         $response = $this->controller->listPages();
 
         $this->assertEquals(Http::STATUS_OK, $response->getStatus());
         $this->assertEquals([], $response->getData());
+    }
+
+    public function testListPagesReturnsErrorWhenAnotherNodeIsMissing(): void {
+        $this->pageLister = $this->fakePageListerThrowing(new \OCP\Files\NotFoundException('/IntraVox/es/informes'));
+        $this->controller = $this->buildController();
+
+        $response = $this->controller->listPages();
+
+        $this->assertEquals(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+        $this->assertArrayHasKey('error', $response->getData());
     }
 
     public function testListPagesReturnsErrorOnException(): void {

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service\Folder;
 
+use OCA\IntraVox\Exception\StorageRootNotFoundException;
 use OCA\IntraVox\Service\Folder\FolderContext;
 use OCA\IntraVox\Service\Language\LanguageResolver;
 use OCA\IntraVox\Service\LanguageService;
@@ -188,7 +189,7 @@ class FolderContextSeamTest extends TestCase {
         $rootFolder->method('getUserFolder')->willReturn($userFolder);
 
         $ctx = $this->realMountContext($rootFolder);
-        $this->expectException(\Exception::class);
+        $this->expectException(StorageRootNotFoundException::class);
         $this->expectExceptionMessage('IntraVox folder not found');
         $ctx->intraVox();
     }
@@ -202,7 +203,7 @@ class FolderContextSeamTest extends TestCase {
         $rootFolder->method('getUserFolder')->willReturn($userFolder);
 
         $ctx = $this->realMountContext($rootFolder);
-        $this->expectException(\Exception::class);
+        $this->expectException(StorageRootNotFoundException::class);
         $this->expectExceptionMessage('IntraVox folder not found');
         $ctx->intraVox();
     }
@@ -240,6 +241,17 @@ class FolderContextSeamTest extends TestCase {
             'a missing language reads as "no content" — never a created folder (L2-02)'
         );
         $this->assertSame([], $this->created, 'the default must not be created either');
+    }
+
+    public function testLanguageFolderByCodeThrowsWhenTheStorageRootIsMissing(): void {
+        $userFolder = $this->createMock(Folder::class);
+        $userFolder->method('get')->willThrowException(new NotFoundException('IntraVox'));
+        $rootFolder = $this->createMock(IRootFolder::class);
+        $rootFolder->method('getUserFolder')->willReturn($userFolder);
+
+        // Not null: a missing storage root is no «no content in this language».
+        $this->expectException(StorageRootNotFoundException::class);
+        $this->realMountContext($rootFolder)->languageFolderByCode('nl');
     }
 
     // ---------------------------------------------------------------- writeLanguageFolder (guarded create, L3-04)
