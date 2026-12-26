@@ -65,8 +65,8 @@ jobs:
       - name: The throwaway instance and the axe gate
         run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-      # Traces of the failed tests only: the instance is throwaway and holds sample data.
-      - name: The failed tests' traces
+      # The failed tests' traces and the server's log: the instance is throwaway and holds sample data.
+      - name: The failed tests' traces and the server's log
         if: failure()
         uses: actions/upload-artifact@v4
         with:

@@ -54,6 +54,7 @@ services:
         condition: service_healthy
     volumes:
       - browser_nextcloud:/var/www/html
+      - ./apache.conf:/etc/apache2/conf-enabled/browser.conf:ro
       # The repo itself mounted as the app: edit here, see it live. The mount needs the
       # built frontend and the runtime vendor on the host first (AGENTS.md, browser seam).
       - ../..:/var/www/html/custom_apps/intravox
