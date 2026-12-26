@@ -2,6 +2,24 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Novedades de Inicio
 
+## 3.4.4 - 2026-12-26
+
+- «Inicio», sus páginas compartidas y su sección de administración empiezan con el indicador de carga de Nextcloud. Si no han empezado en 20 segundos, una línea dice qué hacer.
+- Cada espera muestra ese mismo indicador, y el botón que está trabajando conserva su nombre.
+- El bloque de una aplicación muestra también sus botones: puedes ir a «Pedir días» desde la portada.
+- Un mensaje largo de Talk ocupa dos líneas en su bloque. Pasa el cursor por encima para leerlo completo.
+- El título de una sección que solo tiene bloques de aplicación, como «Tu día», se oculta si ninguno de esos bloques se te muestra.
+- Los textos para el personal dicen «Inicio» en vez de «IntraVox».
+- Una página que cabe en la pantalla ya no se desplaza, y una página larga muestra su pie completo.
+- En el teléfono, el orden de los comentarios ya no se sale de la página.
+- Si eliges otra página mientras una se abre o espera para editarse, se abre la que elegiste y la anterior no queda bloqueada.
+- Guardar una página justo después de abrir el editor de enlaces ya no falla.
+- Una dirección con tilde o con un espacio funciona en el menú, los enlaces y los bloques. Si una que guardaste antes perdió una letra, escríbela de nuevo.
+- La ruta de una página creada dentro de la portada ya no repite «Inicio».
+- La fuente RSS de «Mi idioma» trae las páginas en español en una suite en español, también si no elegiste un idioma en tu cuenta.
+- Una fuente RSS externa que responde en varios idiomas llega a cada persona en el suyo.
+- Los dos avisos de privacidad que aparecen al guardar algunos servidores de video están en español.
+
 ## 3.4.3 - 2026-12-24
 
 - El menú, el pie y la ruta de cada página aparecen en español en una suite en español, también si no elegiste un idioma en tu cuenta. Antes veías textos en inglés y un menú vacío.
