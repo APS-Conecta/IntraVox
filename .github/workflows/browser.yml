@@ -38,43 +38,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: shivammathur/setup-php@v2
-        with:
-          # Matches composer.json ("php": ">=8.2"): CI's floor.
-          php-version: '8.2'
-          coverage: none
-          tools: composer:v2
+      # DIAGNOSIS ONLY (#219), never merged: silent connections to the instance's web server alone.
+      - name: Silent connections
+        run: |
+          mkdir -p probe; uname -r; docker version --format '{{.Server.Version}}'; sysctl net.ipv4.tcp_synack_retries net.ipv4.tcp_syncookies
+          start() { docker run -d --name "$1" -p "127.0.0.1:$2:80" --entrypoint bash nextcloud:34-apache -c "echo ok > /var/www/html/probe.txt; echo '<?php usleep(250000); echo 1;' > /var/www/html/s.php; $3 exec apache2-foreground"; }
+          start asis 8101 ''; start nofilter 8102 'echo "AcceptFilter http none" > /etc/apache2/conf-enabled/z.conf;'
+          for p in 8101 8102; do for i in $(seq 30); do curl -sf -m 2 "http://127.0.0.1:$p/probe.txt" && break; sleep 1; done; done
+          sudo timeout 600 tcpdump -U -i any -s 100 -w probe/all.pcap 'tcp port 80 or tcp port 8101 or tcp port 8102' 2>/dev/null &
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' asis)
+          python3 scripts/browser/idle.py 'as is, port' 127.0.0.1 8101 2 24 3 18 > probe/a.txt &
+          python3 scripts/browser/idle.py 'no filter, port' 127.0.0.1 8102 2 24 3 18 > probe/b.txt &
+          python3 scripts/browser/idle.py 'as is, straight' "$ip" 80 2 24 2 18 > probe/c.txt &
+          wait; cat probe/?.txt
+          for c in asis nofilter; do echo "$c"; docker exec "$c" cat /proc/net/netstat | awk 'NR%2{split($0,h);next}{split($0,v);for(i=2;i<=length(v);i++)if(v[i]>0&&h[i]~/Drop|Overflow|Defer|Abort|Retrans|Embryonic|ACKSkipped|Challenge/)printf "%s=%s ",h[i],v[i]}END{print ""}'; docker logs "$c" 2>&1 | grep -v ' 200 ' | tail -5; done
+          sudo chmod a+r probe/all.pcap; ls -la probe
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      # The app the instance mounts needs its runtime vendor (a missing vendor is silent
-      # until the first SVG upload fatals — release.yml's build does the same) and the
-      # built bundles in js/ (a clone builds them; they are not committed).
-      - run: composer install --no-dev --no-interaction --no-progress --optimize-autoloader
-      - run: npm ci
-      - run: npm run build
-
-      # The browser alone: the runner image already has the libraries it needs. The step's own
-      # bound fails a stalled download fast, under its own name.
-      - run: npx playwright install chromium
-        timeout-minutes: 5
-
-      - name: The throwaway instance and the axe gate
-        env:
-          LOOP_SECONDS: 960
-          SW: ${{ matrix.shard > 4 && 'block' || 'allow' }}
-        run: npm run test:browser -- app-block-editor --grep "an editor adds"
-
-      # Traces of the failed tests only: the instance is throwaway and holds sample data.
-      - name: The failed tests' traces
+      - name: The recording
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: diag-${{ matrix.shard }}
-          path: |
-            tests/Browser/test-results/
-            probe/
+          path: probe/
           retention-days: 7
