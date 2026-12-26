@@ -33,7 +33,7 @@ On the server, five workflows in `.github/workflows/`:
 | `ci.yml` | pull request, push to `main` | PHP lint, unit and phpstan on PHP 8.2, the packaging guard's self-test, frontend guards, workflow pins, dependency audit with the `THIRD-PARTY-NOTICES.md` check, secret scan |
 | `browser.yml` | pull request, push to `main` | the Playwright specs of `tests/Browser`, axe gate included, on a throwaway Nextcloud 34 |
 | `l10n.yml` | pull request or push to `main` that changes `src/`, `lib/`, `templates/` or the check's own files | `scripts/check-l10n-sync.js`: the source strings match the manifest and the translation bot can see them |
-| `release.yml` | pull request, `v*` tag | builds and packs the app; on a tag, also signs and publishes it |
+| `release.yml` | pull request, `v*` tag | builds and packs the app, then the «Package contents» job runs `scripts/check-package-contents.sh` on the packed archive; on a tag, also signs and publishes it |
 | `aps-agent-rules.yml` | pull request, push to `main` | the organisation's shared agent rules check |
 
 None of them runs the integration suite: `scripts/run-integration-tests.sh` runs

@@ -34,8 +34,7 @@ class FeedLanguageTest extends TestCase {
     use BuildsPersonLanguages;
     use BuildsServiceDoubles;
 
-    /** '' is the answer without an account: the server's language. */
-    private const LANGUAGES = ['' => 'es_419', 'ana' => 'es_419', 'bea' => 'nl', 'cata' => 'es', 'eva' => 'en'];
+    private const LANGUAGES = ['ana' => 'es_419', 'bea' => 'nl', 'cata' => 'es', 'eva' => 'en'];
     private const SOURCE = 'https://93.184.216.34/feed';
 
     /** A language folder that holds one page titled $title. */
