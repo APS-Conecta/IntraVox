@@ -12,7 +12,8 @@
 # The build job never sees the key.
 #
 # The build is bigger than the default `npm ci && npm run build` because this app is a
-# PHP app with runtime composer dependencies: scripts/check-package-contents.sh refuses
+# PHP app with runtime composer dependencies: the «Package contents» job runs
+# scripts/check-package-contents.sh on the packed archive, and it refuses
 # a tarball without vendor/ (Application.php loads it behind a file_exists(), so a
 # missing vendor is silent until the first SVG upload fatals), and one carrying dev
 # dependencies. composer install --no-dev here is what makes the tarball pass.
@@ -38,3 +39,19 @@ jobs:
     secrets:
       APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
       APP_SIGNING_KEY_PASSWORD: ${{ secrets.APP_SIGNING_KEY_PASSWORD }}
+
+  # On a v* tag this runs after the shared workflow has published: it reports, it does not gate.
+  package:
+    name: Package contents
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-release
+          path: dist
+      - run: ./scripts/check-package-contents.sh dist/intravox.tar.gz

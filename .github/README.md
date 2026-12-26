@@ -92,7 +92,7 @@ En Debian o Ubuntu, con Nextcloud instalado en `/var/www/nextcloud`:
 6. Instalar las dependencias de JavaScript y compilar la interfaz, con sus guardias previas: `npm ci && npm run build`.
 7. Regenerar la tabla de rutas y comprobar que el árbol queda limpio, sin ninguna línea de `git status`: `npm run route-table && git status --porcelain`.
 
-El job `packaging` de `.github/workflows/ci.yml` ejecuta además la autoprueba del guardián de empaquetado. El job `browser` de `.github/workflows/browser.yml` comprueba además las páginas en un navegador con axe (WCAG 2.1 AA), repartido en trabajos paralelos, cada uno con su instancia Nextcloud 34 desechable con esta versión de IntraVox; `npm run test:browser` corre la misma comprobación completa localmente.
+El job `packaging` de `.github/workflows/ci.yml` ejecuta además la autoprueba del guardián de empaquetado. El job `package` de `.github/workflows/release.yml` ejecuta ese guardián sobre el archivo ya empaquetado. El job `browser` de `.github/workflows/browser.yml` comprueba además las páginas en un navegador con axe (WCAG 2.1 AA), repartido en trabajos paralelos, cada uno con su instancia Nextcloud 34 desechable con esta versión de IntraVox; `npm run test:browser` corre la misma comprobación completa localmente.
 
 ## Publicación de versiones
 

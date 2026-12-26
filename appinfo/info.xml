@@ -181,7 +181,6 @@ IntraVox se ejecuta donde ejecutas Nextcloud: tu propio hardware, un proveedor e
     <background-jobs>
         <job>OCA\IntraVox\BackgroundJob\LicenseUsageJob</job>
         <job>OCA\IntraVox\BackgroundJob\TelemetryJob</job>
-        <job>OCA\IntraVox\BackgroundJob\FeedRefreshJob</job>
         <job>OCA\IntraVox\BackgroundJob\CacheWarmupJob</job>
         <job>OCA\IntraVox\BackgroundJob\PeopleCohortWarmupJob</job>
         <job>OCA\IntraVox\BackgroundJob\GeocodeWarmupJob</job>

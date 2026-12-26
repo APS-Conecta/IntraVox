@@ -6,8 +6,9 @@
 # tarball carries appinfo/, css/, demo-data/, img/, js/ (built by the release), l10n/,
 # lib/, openapi.json (the API's published version: sync-version keeps it equal to
 # info.xml), templates/, THIRD-PARTY-NOTICES.md and vendor/ (composer install --no-dev,
-# run by the release: check-package-contents.sh refuses a tarball without either) — an
-# install needs no build step and no development tree.
+# run by the release: release.yml's «Package contents» job runs check-package-contents.sh on
+# the tarball, and it refuses one without either) — an install needs no build step and no
+# development tree.
 - /.*
 - /src
 - /tests

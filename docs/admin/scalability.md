@@ -11,7 +11,7 @@ IntraVox is designed to scale from small teams to large organizations. This docu
 | Nextcloud users | Up to 10,000 | People widget uses group-scoped queries when possible |
 | IntraVox pages | Up to 5,000 | Page metadata indexed in database for fast lookups |
 | Concurrent users | Up to 1,000 | Singleflight prevents thundering herd on shared resources |
-| External feed sources | Unlimited | Circuit breaker and background refresh prevent cascade failures |
+| External feed sources | Unlimited | Circuit breaker and stale-while-revalidate prevent cascade failures |
 
 ### Sizing the server
 
@@ -33,7 +33,7 @@ one PHP worker; a cold one briefly costs three.
 |---|---|---|---|
 | Up to 25 | 30–50 (the default 150 is ample) | 512 MB–1 GB | A single core is fine. APCu alone is enough. |
 | 25–150 | 150 (the Apache default) | 2–4 GB | Add Redis: the feed and page caches are then shared between workers instead of duplicated per process. |
-| 150–500 | 300–500 | 8–16 GB | Redis required. Give the background job room to run (see below). |
+| 150–500 | 300–500 | 8–16 GB | Redis required. |
 | 500–1,000 | 600–1,000 | 16–32 GB | Redis required, and consider a second app server behind the load balancer. |
 
 Worker count is `MaxRequestWorkers` for Apache, `pm.max_children` for PHP-FPM.
@@ -51,16 +51,6 @@ minutes and is still served for an hour after that, with exactly one request
 going on to refresh it in the background. A feed therefore only falls back to a
 blocking fetch if nobody opened the page for a full hour — the busier the
 instance, the rarer that is. No configuration is needed for this.
-
-`FeedRefreshJob` refreshes *configured feed connections* (the LMS and
-issue-tracker integrations set up in the admin screen) every 10 minutes. It does
-not pre-warm RSS URLs entered on a widget; those rely on the mechanism above. The
-job has no account, so it asks for the server's language (`force_language`, else
-`default_language`).
-
-If you use connections, the job needs Nextcloud's cron on system cron rather than
-AJAX — AJAX cron only runs when somebody loads a page, which is exactly when you
-do not want to be fetching.
 
 **How many feed widgets per page is reasonable?** Up to twenty is comfortable.
 Beyond that the client sends more than one request per page view, which costs
@@ -135,8 +125,6 @@ External feed sources are protected by three layers:
 2. **Circuit breaker** — After 3 consecutive failures for a source, the circuit breaker opens and subsequent requests return immediately with a "temporarily unavailable" message. The circuit resets automatically after 5 minutes, or immediately when a successful fetch occurs.
 
 3. **Stale-while-revalidate** — An entry is fresh for 15 minutes and served for an hour beyond that. Past the fresh window a reader still gets the cached copy immediately, while one request refreshes it in the background. Nobody waits behind someone else's refetch.
-
-   `FeedRefreshJob` additionally refreshes configured feed *connections* every 10 minutes. RSS URLs configured on a widget are not pre-warmed; they are kept warm by readers under the rule above.
 
 Additionally:
 - HTTP timeout is 8 seconds, so one unreachable source cannot hold a PHP worker indefinitely

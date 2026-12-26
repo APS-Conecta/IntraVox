@@ -3,8 +3,8 @@
 //
 // The page link by uniqueId (ticket IntraVox#60): the /p/{uniqueId} route passes the
 // page's data to the template the app mounts from, so the named page opens — not the
-// homepage. Every link that uses this route (the Activity provider, the aviso
-// notification) lands on the page it names. The seed's page is a page other than the
+// homepage. Every link that uses this route (the aviso notification)
+// lands on the page it names. The seed's page is a page other than the
 // homepage (the baseline seed's «home» folder is the homepage), so a fall back to the
 // homepage is a red, not a pass. A link to a page that does not exist says so (the
 // toast) and lands on the homepage.
