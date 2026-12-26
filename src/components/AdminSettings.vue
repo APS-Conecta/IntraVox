@@ -4003,7 +4003,7 @@ export default {
 .loading-fields {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	justify-content: center;
 	padding: 16px;
 	color: var(--color-text-maxcontrast);
 }
@@ -4012,7 +4012,7 @@ export default {
 .shares-loading {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	justify-content: center;
 	padding: 16px 0;
 	color: var(--color-text-maxcontrast);
 }

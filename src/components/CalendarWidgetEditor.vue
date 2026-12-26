@@ -368,7 +368,7 @@ export default {
 .calendars-loading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
   padding: 12px;
   color: var(--color-text-maxcontrast);
   font-size: var(--font-size-small);

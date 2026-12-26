@@ -8,9 +8,10 @@
 // the small spinner as its icon.
 
 import { test, expect } from '@playwright/test'
-import { accounts, ADMIN, ensureSampleAccounts, login } from './support/accounts.mjs'
+import { accounts, ADMIN, ensureAccount, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { createLanguageShare } from './support/dav.mjs'
-import { importSeed, occ, writeSeedPage } from './support/instance.mjs'
+import { importSeed, writeSeedPage } from './support/instance.mjs'
+import { unanswered } from './support/requests.mjs'
 
 const APP = '/index.php/apps/intravox/'
 const PAGE = `${APP}p/page-esperas`
@@ -33,17 +34,12 @@ const BLOCKS = [
 
 test.beforeAll(() => {
 	ensureSampleAccounts()
-	occ(['user:setting', ADMIN.uid, 'core', 'lang', 'es'])
-	// Nextcloud's welcome wizard would cover the settings page.
-	occ(['user:setting', ADMIN.uid, 'firstrunwizard', 'show', '999.0.0'])
+	ensureAccount(ADMIN)
 	importSeed('sample-page')
 	const widgets = BLOCKS.map(([widget], i) => ({ id: `block-${i}`, column: 1, order: i + 1, ...widget }))
 	writeSeedPage('loading', { uniqueId: 'page-esperas', title: 'Esperas de muestra', layout: { rows: [{ id: 'row-1', columns: 1, widgets }] } })
 	importSeed('loading')
 })
-
-/** Leaves every request for $url unanswered, so the app keeps waiting. */
-const unanswered = (page, url) => page.route(url, () => {})
 
 /** $scope shows the shared spinner named $label, its ring of 32 px (an icon of 38), and no wait's text. */
 async function expectSpinner(scope, label) {
@@ -111,7 +107,7 @@ test('the page, its blocks and its panels wait with the shared spinner', async (
 	const content = page.locator('#content')
 
 	await test.step('the page', async () => {
-		await page.route('**/apps/intravox/api/pages', () => {})
+		await unanswered(page, '**/apps/intravox/api/pages')
 		await page.goto(PAGE)
 		const wait = page.locator('.app-content-wrapper > .loading')
 		await expectSpinner(wait, 'Cargando …')
@@ -181,6 +177,8 @@ test('the administration page waits with the shared spinner, and its busy button
 	await test.step('a tab that loads', async () => {
 		await section.locator('.tab-navigation').getByRole('button', { name: 'Compartiendo' }).click()
 		await expectSpinner(section, 'Cargando comparticiones …')
+		const wait = section.locator('.shares-loading')
+		await expectCentred(wait.locator('svg'), wait)
 	})
 
 	await test.step('an export, whose progress bar keeps its step', async () => {

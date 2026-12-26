@@ -94,9 +94,7 @@
         <!-- TRANSLATORS: Verb: button that unlinks the account -->
         <button class="disconnect-button" @click="disconnectLms">{{ t('intravox', 'Disconnect') }}</button>
       </div>
-      <div v-else-if="userConnectionStatus === 'loading'" class="lms-status">
-        <Spinner :label="t('intravox', 'Checking …')" />
-      </div>
+      <Spinner v-else-if="userConnectionStatus === 'loading'" :label="t('intravox', 'Checking …')" />
       <div v-else class="lms-status lms-status-disconnected">
         <span class="status-badge disconnected">{{ t('intravox', 'Not connected') }}</span>
         <div class="connect-actions">

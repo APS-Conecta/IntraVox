@@ -75,7 +75,7 @@ The 3 criteria with partial compliance (1.2.1, 1.2.2, 1.2.5) concern captions an
 |---|---|
 | **4.1.1 Parsing** | Valid HTML via Vue compiler. No duplicate IDs or ARIA conflicts. |
 | **4.1.2 Name, role, value** | ARIA roles on tabs (`role="tablist/tab/tabpanel"`), combobox (`role="combobox/listbox"`), carousel (`role="region"`). `aria-expanded` on dropdowns and on the page structure toggle. The structure panel's tabs implement the full pattern: `aria-controls` pointing at a real tabpanel, roving `tabindex`, and Arrow/Home/End moving focus and selection together. |
-| **4.1.3 Status messages** | `aria-live="polite"` on loading states (including Feed widget). `role="alert"` on error messages. `role="status"` on loading spinners in admin settings. |
+| **4.1.3 Status messages** | `aria-live="polite"` on loading states (including Feed widget). `role="alert"` on error messages. In admin settings, a loading spinner is an image (`role="img"`) with an accessible name: what the tab is loading, or «Cargando…» in a busy button. |
 
 ## Technical details
 
