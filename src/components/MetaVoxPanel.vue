@@ -1,7 +1,7 @@
 <template>
 	<div class="metavox-panel">
 		<div v-if="loading" class="loading">
-			{{ t('intravox', 'Loading metadata …') }}
+			<Spinner :label="t('intravox', 'Loading metadata …')" />
 		</div>
 
 		<div v-else-if="error" class="error-message">
@@ -121,7 +121,8 @@
 			     an untouched form invites a write that has nothing to write. -->
 			<div v-if="hasChanges" class="metadata-actions">
 				<NcButton type="primary" :disabled="saving" @click="save">
-					{{ saving ? t('intravox', 'Saving …') : t('intravox', 'Save') }}
+					<template v-if="saving" #icon><Spinner in-button /></template>
+					{{ t('intravox', 'Save') }}
 				</NcButton>
 			</div>
 		</div>
@@ -134,6 +135,7 @@ import { generateOcsUrl } from '@nextcloud/router'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate } from '@nextcloud/l10n'
 import { NcTextField, NcSelect, NcCheckboxRadioSwitch, NcButton } from '@nextcloud/vue'
+import { Spinner } from '../aps/spinner.js'
 
 /**
  * Types MetaVox renders with a dedicated picker component that this panel
@@ -160,6 +162,7 @@ const TEXT_FALLBACK_TYPES = ['url', 'user', 'filelink']
 export default {
 	name: 'MetaVoxPanel',
 	components: {
+		Spinner,
 		NcTextField,
 		NcSelect,
 		NcCheckboxRadioSwitch,

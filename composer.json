@@ -28,6 +28,7 @@
     },
     "autoload": {
         "psr-4": {
+            "APS\\Common\\": "vendor/aps/common/src/",
             "OCA\\IntraVox\\": "lib/"
         }
     },

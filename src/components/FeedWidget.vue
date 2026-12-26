@@ -26,21 +26,16 @@
       <button :title="t('intravox', 'Fetch the latest items now')"
         type="button"
         class="feed-widget-refresh"
-        :disabled="refreshing"
         @click="refresh"
       >
-        <Refresh :size="14" :class="{ 'feed-widget-refresh--spinning': refreshing }" />
-        <span>{{ refreshing
-        	// TRANSLATORS: Label of the feed refresh button while it is busy
-        	? t('intravox', 'Refreshing …')
-        	// TRANSLATORS: Verb: label of the feed refresh button
-        	: t('intravox', 'Refresh') }}</span>
+        <Refresh :size="14" />
+        <!-- TRANSLATORS: Verb: label of the feed refresh button -->
+        <span>{{ t('intravox', 'Refresh') }}</span>
       </button>
     </header>
 
     <div v-if="loading" class="feed-widget-loading" role="status">
-      <NcLoadingIcon :size="32" />
-      <p>{{ t('intravox', 'Loading feed …') }}</p>
+      <Spinner :label="t('intravox', 'Loading feed …')" />
     </div>
 
     <div v-else-if="error" class="feed-widget-error">
@@ -136,7 +131,7 @@ import { translate, translatePlural } from '@nextcloud/l10n';
 import { generateUrl } from '@nextcloud/router';
 import { fetchFeedBatched } from '../utils/feedBatcher.js';
 import { feedErrorMessage } from '../utils/feedErrorMessage.js';
-import { NcLoadingIcon } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import AlertCircle from 'vue-material-design-icons/AlertCircle.vue';
 import RssBox from 'vue-material-design-icons/RssBox.vue';
 import Refresh from 'vue-material-design-icons/Refresh.vue';
@@ -149,7 +144,7 @@ import FeedArticleModal from './feed/FeedArticleModal.vue';
 export default {
   name: 'FeedWidget',
   components: {
-    NcLoadingIcon,
+    Spinner,
     AlertCircle,
     RssBox,
     Refresh,
@@ -186,7 +181,6 @@ export default {
       fetchedAt: null,
       feedSource: '',
       isStale: false,
-      refreshing: false,
       nu: Date.now(),
       loading: true,
       error: null,
@@ -374,13 +368,8 @@ export default {
      * background when content goes stale — what a reader lacks is not
      * automation but the ability to say "now".
      */
-    async refresh() {
-      this.refreshing = true;
-      try {
-        await this.fetchFeed(true);
-      } finally {
-        this.refreshing = false;
-      }
+    refresh() {
+      return this.fetchFeed(true);
     },
     t(app, text, vars) {
       return translate(app, text, vars);
@@ -672,22 +661,5 @@ export default {
 .feed-widget-refresh:focus-visible:not(:disabled) {
   background: var(--color-background-hover);
   color: var(--color-main-text);
-}
-
-.feed-widget-refresh:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.feed-widget-refresh--spinning {
-  animation: feed-widget-spin 1s linear infinite;
-}
-
-@keyframes feed-widget-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .feed-widget-refresh--spinning { animation: none; }
 }
 </style>

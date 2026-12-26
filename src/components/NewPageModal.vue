@@ -56,8 +56,7 @@
       <div v-else id="intravox-newpage-panel-template" class="mode-content" role="tabpanel" aria-labelledby="intravox-newpage-tab-template">
         <!-- Loading state -->
         <div v-if="loadingTemplates" class="templates-loading">
-          <NcLoadingIcon :size="32" />
-          <span>{{ t('intravox', 'Loading templates …') }}</span>
+          <Spinner :label="t('intravox', 'Loading templates …')" />
         </div>
 
         <!-- No templates -->
@@ -114,7 +113,8 @@
 import { translate } from '@nextcloud/l10n';
 import { generateUrl } from '@nextcloud/router';
 import axios from '@nextcloud/axios';
-import { NcModal, NcButton, NcLoadingIcon } from '@nextcloud/vue';
+import { NcModal, NcButton } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import FileOutline from 'vue-material-design-icons/FileOutline.vue';
 import FileDocumentMultipleOutline from 'vue-material-design-icons/FileDocumentMultipleOutline.vue';
 import TemplatePreviewCard from './TemplatePreviewCard.vue';
@@ -124,7 +124,7 @@ export default {
   components: {
     NcModal,
     NcButton,
-    NcLoadingIcon,
+    Spinner,
     FileOutline,
     FileDocumentMultipleOutline,
     TemplatePreviewCard

@@ -36,8 +36,7 @@
       </header>
 
       <div v-if="loading" class="feed-article-state" role="status">
-        <NcLoadingIcon :size="32" />
-        <p>{{ t('intravox', 'Loading article …') }}</p>
+        <Spinner :label="t('intravox', 'Loading article …')" />
       </div>
 
       <div v-else-if="error" class="feed-article-state">
@@ -100,13 +99,14 @@
 import axios from '@nextcloud/axios';
 import { translate } from '@nextcloud/l10n';
 import { generateUrl } from '@nextcloud/router';
-import { NcModal, NcLoadingIcon } from '@nextcloud/vue';
+import { NcModal } from '@nextcloud/vue';
+import { Spinner } from '../../aps/spinner.js';
 import AlertCircle from 'vue-material-design-icons/AlertCircle.vue';
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue';
 
 export default {
   name: 'FeedArticleModal',
-  components: { NcModal, NcLoadingIcon, AlertCircle, OpenInNew },
+  components: { NcModal, Spinner, AlertCircle, OpenInNew },
   props: {
     item: {
       type: Object,

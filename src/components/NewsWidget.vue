@@ -11,8 +11,7 @@
     </div>
 
     <div v-if="loading" class="news-loading">
-      <NcLoadingIcon :size="32" />
-      <span>{{ t('intravox', 'Loading news …') }}</span>
+      <Spinner :label="t('intravox', 'Loading news …')" />
     </div>
 
     <div v-else-if="error" class="news-error">
@@ -40,7 +39,7 @@
 </template>
 
 <script>
-import { NcLoadingIcon } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
@@ -53,7 +52,7 @@ import NewsLayoutCarousel from './news/NewsLayoutCarousel.vue';
 export default {
   name: 'NewsWidget',
   components: {
-    NcLoadingIcon,
+    Spinner,
     AlertCircle,
     Newspaper,
     NewsLayoutList,

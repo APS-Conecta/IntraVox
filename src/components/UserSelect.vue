@@ -12,7 +12,7 @@
         @focus="showResults = true"
         @keydown.escape="showResults = false"
       />
-      <NcLoadingIcon v-if="searching" :size="16" class="search-loading" />
+      <Spinner v-if="searching" :label="t('intravox', 'Loading …')" class="search-loading" />
     </div>
 
     <!-- Search results dropdown -->
@@ -67,7 +67,8 @@
 </template>
 
 <script>
-import { NcAvatar, NcLoadingIcon } from '@nextcloud/vue';
+import { NcAvatar } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
@@ -80,7 +81,7 @@ export default {
   name: 'UserSelect',
   components: {
     NcAvatar,
-    NcLoadingIcon,
+    Spinner,
     Magnify,
     Close,
     Check,

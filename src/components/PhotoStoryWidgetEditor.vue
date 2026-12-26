@@ -42,11 +42,11 @@
           {{ t('intravox', 'Leave blank to search MetaVox-tagged photos across all folders — requires at least one filter below.') }}
         </template>
       </p>
-      <div class="ps-capability-badge" :class="{ rich: metaVoxAvailable }">
+      <Spinner v-if="capLoading" :label="t('intravox', 'Checking capabilities …')" />
+      <div v-else class="ps-capability-badge" :class="{ rich: metaVoxAvailable }">
         <CheckCircle v-if="metaVoxAvailable" :size="14" />
         <AlertCircle v-else :size="14" />
-        <span v-if="capLoading">{{ t('intravox', 'Checking capabilities …') }}</span>
-        <span v-else-if="metaVoxAvailable">{{ t('intravox', 'MetaVox: rich metadata available') }}</span>
+        <span v-if="metaVoxAvailable">{{ t('intravox', 'MetaVox: rich metadata available') }}</span>
         <span v-else>{{ t('intravox', 'MetaVox: basic EXIF only') }}</span>
       </div>
     </div>
@@ -382,10 +382,12 @@ import ViewModule from 'vue-material-design-icons/ViewModule.vue';
 import Calendar from 'vue-material-design-icons/Calendar.vue';
 import Plus from 'vue-material-design-icons/Plus.vue';
 import Close from 'vue-material-design-icons/Close.vue';
+import { Spinner } from '../aps/spinner.js';
 
 export default {
   name: 'PhotoStoryWidgetEditor',
   components: {
+    Spinner,
     NcButton,
     NcCheckboxRadioSwitch,
     NcSelect,

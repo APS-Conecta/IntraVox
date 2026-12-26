@@ -6,7 +6,7 @@
     @click.stop
   >
     <div v-if="!leaflet && !fallback" class="ps-day-map-state">
-      <NcLoadingIcon :size="16" />
+      <Spinner :label="t('intravox', 'Loading map …')" />
     </div>
     <div v-else-if="fallback" class="ps-day-map-fallback">
       <MapMarker :size="16" />
@@ -18,7 +18,7 @@
 
 <script>
 import { translate } from '@nextcloud/l10n';
-import { NcLoadingIcon } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import MapMarker from 'vue-material-design-icons/MapMarker.vue';
 
 // Module-level cache so we only import Leaflet once across all day-maps on a page
@@ -35,7 +35,7 @@ function loadLeafletModule() {
 
 export default {
   name: 'PhotoStoryDayMap',
-  components: { NcLoadingIcon, MapMarker },
+  components: { Spinner, MapMarker },
   props: {
     points: { type: Array, required: true },
     height: { type: Number, default: 160 },

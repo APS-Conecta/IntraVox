@@ -22,4 +22,4 @@ if (isset($_['pageData']) && $_['pageData']) {
 <div id="app-intravox"
      data-unique-id="<?php p($_['uniqueId'] ?? ''); ?>"
      data-is-public="<?php p(($_['isPublicShare'] ?? false) ? 'true' : 'false'); ?>"
-     data-token="<?php p($_['shareToken'] ?? ''); ?>"></div>
+     data-token="<?php p($_['shareToken'] ?? ''); ?>"><?php print_unescaped(\APS\Common\StartupScreen::html('Inicio')); ?></div>

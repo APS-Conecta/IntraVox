@@ -95,13 +95,14 @@
         <button class="disconnect-button" @click="disconnectLms">{{ t('intravox', 'Disconnect') }}</button>
       </div>
       <div v-else-if="userConnectionStatus === 'loading'" class="lms-status">
-        <span class="status-badge loading">{{ t('intravox', 'Checking …') }}</span>
+        <Spinner :label="t('intravox', 'Checking …')" />
       </div>
       <div v-else class="lms-status lms-status-disconnected">
         <span class="status-badge disconnected">{{ t('intravox', 'Not connected') }}</span>
         <div class="connect-actions">
           <button v-if="selectedConnectionAuthMode !== 'token'" class="connect-button" @click="startOAuth" :disabled="oauthLoading">
-            {{ oauthLoading ? t('intravox', 'Connecting …') : t('intravox', 'Connect your account') }}
+            <Spinner v-if="oauthLoading" in-button />
+            {{ t('intravox', 'Connect your account') }}
           </button>
           <button v-if="selectedConnectionType === 'moodle' || selectedConnectionType === 'brightspace'" class="connect-button secondary" @click="showManualToken = !showManualToken">
             {{ t('intravox', 'Enter token manually') }}
@@ -114,7 +115,8 @@
             :placeholder="t('intravox', 'Paste your API token here')"
           />
           <button @click="saveManualToken" :disabled="!manualToken || manualTokenSaving">
-            {{ manualTokenSaving ? t('intravox', 'Saving …') : t('intravox', 'Save token') }}
+            <Spinner v-if="manualTokenSaving" in-button />
+            {{ t('intravox', 'Save token') }}
           </button>
         </div>
         <p v-if="connectError" class="field-error">{{ connectError }}</p>
@@ -137,7 +139,7 @@
     <!-- Moodle forum selector (when News + course selected) -->
     <div v-if="isMoodleType && localWidget.connectionId && localWidget.contentType === 'news' && localWidget.courseId" class="form-group">
       <label for="feed-moodle-forum">{{ t('intravox', 'Forum (optional)') }}</label>
-      <div v-if="moodleForumsLoading" class="field-hint">{{ t('intravox', 'Loading …') }}</div>
+      <Spinner v-if="moodleForumsLoading" :label="t('intravox', 'Loading …')" />
       <template v-else>
         <select id="feed-moodle-forum" v-model="localWidget.moodleForumId" @change="emitUpdate">
           <option value="">{{ t('intravox', 'All forums') }}</option>
@@ -164,7 +166,7 @@
     <div v-if="isJiraType && localWidget.connectionId" class="form-group">
       <!-- TRANSLATORS: Noun: label of the project field -->
       <label for="feed-jira-project">{{ t('intravox', 'Project') }}</label>
-      <div v-if="jiraProjectsLoading" class="field-hint">{{ t('intravox', 'Loading …') }}</div>
+      <Spinner v-if="jiraProjectsLoading" :label="t('intravox', 'Loading …')" />
       <template v-else>
         <select id="feed-jira-project" v-model="localWidget.jiraProject" @change="emitUpdate">
           <option value="">{{ t('intravox', 'All projects') }}</option>
@@ -199,7 +201,7 @@
     <!-- SharePoint list/library selector -->
     <div v-if="isSharePointType && localWidget.connectionId && (localWidget.contentType === 'documents' || localWidget.contentType === 'list')" class="form-group">
       <label for="feed-sp-list">{{ localWidget.contentType === 'documents' ? t('intravox', 'Document library') : t('intravox', 'List') }}</label>
-      <div v-if="spListsLoading" class="field-hint">{{ t('intravox', 'Loading …') }}</div>
+      <Spinner v-if="spListsLoading" :label="t('intravox', 'Loading …')" />
       <template v-else>
         <select id="feed-sp-list" v-model="localWidget.listId" @change="emitUpdate">
           <option value="">{{ t('intravox', 'Select …') }}</option>
@@ -212,7 +214,7 @@
     <!-- Course selection (for LMS types) -->
     <div v-if="isLmsType && localWidget.connectionId && showCourseIdField" class="form-group">
       <label for="feed-course-id">{{ t('intravox', 'Course (optional)') }}</label>
-      <div v-if="coursesLoading" class="field-hint">{{ t('intravox', 'Loading courses …') }}</div>
+      <Spinner v-if="coursesLoading" :label="t('intravox', 'Loading courses …')" />
       <template v-else-if="courses.length > 0 && !manualCourseId">
         <select id="feed-course-id" v-model="localWidget.courseId" @change="onCourseChange">
           <option value="">{{ t('intravox', 'All courses') }}</option>
@@ -444,10 +446,12 @@ import { defineAsyncComponent } from 'vue';
 import axios from '@nextcloud/axios';
 import { translate } from '@nextcloud/l10n';
 import { generateUrl } from '@nextcloud/router';
+import { Spinner } from '../aps/spinner.js';
 
 export default {
   name: 'FeedWidgetEditor',
   components: {
+    Spinner,
     NcTextField,
     NcSelect,
     NcCheckboxRadioSwitch,
@@ -1336,11 +1340,6 @@ export default {
   border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
 }
 
-.status-badge.loading {
-  background: var(--color-background-dark);
-  color: var(--color-text-maxcontrast);
-}
-
 .disconnect-button {
   padding: 4px 10px;
   border: 1px solid var(--color-border);
@@ -1362,6 +1361,9 @@ export default {
 }
 
 .connect-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 14px;
   border: none;
   border-radius: var(--border-radius);
@@ -1401,6 +1403,9 @@ export default {
 }
 
 .manual-token-input button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);

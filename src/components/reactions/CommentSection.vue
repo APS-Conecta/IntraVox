@@ -47,7 +47,7 @@
 
 		<!-- Comment list -->
 		<div v-if="loading" class="comment-section__loading">
-			<NcLoadingIcon :size="32" />
+			<Spinner :label="t('intravox', 'Loading …')" />
 		</div>
 
 		<div v-else-if="comments.length === 0" class="comment-section__empty">
@@ -105,7 +105,8 @@
 </template>
 
 <script>
-import { NcAvatar, NcButton, NcSelect, NcLoadingIcon } from '@nextcloud/vue'
+import { NcAvatar, NcButton, NcSelect } from '@nextcloud/vue'
+import { Spinner } from '../../aps/spinner.js'
 import { translate } from '@nextcloud/l10n'
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import Send from 'vue-material-design-icons/Send.vue'
@@ -120,7 +121,7 @@ export default {
 		NcAvatar,
 		NcButton,
 		NcSelect,
-		NcLoadingIcon,
+		Spinner,
 		CommentTextOutline,
 		Send,
 		Close,

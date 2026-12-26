@@ -18,7 +18,7 @@
       </template>
 
       <div v-if="loadingMetadata" class="loading">
-        {{ t('intravox', 'Loading properties …') }}
+        <Spinner :label="t('intravox', 'Loading properties …')" />
       </div>
 
       <div v-else-if="metadataError" class="error-message">
@@ -134,7 +134,7 @@
 
       <div class="versions-container">
         <div v-if="loadingVersions" class="loading">
-          {{ t('intravox', 'Loading versions …') }}
+          <Spinner :label="t('intravox', 'Loading versions …')" />
         </div>
 
         <div v-else-if="versionError" class="error-message">
@@ -239,10 +239,12 @@ import Translate from 'vue-material-design-icons/Translate.vue';
 import MetaVoxIcon from './icons/MetaVoxIcon.vue';
 import TranslationsPanel from './TranslationsPanel.vue';
 import MetaVoxPanel from './MetaVoxPanel.vue';
+import { Spinner } from '../aps/spinner.js';
 
 export default {
   name: 'PageDetailsSidebar',
   components: {
+    Spinner,
     NcAppSidebar,
     NcAppSidebarTab,
     NcButton,

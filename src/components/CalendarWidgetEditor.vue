@@ -52,8 +52,7 @@
       <label class="editor-label">{{ t('intravox', 'Calendars') }}</label>
 
       <div v-if="loadingCalendars" class="calendars-loading">
-        <NcLoadingIcon :size="20" />
-        <span>{{ t('intravox', 'Loading calendars …') }}</span>
+        <Spinner :label="t('intravox', 'Loading calendars …')" />
       </div>
 
       <div v-else-if="calendars.length === 0" class="calendars-empty">
@@ -178,7 +177,8 @@
 </template>
 
 <script>
-import { NcCheckboxRadioSwitch, NcLoadingIcon } from '@nextcloud/vue';
+import { NcCheckboxRadioSwitch } from '@nextcloud/vue';
+import { Spinner } from '../aps/spinner.js';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
@@ -187,7 +187,7 @@ export default {
   name: 'CalendarWidgetEditor',
   components: {
     NcCheckboxRadioSwitch,
-    NcLoadingIcon,
+    Spinner,
   },
   props: {
     widget: {

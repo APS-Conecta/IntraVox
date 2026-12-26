@@ -62,8 +62,8 @@
           :disabled="!selectedHtmlFile || isUploading"
           class="btn btn-primary"
         >
-          <span v-if="isUploading" class="spinner"></span>
-          {{ isUploading ? t('intravox', 'Importing …') : t('intravox', 'Import HTML export') }}
+          <Spinner v-if="isUploading" in-button />
+          {{ t('intravox', 'Import HTML export') }}
         </button>
       </div>
 
@@ -94,11 +94,13 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { translate, translatePlural } from '@nextcloud/l10n'
 import PageTreeSelect from '../../components/PageTreeSelect.vue'
+import { Spinner } from '../../aps/spinner.js'
 
 export default {
   name: 'ConfluenceImport',
 
   components: {
+    Spinner,
     PageTreeSelect
   },
 
@@ -188,7 +190,7 @@ export default {
 
       this.isUploading = true
       this.uploadProgress = 0
-      this.uploadStatus = this.t('intravox', 'Uploading ZIP file …')
+      this.uploadStatus = this.t('intravox', 'Uploading ZIP file …') // loading-check: status line, the step beside the progress bar
       this.htmlImportResult = null
 
       try {
@@ -211,7 +213,7 @@ export default {
                 (progressEvent.loaded * 100) / progressEvent.total
               )
               if (this.uploadProgress === 100) {
-                this.uploadStatus = this.t('intravox', 'Processing import on server …')
+                this.uploadStatus = this.t('intravox', 'Processing import on server …') // loading-check: status line, the step beside the progress bar
               }
             },
           }
@@ -327,6 +329,9 @@ label {
 
 .method-btn,
 .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 20px;
   border: 1px solid #ddd;
   border-radius: 4px;
@@ -405,21 +410,6 @@ label {
 .version-label {
   font-weight: normal;
   opacity: 0.8;
-}
-
-.spinner {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: currentColor;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-  margin-right: 8px;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .import-progress {

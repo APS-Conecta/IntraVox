@@ -38,7 +38,9 @@ the Spanish strings upstream has not translated yet (amended 2026-10-10, IntraVo
 setup leaving the group folder's groups to the administrator once provisioned (amended
 2026-11-12, gestion-aio#112), and the «Inicio» local features of spec IntraVox#34 (amended
 2026-12-22, IntraVox#35): the app block, the news team label, the aviso notification, the site
-header, the site command and the browser test seam. Upstream offers none of them.
+header, the site command and the browser test seam; and aps-common's committed subtree with the
+shared loading screen it draws (amended 2026-12-26, APS-Conecta/.github#117). Upstream offers none
+of them.
 The documentation is this fork's own, written once, in English: upstream's Dutch corpus and sales
 comparisons are retired (2026-10-04), and facts that live outside this repository are cited to
 their owner, never restated.
@@ -90,6 +92,15 @@ their owner, never restated.
   - `lib/Activity/` and its registration in `Application::register()`: Nextcloud 34's registration
     context has no method for an activity provider or setting, and the app publishes no activity
     event (IntraVox#201).
+- Every wait is aps-common's (APS-Conecta/.github#117): `StartupScreen` inside the mount point of
+  `templates/main.php` and `templates/settings/admin.php`, and `Spinner` in `src/`, at its own size
+  in a wait and with `in-button` as the icon of a busy button, which keeps its label. A pull converts
+  the loading texts, the rings and the «Saving …» button labels it brings, and keeps these:
+  - `src/aps/` and `vendor/aps/common/src/` are copies that `make aps-sync` writes and `make aps-drift`,
+    in `ci.yml`, compares; `composer.json` autoloads `APS\Common\` from the second, and `.gitignore`
+    lets it in.
+  - The step beside an import's or export's progress bar stays as text, marked
+    `loading-check: status line`.
 - The «Inicio» local features are kept on every pull from upstream; a pull that rewrites their
   files re-applies them (spec IntraVox#34):
   - **App block:** a widget type that renders another app's Nextcloud dashboard widget for the

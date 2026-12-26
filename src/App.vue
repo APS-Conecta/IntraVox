@@ -176,7 +176,7 @@
         @homepage="homepageUniqueId = $event"
       />
       <div v-if="loading" class="loading" role="status" aria-live="polite">
-        {{ t('intravox', 'Loading …') }}
+        <Spinner :label="t('intravox', 'Loading …')" />
       </div>
 
       <!-- Welcome screen when no pages exist (first install) -->
@@ -401,6 +401,7 @@ import Breadcrumb from './components/Breadcrumb.vue';
 import ShareButton from './components/ShareButton.vue';
 import CacheService from './services/CacheService.js';
 import { isSectionAnchor, scrollToHashAnchor, parseFragment } from './utils/headingAnchors.js';
+import { Spinner } from './aps/spinner.js';
 
 // Lazy-loaded components (only loaded when needed)
 // This reduces initial bundle size and improves first load performance
@@ -436,6 +437,7 @@ const findHomePage = (pages) => {
 export default {
   name: 'App',
   components: {
+    Spinner,
     NcButton,
     NcCheckboxRadioSwitch,
     NcNoteCard,
@@ -2659,6 +2661,7 @@ export default {
 }
 
 .loading, .error {
+  display: grid;
   padding: 40px;
   text-align: center;
   font-size: 16px;

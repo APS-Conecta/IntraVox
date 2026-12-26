@@ -89,6 +89,12 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      # Before composer install: aps-sync rewrites vendor/aps/common/src.
+      - name: aps-common copies are current
+        run: |
+          git clone --depth 1 https://github.com/APS-Conecta/aps-common.git ../aps-common
+          make aps-drift
+
       # Lint before installing: a parse error should be reported as a parse
       # error, not as a confusing autoloader failure during composer install.
       - name: Syntax-check all PHP sources

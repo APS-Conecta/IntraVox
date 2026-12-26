@@ -8,10 +8,10 @@
       @cluster-click="onClusterClick"
     />
 
-    <!-- Loading skeleton -->
-    <!-- TRANSLATORS: Screen-reader text of a loading spinner, not shown on screen -->
-    <div v-if="loading" class="ps-loading" role="status" aria-live="polite" :aria-label="t('intravox', 'Loading photos')">
-      <div v-for="i in 6" :key="i" class="ps-skeleton-tile" aria-hidden="true"></div>
+    <!-- Loading -->
+    <div v-if="loading" class="ps-loading" role="status" aria-live="polite">
+      <!-- TRANSLATORS: Screen-reader text of a loading spinner, not shown on screen -->
+      <Spinner :label="t('intravox', 'Loading photos')" />
     </div>
 
     <!-- Error -->
@@ -256,9 +256,8 @@
       v-if="effectivePaginationMode === 'infinite' && isPagedMode() && pagination.hasMore"
       ref="scrollSentinel"
       class="ps-scroll-sentinel"
-      aria-hidden="true"
     >
-      <span v-if="loadingMore" class="ps-loading-more">{{ t('intravox', 'Loading more photos …') }}</span>
+      <Spinner v-if="loadingMore" :label="t('intravox', 'Loading more photos …')" />
     </div>
 
     <!-- Page buttons (pages mode, more than one page) -->
@@ -325,6 +324,7 @@ import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue';
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue';
 
 import { h, ref } from 'vue';
+import { Spinner } from '../aps/spinner.js';
 const PhotoTile = {
   name: 'PhotoTile',
   props: {
@@ -423,6 +423,7 @@ const PhotoTile = {
 export default {
   name: 'PhotoStoryWidget',
   components: {
+    Spinner,
     AlertCircle,
     ImageMultiple,
     LockOutline,
@@ -1124,11 +1125,6 @@ export default {
   padding: 24px 0;
 }
 
-.ps-loading-more {
-  font-size: 13px;
-  color: var(--ps-text-muted, var(--color-text-maxcontrast));
-}
-
 .ps-truncated {
   margin: 16px 0;
   padding: 10px 14px;
@@ -1202,21 +1198,9 @@ export default {
 }
 
 .ps-loading {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 8px;
-}
-
-.ps-skeleton-tile {
-  aspect-ratio: 1 / 1;
-  background: var(--color-background-hover);
-  border-radius: var(--border-radius);
-  animation: ps-pulse 1.5s infinite ease-in-out;
-}
-
-@keyframes ps-pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+  display: flex;
+  justify-content: center;
+  padding: 40px 20px;
 }
 
 .ps-error,

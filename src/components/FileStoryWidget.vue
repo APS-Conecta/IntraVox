@@ -1,9 +1,9 @@
 <template>
   <div class="file-story-widget" :class="rowBgClass" :style="rowBgStyle">
     <!-- Loading -->
-    <!-- TRANSLATORS: Screen-reader text of a loading spinner, not shown on screen -->
-    <div v-if="loading" class="fs-loading" role="status" aria-live="polite" :aria-label="t('intravox', 'Loading documents')">
-      <div v-for="i in 5" :key="i" class="fs-skeleton-row" aria-hidden="true"></div>
+    <div v-if="loading" class="fs-loading" role="status" aria-live="polite">
+      <!-- TRANSLATORS: Screen-reader text of a loading spinner, not shown on screen -->
+      <Spinner :label="t('intravox', 'Loading documents')" />
     </div>
 
     <!-- Error -->
@@ -220,7 +220,7 @@
       ref="scrollSentinel"
       class="fs-scroll-sentinel"
     >
-      <span v-if="loadingMore" class="fs-loading-more">{{ t('intravox', 'Loading more …') }}</span>
+      <Spinner v-if="loadingMore" :label="t('intravox', 'Loading more …')" />
     </div>
 
     <!-- Page buttons (pages mode, list/tiles only, more than one page) -->
@@ -277,6 +277,7 @@ import CloudOutline from 'vue-material-design-icons/CloudOutline.vue';
 import LockOutline from 'vue-material-design-icons/LockOutline.vue';
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue';
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue';
+import { Spinner } from '../aps/spinner.js';
 
 // FileTypeIcon renders a small mime-icon. Uses NC's `OC.MimeType.getIconUrl()`
 // when available (returns a path to NC's built-in icon SVG), falls back to a
@@ -303,7 +304,7 @@ const FileTypeIcon = {
 
 export default {
   name: 'FileStoryWidget',
-  components: { AlertCircle, FileDocumentOutline, CloudOutline, LockOutline, ChevronLeft, ChevronRight, FileTypeIcon, NcButton },
+  components: { Spinner, AlertCircle, FileDocumentOutline, CloudOutline, LockOutline, ChevronLeft, ChevronRight, FileTypeIcon, NcButton },
   props: {
     widget: { type: Object, required: true },
     rowBackgroundColor: { type: String, default: '' },
@@ -865,20 +866,6 @@ export default {
   text-align: center;
 }
 
-.fs-skeleton-row {
-  width: 100%;
-  height: 48px;
-  background: var(--color-background-dark);
-  border-radius: var(--border-radius);
-  margin-bottom: 4px;
-  animation: fs-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes fs-pulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 0.85; }
-}
-
 .fs-day, .fs-group {
   margin-bottom: 16px;
 }
@@ -1093,11 +1080,6 @@ export default {
   padding: 12px 0;
 }
 
-.fs-loading-more {
-  font-size: 12px;
-  color: var(--fs-text-muted, var(--color-text-maxcontrast));
-}
-
 .fs-truncated {
   margin: 12px 0;
   padding: 8px 12px;
@@ -1126,15 +1108,9 @@ export default {
   color: var(--fs-text, #fff);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fs-skeleton-row {
-    animation: none;
-  }
-}
-
 /* When the row background is dark (e.g. --color-primary-element), the widget
    sits on a saturated surface. Lift muted text, soften hover/border, and keep
-   skeletons/tile-cards readable against the colored backdrop. */
+   tile-cards readable against the colored backdrop. */
 .file-story-widget.fs--on-dark .fs-day-count,
 .file-story-widget.fs--on-dark .fs-group-count {
   background: rgba(255, 255, 255, 0.18);
@@ -1154,10 +1130,6 @@ export default {
 .file-story-widget.fs--on-dark .fs-row-meta,
 .file-story-widget.fs--on-dark :deep(.fs-federated-badge) {
   opacity: 0.82;
-}
-
-.file-story-widget.fs--on-dark .fs-skeleton-row {
-  background: rgba(255, 255, 255, 0.12);
 }
 
 /* Tiles on a dark row: tinted-glass card so the white tile stops "cutting a

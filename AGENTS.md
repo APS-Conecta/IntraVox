@@ -34,6 +34,8 @@ These shared rules are written once in APS-Conecta/.github. The rules of this re
   it (`.github/workflows/release.yml`); a clone runs `npm ci && npm run build`.
   `THIRD-PARTY-NOTICES.md` below its marker (`scripts/third-party-notices.js`; its header names the
   build it needs): a change of a shipped dependency regenerates it.
+  aps-common's copies, `src/aps/` and `vendor/aps/common/src/`: `make aps-sync` writes them from a clone of
+  APS-Conecta/aps-common beside this one, and `make aps-drift` fails when they are behind it.
 - **Walls are load-bearing.** A refactor never removes the server-side guard (`PAGE_PROTECTED`).
 - **The storage root is one configured name** (`groupfolder_name`,
   `lib/Service/Folder/MountName.php`), never a string literal — every resolver, the path stripper

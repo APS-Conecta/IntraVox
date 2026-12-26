@@ -172,10 +172,7 @@
 						type="secondary"
 						:disabled="!addLanguageCode || addingLanguage"
 						@click="addLanguage">
-						<template #icon>
-							<!-- TRANSLATORS: Screen-reader text of a loading spinner, not shown on screen -->
-							<span v-if="addingLanguage" class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
-						</template>
+						<template v-if="addingLanguage" #icon><Spinner in-button /></template>
 						{{ t('intravox', 'Add language') }}
 					</NcButton>
 				</div>
@@ -237,14 +234,9 @@
 									:disabled="installing !== null || cleaningStart !== null"
 									type="primary"
 									@click="installDemoData(lang.code)">
-									<template #icon>
-										<span v-if="installing === lang.code" class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
-									</template>
-									{{ installing === lang.code
-										// TRANSLATORS: Status of the install button while it runs
-										? t('intravox', 'Installing …')
-										// TRANSLATORS: Verb: button that installs demo content
-										: t('intravox', 'Install') }}
+									<template v-if="installing === lang.code" #icon><Spinner in-button /></template>
+									<!-- TRANSLATORS: Verb: button that installs demo content -->
+									{{ t('intravox', 'Install') }}
 								</NcButton>
 							</template>
 							<!-- Already installed: reinstall button -->
@@ -253,14 +245,9 @@
 									:disabled="installing !== null || cleaningStart !== null"
 									type="secondary"
 									@click="showReinstallDialog(lang.code)">
-									<template #icon>
-										<span v-if="installing === lang.code" class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
-									</template>
-									{{ installing === lang.code
-										// TRANSLATORS: Status of the reinstall button while it runs
-										? t('intravox', 'Reinstalling …')
-										// TRANSLATORS: Verb: button that reinstalls demo content
-										: t('intravox', 'Reinstall') }}
+									<template v-if="installing === lang.code" #icon><Spinner in-button /></template>
+									<!-- TRANSLATORS: Verb: button that reinstalls demo content -->
+									{{ t('intravox', 'Reinstall') }}
 								</NcButton>
 							</template>
 							<span v-else class="unavailable">
@@ -273,10 +260,10 @@
 								type="tertiary"
 								@click="showCleanStartDialog(lang.code)">
 								<template #icon>
-									<span v-if="cleaningStart === lang.code" class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
+									<Spinner v-if="cleaningStart === lang.code" in-button />
 									<Broom v-else :size="16" />
 								</template>
-								{{ cleaningStart === lang.code ? t('intravox', 'Resetting …') : t('intravox', 'Clean start') }}
+								{{ t('intravox', 'Clean start') }}
 							</NcButton>
 						</td>
 					</tr>
@@ -384,7 +371,8 @@
 					{{ t('intravox', 'Cancel') }}
 				</NcButton>
 				<NcButton type="error" :disabled="removingLanguage" @click="confirmRemoveLanguage">
-					{{ removingLanguage ? t('intravox', 'Removing …') : t('intravox', 'Remove language') }}
+					<template v-if="removingLanguage" #icon><Spinner in-button /></template>
+					{{ t('intravox', 'Remove language') }}
 				</NcButton>
 			</template>
 		</NcDialog>
@@ -563,7 +551,8 @@
 						type="primary"
 						:disabled="savingDomains"
 						@click="saveVideoDomains">
-						{{ savingDomains ? t('intravox', 'Saving …') : t('intravox', 'Save video settings') }}
+						<template v-if="savingDomains" #icon><Spinner in-button /></template>
+						{{ t('intravox', 'Save video settings') }}
 					</NcButton>
 				</div>
 			</div>
@@ -655,9 +644,10 @@
 						:disabled="!exportLanguage || exporting"
 						@click="downloadExport">
 						<template #icon>
-							<Download :size="20" />
+							<Spinner v-if="exporting" in-button />
+							<Download v-else :size="20" />
 						</template>
-						{{ exporting ? t('intravox', 'Exporting …') : t('intravox', 'Download export') }}
+						{{ t('intravox', 'Download export') }}
 					</NcButton>
 
 					<!-- Export Progress -->
@@ -731,9 +721,10 @@
 						:disabled="!importFile || importing"
 						@click="startImport">
 						<template #icon>
-							<Upload :size="20" />
+							<Spinner v-if="importing" in-button />
+							<Upload v-else :size="20" />
 						</template>
-						{{ importing ? t('intravox', 'Importing …') : t('intravox', 'Start import') }}
+						{{ t('intravox', 'Start import') }}
 					</NcButton>
 
 					<!-- Import Progress -->
@@ -824,7 +815,8 @@
 						type="primary"
 						:disabled="savingEngagement"
 						@click="saveEngagementSettings">
-						{{ savingEngagement ? t('intravox', 'Saving …') : t('intravox', 'Save engagement settings') }}
+						<template v-if="savingEngagement" #icon><Spinner in-button /></template>
+						{{ t('intravox', 'Save engagement settings') }}
 					</NcButton>
 				</div>
 			</div>
@@ -870,8 +862,7 @@
 
 					<!-- Loading state -->
 					<div v-if="loadingMetavoxFields" class="loading-fields">
-						<span class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
-						{{ t('intravox', 'Loading MetaVox fields …') }}
+						<Spinner :label="t('intravox', 'Loading MetaVox fields …')" />
 					</div>
 
 					<!-- No date fields available -->
@@ -933,7 +924,8 @@
 								type="primary"
 								:disabled="savingPublication"
 								@click="savePublicationSettings">
-								{{ savingPublication ? t('intravox', 'Saving …') : t('intravox', 'Save publication settings') }}
+								<template v-if="savingPublication" #icon><Spinner in-button /></template>
+								{{ t('intravox', 'Save publication settings') }}
 							</NcButton>
 						</div>
 					</template>
@@ -952,8 +944,7 @@
 				</p>
 
 				<div v-if="loadingShares" class="shares-loading">
-					<span class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
-					{{ t('intravox', 'Loading shares …') }}
+					<Spinner :label="t('intravox', 'Loading shares …')" />
 				</div>
 
 				<NcNoteCard v-else-if="activeShares.length === 0" type="info">
@@ -1044,10 +1035,10 @@
 						:disabled="scanningOrphaned"
 						@click="scanOrphanedFolders">
 						<template #icon>
-							<span v-if="scanningOrphaned" class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
+							<Spinner v-if="scanningOrphaned" in-button />
 							<DatabaseSearch v-else :size="20" />
 						</template>
-						{{ scanningOrphaned ? t('intravox', 'Scanning …') : t('intravox', 'Scan for orphaned data') }}
+						{{ t('intravox', 'Scan for orphaned data') }}
 					</NcButton>
 				</div>
 
@@ -1334,10 +1325,8 @@
 					<!-- Test connection -->
 					<div class="connection-test">
 						<NcButton type="tertiary" :disabled="!conn.id || testingConnection === index" @click="testFeedConnection(index)">
-							<template #icon>
-								<span v-if="testingConnection === index" class="icon-loading-small" role="status" :aria-label="t('intravox', 'Loading')"></span>
-							</template>
-							{{ testingConnection === index ? t('intravox', 'Testing …') : t('intravox', 'Test connection') }}
+							<template v-if="testingConnection === index" #icon><Spinner in-button /></template>
+							{{ t('intravox', 'Test connection') }}
 						</NcButton>
 						<span v-if="!conn.id" class="field-hint">{{ t('intravox', 'Save connections first to test') }}</span>
 					</div>
@@ -1359,7 +1348,8 @@
 						{{ t('intravox', '+ Add connection') }}
 					</NcButton>
 					<NcButton type="primary" @click="saveFeedConnections" :disabled="feedConnectionsSaving">
-						{{ feedConnectionsSaving ? t('intravox', 'Saving …') : t('intravox', 'Save connections') }}
+						<template v-if="feedConnectionsSaving" #icon><Spinner in-button /></template>
+						{{ t('intravox', 'Save connections') }}
 					</NcButton>
 					<span class="feed-connection-actions-spacer"></span>
 					<NcButton type="tertiary" @click="exportFeedConnections" :disabled="feedConnections.length === 0">
@@ -1420,7 +1410,8 @@
 					{{ t('intravox', 'Cancel') }}
 				</NcButton>
 				<NcButton type="primary" :disabled="migratingOrphaned" @click="executeMigrate">
-					{{ migratingOrphaned ? t('intravox', 'Recovering …') : t('intravox', 'Start recovery') }}
+					<template v-if="migratingOrphaned" #icon><Spinner in-button /></template>
+					{{ t('intravox', 'Start recovery') }}
 				</NcButton>
 			</template>
 		</NcDialog>
@@ -1458,7 +1449,8 @@
 					{{ t('intravox', 'Cancel') }}
 				</NcButton>
 				<NcButton type="error" :disabled="cleaningOrphaned" @click="executeOrphanedCleanup">
-					{{ cleaningOrphaned ? t('intravox', 'Deleting …') : t('intravox', 'Delete permanently') }}
+					<template v-if="cleaningOrphaned" #icon><Spinner in-button /></template>
+					{{ t('intravox', 'Delete permanently') }}
 				</NcButton>
 			</template>
 		</NcDialog>
@@ -1494,10 +1486,12 @@ import SupportSettings from './SupportSettings.vue'
 import InicioAdoption from './InicioAdoption.vue'
 import { subscriptionNudge as buildSubscriptionNudge } from '../composables/useSubscriptionNudge.js'
 import { feedErrorMessage } from '../utils/feedErrorMessage.js'
+import { Spinner } from '../aps/spinner.js'
 
 export default {
 	name: 'AdminSettings',
 	components: {
+		Spinner,
 		NcButton,
 		NcDialog,
 		NcNoteCard,
@@ -2709,7 +2703,7 @@ export default {
 			this.exporting = true
 			this.exportProgress = 0
 			this.exportComplete = false
-			this.exportStatusText = this.t('intravox', 'Preparing export …')
+			this.exportStatusText = this.t('intravox', 'Preparing export …') // loading-check: status line, the step beside the progress bar
 
 			try {
 				// Choose endpoint based on format
@@ -2803,7 +2797,7 @@ export default {
 			this.importing = true
 			this.importProgress = 0
 			this.importResult = null
-			this.importStatusText = this.t('intravox', 'Uploading ZIP file …')
+			this.importStatusText = this.t('intravox', 'Uploading ZIP file …') // loading-check: status line, the step beside the progress bar
 
 			try {
 				const formData = new FormData()
@@ -2839,7 +2833,7 @@ export default {
 							// Simulate processing progress
 							const processingProgress = 50 + Math.min(45, Math.floor(Math.random() * 30))
 							this.importProgress = processingProgress
-							this.importStatusText = this.t('intravox', 'Processing import on server …')
+							this.importStatusText = this.t('intravox', 'Processing import on server …') // loading-check: status line, the step beside the progress bar
 						}
 					}
 				)
@@ -3397,20 +3391,6 @@ export default {
 .message.error {
 	background-color: var(--color-error-hover);
 	color: var(--color-error-text);
-}
-
-.icon-loading-small {
-	display: inline-block;
-	width: 16px;
-	height: 16px;
-	border: 2px solid transparent;
-	border-top-color: currentColor;
-	border-radius: 50%;
-	animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-	to { transform: rotate(360deg); }
 }
 
 .icon-download {

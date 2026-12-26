@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IntraVox 3.4.3\n"
 "Report-Msgid-Bugs-To: translations@nextcloud.com\n"
-"POT-Creation-Date: 2026-12-26 01:58+0000\n"
+"POT-Creation-Date: 2026-12-26 09:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -172,9 +172,6 @@ msgstr ""
 
 #. Column header, keep short
 msgid "Actions"
-msgstr ""
-
-msgid "Activating …"
 msgstr ""
 
 #. Adjective: screen-reader state of an enabled feed connection switch, not
@@ -859,9 +856,6 @@ msgstr ""
 msgid "Connected. This window will close."
 msgstr ""
 
-msgid "Connecting …"
-msgstr ""
-
 #. Noun: label of the feed connection field
 msgid "Connection"
 msgstr ""
@@ -1201,9 +1195,6 @@ msgid "Delete table"
 msgstr ""
 
 msgid "Delete widget"
-msgstr ""
-
-msgid "Deleting …"
 msgstr ""
 
 msgid "Deletion failed"
@@ -1555,9 +1546,6 @@ msgid "Export your Confluence space as HTML (Space Tools → Content Tools → E
 msgstr ""
 
 msgid "Export your IntraVox pages for backup or migration."
-msgstr ""
-
-msgid "Exporting …"
 msgstr ""
 
 #. Adjective: group heading of extra profile fields -->
@@ -2162,9 +2150,6 @@ msgstr ""
 msgid "Import/export"
 msgstr ""
 
-msgid "Importing …"
-msgstr ""
-
 #. Lowercase, shown in brackets after the name of a disabled connection
 msgid "inactive"
 msgstr ""
@@ -2218,10 +2203,6 @@ msgstr ""
 
 #. Status of demo content, keep short
 msgid "Installed"
-msgstr ""
-
-#. Status of the install button while it runs
-msgid "Installing …"
 msgstr ""
 
 msgid "Internal page"
@@ -2529,10 +2510,6 @@ msgid "List"
 msgstr ""
 
 msgid "List items"
-msgstr ""
-
-#. Screen-reader text of a loading spinner, not shown on screen
-msgid "Loading"
 msgstr ""
 
 msgid "Loading …"
@@ -3711,9 +3688,6 @@ msgstr ""
 msgid "Recover orphaned data"
 msgstr ""
 
-msgid "Recovering …"
-msgstr ""
-
 msgid "Recovery failed"
 msgstr ""
 
@@ -3727,10 +3701,6 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
-#. Label of the feed refresh button while it is busy
-msgid "Refreshing …"
-msgstr ""
-
 #. Verb: button that creates a new feed URL
 msgid "Regenerate"
 msgstr ""
@@ -3740,10 +3710,6 @@ msgid "Reinstall"
 msgstr ""
 
 msgid "Reinstall demo data"
-msgstr ""
-
-#. Status of the reinstall button while it runs
-msgid "Reinstalling …"
 msgstr ""
 
 #. Verb: button
@@ -3790,9 +3756,6 @@ msgstr ""
 msgid "Remove subscription key"
 msgstr ""
 
-msgid "Removing …"
-msgstr ""
-
 #. Verb: button
 msgid "Rename"
 msgstr ""
@@ -3816,9 +3779,6 @@ msgstr ""
 
 #. Tooltip of a disabled display-mode button in the photo widget settings
 msgid "Requires metadata not available in this folder"
-msgstr ""
-
-msgid "Resetting …"
 msgstr ""
 
 msgid "Response mapping"
@@ -3912,16 +3872,7 @@ msgstr ""
 msgid "Save video settings"
 msgstr ""
 
-msgid "Saving …"
-msgstr ""
-
-msgid "Saving …"
-msgstr ""
-
 msgid "Scan for orphaned data"
-msgstr ""
-
-msgid "Scanning …"
 msgstr ""
 
 #. Publication status of a page with a future start date, keep short
@@ -4087,9 +4038,6 @@ msgid "Send"
 msgstr ""
 
 msgid "Send report now"
-msgstr ""
-
-msgid "Sending …"
 msgstr ""
 
 msgid "September"
@@ -4407,9 +4355,6 @@ msgid "Tenant ID"
 msgstr ""
 
 msgid "Test connection"
-msgstr ""
-
-msgid "Testing …"
 msgstr ""
 
 #. Noun: text widget or a generic text field
@@ -4938,9 +4883,6 @@ msgstr ""
 msgid "Upload to shared library to see files here"
 msgstr ""
 
-msgid "Uploading …"
-msgstr ""
-
 #. Import progress; {percent} is a number from 0 to 100
 msgid "Uploading … {percent}%"
 msgstr ""
@@ -4973,9 +4915,6 @@ msgid "User names or email addresses"
 msgstr ""
 
 msgid "Using global setting (enabled)"
-msgstr ""
-
-msgid "Validating …"
 msgstr ""
 
 #. Placeholder of a value input
