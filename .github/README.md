@@ -40,6 +40,7 @@ IntraVox/
 ├── AGENTS.md          reglas de trabajo para agentes, en inglés
 ├── CHANGELOG.md       registro de cambios
 ├── CONTEXT.md         glosario del dominio, en inglés
+├── NOVEDADES.md       novedades de cada versión, en español
 ├── README.md          README del original, con dos ajustes del fork
 ├── composer.json      dependencias y scripts de PHP
 └── package.json       dependencias y scripts de JavaScript
@@ -103,7 +104,7 @@ Una versión es una etiqueta `v` más la versión de `appinfo/info.xml`; `.githu
    npm run version:sync -- 3.2.3
    ```
 
-2. Registrar los cambios de la versión en `CHANGELOG.md` y fusionar el pull request en `main`.
+2. Registrar los cambios de la versión en `CHANGELOG.md`, escribir en `NOVEDADES.md` la sección `## 3.2.3 - AAAA-MM-DD` con lo que nota una persona (sin ella, `release.yml` falla) y fusionar el pull request en `main`.
 3. Crear y publicar la etiqueta desde `main`; solo un administrador de la organización puede crear una etiqueta `v*` (conjunto de reglas `v-tags-owner-only`):
 
    ```bash
