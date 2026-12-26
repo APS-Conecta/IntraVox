@@ -2,13 +2,6 @@ OC.L10N.register(
     "intravox",
     {
     "Untitled" : "Sin título",
-    "You viewed \"%s\"" : "Has visto \"%s\"",
-    "You created page \"%s\"" : "Has creado la página \"%s\"",
-    "You updated page \"%s\"" : "Has actualizado la página \"%s\"",
-    "You deleted page \"%s\"" : "Has eliminado la página \"%s\"",
-    "You commented on \"%s\"" : "Has comentado en \"%s\"",
-    "You reacted to \"%s\"" : "Has reaccionado a \"%s\"",
-    "IntraVox page activity" : "Actividad de las páginas de Inicio",
     "Folder not found" : "Carpeta no encontrada",
     "Failed to load documents" : "Error al cargar los documentos",
     "PDF" : "PDF",

@@ -164,7 +164,6 @@ IntraVox's deep integration is visible in [`Application.php`](../../../lib/AppIn
 | NC interface | IntraVox implementation | Effect |
 |---|---|---|
 | `OCP\Search\IProvider` | `PageSearchProvider`, `UserSearchProvider` | Pages and people appear in Unified Search |
-| `OCP\Activity\IProvider` | `Activity\Provider` | Page events appear in NC Activity stream |
 | `OCP\EventDispatcher\IEventListener` (×4) | `CommentsEntityListener`, `PageDeletedListener`, `UserDeletedListener`, `GroupMembershipChangedListener` | Reactive cache invalidation, GDPR cleanup |
 | `OCP\Settings\IDelegatedSettings` | `AdminSettings` | Admin panel under NC settings, delegatable to non-admin roles |
 | `OCP\AppFramework\Bootstrap\IBootstrap` | `Application` | Standard NC bootstrap lifecycle |

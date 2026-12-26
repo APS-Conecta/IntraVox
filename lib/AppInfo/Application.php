@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\AppInfo;
 
-use OCA\IntraVox\Activity\Provider as ActivityProvider;
-use OCA\IntraVox\Activity\Setting as ActivitySetting;
 use OCA\IntraVox\Command\SetupCommand;
 use OCA\IntraVox\Command\AddDemoFieldsCommand;
 use OCA\IntraVox\Command\DebugShareCommand;
@@ -97,16 +95,6 @@ class Application extends App implements IBootstrap {
             AddContentSecurityPolicyEvent::class,
             MapTilesCSPListener::class
         );
-
-
-        // Register Activity Provider and Setting for Nextcloud Activity integration
-        // Note: These methods may not be available in all Nextcloud versions
-        if (method_exists($context, 'registerActivityProvider')) {
-            $context->registerActivityProvider(ActivityProvider::class);
-        }
-        if (method_exists($context, 'registerActivitySetting')) {
-            $context->registerActivitySetting(ActivitySetting::class);
-        }
 
         // Register OCC commands
         $context->registerService(SetupCommand::class, function ($c) {

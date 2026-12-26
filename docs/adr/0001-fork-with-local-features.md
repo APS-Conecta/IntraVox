@@ -84,6 +84,10 @@ their owner, never restated.
     on the archive that the release packs (IntraVox#197).
   - `docs/architecture/testing.md` says that no workflow runs the integration suite, and that its
     script needs a `deploy.sh` of one's own (IntraVox#185).
+- A pull leaves out a part of upstream that does nothing here:
+  - `lib/Activity/` and its registration in `Application::register()`: Nextcloud 34's registration
+    context has no method for an activity provider or setting, and the app publishes no activity
+    event (IntraVox#201).
 - The «Inicio» local features are kept on every pull from upstream; a pull that rewrites their
   files re-applies them (spec IntraVox#34):
   - **App block:** a widget type that renders another app's Nextcloud dashboard widget for the

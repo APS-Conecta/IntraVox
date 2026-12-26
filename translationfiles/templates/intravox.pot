@@ -4,9 +4,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: IntraVox 3.3.0\n"
+"Project-Id-Version: IntraVox 3.4.3\n"
 "Report-Msgid-Bugs-To: translations@nextcloud.com\n"
-"POT-Creation-Date: 2026-12-24 03:35+0000\n"
+"POT-Creation-Date: 2026-12-26 01:58+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2245,9 +2245,6 @@ msgid "IntraVox is not yet configured. To get started, you can install demo data
 msgstr ""
 
 msgid "IntraVox page"
-msgstr ""
-
-msgid "IntraVox page activity"
 msgstr ""
 
 msgid "IntraVox pages"
@@ -5179,18 +5176,6 @@ msgstr ""
 msgid "You are not logged in."
 msgstr ""
 
-#. Activity stream entry; %s is the page title
-msgid "You commented on \"%s\""
-msgstr ""
-
-#. Activity stream entry; %s is the page title
-msgid "You created page \"%s\""
-msgstr ""
-
-#. Activity stream entry; %s is the page title
-msgid "You deleted page \"%s\""
-msgstr ""
-
 msgid "You do not have access to this folder"
 msgstr ""
 
@@ -5225,18 +5210,6 @@ msgid "You do not have permission to restore this page"
 msgstr ""
 
 msgid "You need edit permission on both pages to link them"
-msgstr ""
-
-#. Activity stream entry; %s is the page title
-msgid "You reacted to \"%s\""
-msgstr ""
-
-#. Activity stream entry; %s is the page title
-msgid "You updated page \"%s\""
-msgstr ""
-
-#. Activity stream entry; %s is the page title
-msgid "You viewed \"%s\""
 msgstr ""
 
 msgid "You will get a fresh empty homepage and empty navigation."

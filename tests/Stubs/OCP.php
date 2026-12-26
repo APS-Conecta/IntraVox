@@ -592,20 +592,6 @@ interface IEvent {
     public function getObjectName(): string;
 }
 
-interface IProvider {
-    public function parse($language, IEvent $event, ?IEvent $previousEvent = null): IEvent;
-}
-
-interface ISetting {
-    public function getIdentifier(): string;
-    public function getName(): string;
-    public function getPriority(): int;
-    public function canChangeStream(): bool;
-    public function isDefaultEnabledStream(): bool;
-    public function canChangeMail(): bool;
-    public function isDefaultEnabledMail(): bool;
-}
-
 namespace OCP\DB;
 
 class Types {
