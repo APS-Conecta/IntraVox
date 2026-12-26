@@ -6,6 +6,59 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.4.4] - 2026-12-26 — The suite's shared loading screen, and «Inicio» in the texts for staff
+
+### Added
+
+- `THIRD-PARTY-NOTICES.md` names every third-party package that the published app carries, with its version, licence and source. (#6)
+- The App block shows the buttons its app's widget declares, as links: «Pedir días» of «Mis días» is reachable from «Inicio». (#103)
+
+### Changed
+
+- The testing page lists the five workflows in `.github/workflows/`, each with its trigger and what it runs. (#82)
+- The l10n source-string check in CI runs with a read-only token and a 5-minute limit, and also when its own workflow file changes. (#90)
+- A page with no title, the app's name in the notification settings and the RSS feed's title read «Inicio» instead of «IntraVox». (#92)
+- `npm run version:sync` also writes the app's version in `package-lock.json`, and its check fails when the lockfile disagrees. (#147)
+- The published archive leaves out the changelog fragments and the tests and examples of `lsolesen/pel`, and `THIRD-PARTY-NOTICES.md` names the authors whose code `vfile`, `ts-md5` and `@nextcloud/l10n` embed. (#183)
+- The RSS feed's description reads «Páginas de Inicio», and the site name of an open page «Inicio», instead of naming IntraVox. (#186)
+- «Inicio», its public shares and its administration page start on the suite's shared loading screen: Nextcloud's spinner in the middle and, if the app has not started after 20 seconds, a line that says what to do. (#202)
+- Every wait shows the same spinner, with its text only for a screen reader, and a button that is working keeps its label, disabled, with a small spinner as its icon. (#202)
+- CI runs the org's shared loading check: a loading text or a spinner of the app's own fails the pull request (#203).
+
+### Removed
+
+- The background job that asked the external feed connections for content every 10 minutes: no widget read what it stored, so the outside systems get fewer requests and each widget loads as before. (#190)
+
+### Fixed
+
+- A page picked while another pick was still leaving edit mode stays open, and the edit-lock notice always belongs to the open page. (#116)
+- The breadcrumb of a page inside the homepage's own folder names the homepage once, signed in and on a public share of the whole language. (#131)
+- Scrolled to its end, a long page shows its foot whole, at any screen width and on a public share too. (#133)
+- On a phone, the comments’ sort selector drops under the title instead of reaching past the
+  page. (#134)
+- A section's heading and its line hide when every app block under them is hidden for the viewer,
+  such as «Tu día» on «Inicio». They appear with the first block that has something to show. (#135)
+- A long subtitle in an app block, such as a Talk message, takes two lines; its full text shows as the subtitle's tooltip. (#136)
+- The «My language» RSS feed, the external feeds of the feed reader and the title search use the
+  language Nextcloud gives a person who has none of their own, instead of English. An RSS feed
+  follows the language of its owner, not of whoever reads it. (#154)
+- A page picked while «Editar página» still waits for the edit lock opens in read mode, and the page that was left does not stay locked. (#160)
+- A page saved right after the links editor opens no longer fails as «is locked»: the page pickers of all its links share one load of the page tree. (#165)
+- A signed-in page whose content fits the screen does not scroll: its footer ends at the foot of the screen. (#166)
+- A video on a server whose name only contains a platform's name, such as `youtube.com.example.org`, is not taken for that platform's: the page plays it with that server's own options, and the video editor keeps its address. (#167)
+- The server accepts a video on a subdomain of an allowed video service only when the whole host name is well formed. (#167)
+- An external RSS feed that answers in several languages shows each person the answer to their own
+  language, not to the language of whoever read it first. (#169)
+- When the server refuses or fails the edit lock of a page that was left for another one, no message about it shows on the page picked after it. (#172)
+- With the page structure or «Detalles» open, a page that fits the screen does not scroll: the panel is as tall as the page beside it, and a longer panel scrolls inside itself. (#174)
+- The notice about a video server's platform compares whole host names: a server whose name only contains a platform's name, such as `youtube.com.example.org`, gets no notice about that platform when an administrator saves it. (#177)
+- A link whose address has an accent keeps it: `/pedir-días` opens `/pedir-d%C3%ADas` instead of `/pedir-das`, in the menu, the links and image widgets and the App block. A space inside an address is encoded too: `/a b` opens `/a%20b`. An address saved earlier without its letter has to be typed once more. (#180)
+- The App block checks the addresses of its items and of «Abrir …» as it does those of its buttons: an unsafe one does not reach the page. (#180)
+- The Spanish texts for staff call the app «Inicio» instead of «IntraVox»: the search results, the welcome screen, the notes on a hidden page, the RSS feed, public sharing and the feed widget's connections. (#188)
+- A page without a site header, and a public share, write no «Invalid siteHeader data» warning in Nextcloud's log. (#193)
+- An account without access to the intranet's folder gets the welcome screen in every language: where the message about that folder was translated, German among them, the page list answered an error. The message has its Spanish. (#199)
+- The two privacy notices that an administrator sees after saving some video servers are in Spanish. (#200)
+
 ## [3.4.3] - 2026-12-24 — A person reads the intranet in the language the server gives them
 
 ### Fixed
