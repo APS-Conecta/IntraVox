@@ -26,7 +26,7 @@ phpstan, the frontend guards, and the integration suite when a dev server is
 reachable — and when it is not, it says so and withholds the "safe to push"
 verdict rather than printing green over an unproven build.
 
-On the server, five workflows in `.github/workflows/`:
+On the server, six workflows in `.github/workflows/`:
 
 | Workflow | Trigger | What |
 |---|---|---|
@@ -35,6 +35,7 @@ On the server, five workflows in `.github/workflows/`:
 | `l10n.yml` | pull request or push to `main` that changes `src/`, `lib/`, `templates/` or the check's own files | `scripts/check-l10n-sync.js`: the source strings match the manifest and the translation bot can see them |
 | `release.yml` | pull request, `v*` tag | builds and packs the app, then the «Package contents» job runs `scripts/check-package-contents.sh` on the packed archive; on a tag, also signs and publishes it |
 | `aps-agent-rules.yml` | pull request, push to `main` | the organisation's shared agent rules check |
+| `aps-loading-check.yml` | pull request, push to `main` | the organisation's shared loading check: every wait shows aps-common's Spinner |
 
 None of them runs the integration suite: `scripts/run-integration-tests.sh` runs
 it against a dev container.
