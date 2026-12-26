@@ -75,7 +75,7 @@ intravox/
 │   └── *.json             # Translation source files
 ├── lib/
 │   ├── AppInfo/           # Application.php, service registration
-│   ├── BackgroundJob/     # Cron jobs (cache warmup, feed refresh)
+│   ├── BackgroundJob/     # Cron jobs (cache warmup, telemetry)
 │   ├── Command/           # occ commands
 │   ├── Controller/        # API controllers, one per resource
 │   ├── Migration/         # Database migrations
@@ -313,7 +313,6 @@ IntraVox uses a multi-layer caching strategy and resilience patterns to support 
 - **Distributed caching** (Redis/APCu) for page trees, feed results, and people filter results
 - **Singleflight locks** to prevent thundering herd on external feed sources
 - **Circuit breaker** to handle failing external sources gracefully
-- **Background feed refresh** via Nextcloud cron to keep caches warm
 - **Page metadata database index** for fast listing, tree, and search operations
 - **Bundle splitting** (~222 KB main + lazy-loaded editor and widgets)
 - **Progressive rendering** in tree components (50 items per batch)

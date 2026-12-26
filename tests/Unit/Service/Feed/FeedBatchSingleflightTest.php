@@ -43,8 +43,8 @@ class FeedBatchSingleflightTest extends TestCase {
     }
 
     /**
-     * 50 steps of 100ms. The single-feed routes — and FeedRefreshJob — keep the
-     * wait that the singleflight lock exists to provide.
+     * 50 steps of 100ms. The single-feed routes keep the wait that the
+     * singleflight lock exists to provide.
      */
     public function testTheDefaultWaitIsUnchanged(): void {
         $this->assertSame(50, $this->steps($this->service()));

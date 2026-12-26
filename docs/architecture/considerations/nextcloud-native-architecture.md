@@ -189,7 +189,7 @@ The Nextcloud-native foundation handles storage, permissions, versions, sharing,
 - **External-system feed integration** (Moodle, Jira, SharePoint, ICS — see [`FEED_WIDGET.md`](../../features/feed-widget.md))
 - **Confluence import** ([`EXPORT-IMPORT.md`](../../admin/export-import.md))
 - **Distributed caching** (Redis/APCu, request-scoped + static, with group-keyed bucket invalidation)
-- **Background jobs** (cache warmup, feed refresh, geocode warmup, telemetry)
+- **Background jobs** (cache warmup, geocode warmup, telemetry)
 - **Bulk operations** for administrators (`/api/bulk/*`)
 - **Health endpoint** for orchestration (`/api/health`)
 - **Structured metadata via MetaVox** (optional companion app — see next section)

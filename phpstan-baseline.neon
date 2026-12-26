@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Property OCA\\IntraVox\\BackgroundJob\\FeedRefreshJob\:\:\$config is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/BackgroundJob/FeedRefreshJob.php
-
-		-
 			message: '#^Property OCA\\IntraVox\\Command\\CreateLanguageHomepagesCommand\:\:\$logger is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1

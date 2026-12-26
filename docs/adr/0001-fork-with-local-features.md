@@ -84,7 +84,9 @@ their owner, never restated.
     on the archive that the release packs (IntraVox#197).
   - `docs/architecture/testing.md` says that no workflow runs the integration suite, and that its
     script needs a `deploy.sh` of one's own (IntraVox#185).
-- A pull leaves out a part of upstream that does nothing here:
+- A pull leaves out two parts of upstream that do nothing here:
+  - `FeedRefreshJob` and its entry in `appinfo/info.xml`: it filled cache entries under keys that no
+    widget reads (IntraVox#190).
   - `lib/Activity/` and its registration in `Application::register()`: Nextcloud 34's registration
     context has no method for an activity provider or setting, and the app publishes no activity
     event (IntraVox#201).
@@ -124,7 +126,7 @@ their owner, never restated.
     default), and the site command writes in `es` (`InicioPage::LANGUAGE`) whatever language
     `admin` has (IntraVox#152). The RSS feed (its owner's language), the feed reader and the title
     search ask it too (IntraVox#154). The feed reader keeps an RSS source's cache entry per
-    language, and the refresh job asks for `FolderContext::serverLanguage()` (IntraVox#169).
+    language (IntraVox#169).
   - **Addresses outside ASCII:** `UrlSanitizer` percent-encodes the spaces and the characters
     outside ASCII that upstream cuts from the address of a link (a phone number still drops them),
     and the App block passes its buttons', its items' and the widget's own address through it

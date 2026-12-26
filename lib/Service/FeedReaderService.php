@@ -136,7 +136,7 @@ class FeedReaderService {
      * and blocking contradicts the stale-while-revalidate design above. The
      * cost is that an uncached feed being fetched right now yields an empty
      * slot instead of content after 5s; once anything is cached,
-     * CACHE_STALE_TTL covers it and FeedRefreshJob warms it.
+     * CACHE_STALE_TTL covers it.
      */
     private int $singleflightWaitSteps = 50;
 
@@ -2281,15 +2281,10 @@ class FeedReaderService {
     }
 
     /**
-     * The Accept-Language value for the language Nextcloud gives the account. Without an account:
-     * English on a public share, the server's language for the refresh job.
+     * The Accept-Language value for the language Nextcloud gives the account; English without one.
      */
     private function buildAcceptLanguage(?string $userId): string {
-        $langCode = match (true) {
-            $userId !== null => $this->folders->userLanguage($userId),
-            $this->imageProxy->getShareToken() !== null => 'en',
-            default => $this->folders->serverLanguage(),
-        };
+        $langCode = $userId === null ? 'en' : $this->folders->userLanguage($userId);
         return $langCode === 'en' ? 'en' : $langCode . ',en;q=0.9';
     }
 

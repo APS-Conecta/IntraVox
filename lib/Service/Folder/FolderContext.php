@@ -177,11 +177,6 @@ final class FolderContext {
         return $this->language->baseLanguageCode($lang);
     }
 
-    /** The language Nextcloud gives without an account (forced, else the server's default), as a base code. */
-    public function serverLanguage(): string {
-        return $this->language->baseLanguageCode($this->l10nFactory?->getUserLanguage());
-    }
-
     /**
      * The write-target language folder for the current user, creating the
      * language (or default) folder on miss. Honours the getLanguageFolder seam
