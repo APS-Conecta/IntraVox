@@ -23,7 +23,7 @@ test.beforeAll(() => {
 })
 
 const PAGE = '/index.php/apps/intravox/p/page-app-block-editor'
-const BLOCK_TITLE = 'Mis favoritos del equipo'
+const BLOCK_TITLE = `Mis favoritos del equipo ${Date.now()}`
 
 /** Tabs until $locator holds the focus: the element is reachable with the keyboard alone. */
 async function tabTo(page, locator) {
