@@ -110,6 +110,7 @@ class PhotoTimelineBuilderTest extends TestCase {
         return [
             'grouped by the file\'s time' => [['file_id' => 1, 'taken_at' => '2020-06-15T12:00:00+00:00', 'mtime' => $mtime], 'mtime'],
             'without a camera date' => [['file_id' => 1, 'taken_at' => null, 'mtime' => $mtime], 'taken_at'],
+            'with an unreadable camera date' => [['file_id' => 1, 'taken_at' => 'volstrekte onzin', 'mtime' => $mtime], 'taken_at'],
             'with the file\'s time as taken_at' => [['file_id' => 1, 'taken_at' => gmdate(DATE_ATOM, $mtime), 'mtime' => $mtime], 'taken_at'],
         ];
     }
@@ -126,10 +127,26 @@ class PhotoTimelineBuilderTest extends TestCase {
         $this->assertSame([['2026', '2026']], $headings('year'));
     }
 
-    /** A camera's date written with no zone is kept as the server's: the day is the one the camera wrote, at any hour. */
-    public function testAPhotoKeepsTheCamerasDay(): void {
+    /**
+     * A camera's date written with no zone is kept as the server's, and one written with an offset keeps that offset.
+     * The file is saved two days later or, as a phone's copy is, at the moment the photo was taken.
+     *
+     * @return array<string, array{0: string, 1: ?string}>
+     */
+    public static function cameraClocks(): array {
+        return [
+            'no zone' => ['+00:00', '2026-12-30T15:00:00Z'],
+            'Chile' => ['-03:00', '2026-12-30T15:00:00Z'],
+            'Spain' => ['+01:00', '2026-12-30T15:00:00Z'],
+            'Spain, saved as it was taken' => ['+01:00', null],
+        ];
+    }
+
+    /** @dataProvider cameraClocks */
+    public function testAPhotoKeepsTheCamerasDay(string $offset, ?string $saved): void {
         foreach (['00:30', '12:00', '23:30'] as $hour) {
-            $photo = $this->photo(1, "2026-12-28T$hour:00+00:00", ['mtime' => gmmktime(15, 0, 0, 12, 30, 2026)]);
+            $takenAt = "2026-12-28T$hour:00$offset";
+            $photo = $this->photo(1, $takenAt, ['mtime' => strtotime($saved ?? $takenAt)]);
 
             $timeline = $this->builder->computeTimeline([$photo]);
 

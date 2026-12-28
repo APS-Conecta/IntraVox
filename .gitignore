@@ -120,6 +120,7 @@ tests/Browser/support/seeds/calendar-link/
 tests/Browser/support/seeds/calendar-badge/
 tests/Browser/support/seeds/calendar-dates/
 tests/Browser/support/seeds/story-dates/
+tests/Browser/support/seeds/camera-dates/
 tests/Browser/support/seeds/video-host/
 tests/Browser/support/seeds/loading/
 tests/Browser/support/seeds/site-inicio-full/facts-efemerides.json
