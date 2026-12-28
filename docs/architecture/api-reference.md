@@ -1540,6 +1540,16 @@ Returns events from one or more calendars within a time range. Recurring events 
 }
 ```
 
+### Add the Health Days
+
+```
+POST /api/calendar/health-days
+```
+
+Shares the calendar of the health days' link that the site command keeps with the session's account, read only. Takes no parameter. An account that already has the calendar keeps the access it has.
+
+**Responses:** `200` OK, `401` Authentication required, `412` CSRF check failed, `500` The calendar could not be shared
+
 ### Get Calendar Events (Public Share)
 
 ```

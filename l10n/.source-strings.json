@@ -1,6 +1,6 @@
 {
-    "count": 1541,
-    "sha256": "e5f4b1bfc481d398e799524f9e2283a7fe99f893934370ad18655c01574ffc37",
+    "count": 1544,
+    "sha256": "0933a56fb5b8c8eaa42aefbd8d42e69794692ef0b0a9b2b9edcb92c1717050e8",
     "strings": [
         "— Not configured —",
         "… and {n} more",
@@ -84,6 +84,7 @@
         "Add row below",
         "Add sub-item",
         "Add text to your page",
+        "Add to my calendar",
         "Add widget",
         "Added to navigation",
         "Address",
@@ -1313,6 +1314,7 @@
         "The file was only partially uploaded.",
         "The filters are too large to process.",
         "The full URL of your SharePoint site. Found in your browser address bar.",
+        "The health days are in your Calendar.",
         "The home page cannot be moved",
         "The IntraVox Team folder will be created automatically when you install demo data.",
         "The list of widgets could not be loaded.",
@@ -1334,6 +1336,7 @@
         "The video file is corrupted or uses an unsupported format.",
         "The video format is not supported by your browser.",
         "These pages are both in the same language, so one cannot be a translation of the other.",
+        "They could not be added. Try again.",
         "This action cannot be undone.",
         "This authorization does not belong to your session.",
         "This changes the links in the navigation bar and their order only. It does not move or rename the actual pages. To organize pages, use \"Page structure\".",
