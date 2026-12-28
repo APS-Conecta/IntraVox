@@ -81,8 +81,8 @@ their owner, never restated.
     `phpstan.neon`, `docs/architecture/overview.md` and `docs/architecture/transifex-integration.md`
     name only commands that are in this repository (IntraVox#178).
   - `.nextcloudignore`, `scripts/check-package-contents.sh` and its self-test in `ci.yml` leave out
-    `changelog.d/` and the tests and examples of `lsolesen/pel`, and the script reads the archive's
-    listing without a pipe (IntraVox#183). The «Package contents» job of `release.yml` runs the script
+    `changelog.d/`, the app's own `tests/` (IntraVox#209) and the tests and examples of `lsolesen/pel`,
+    and the script reads the archive's listing without a pipe (IntraVox#183). The «Package contents» job of `release.yml` runs the script
     on the archive that the release packs (IntraVox#197).
   - `docs/architecture/testing.md` says that no workflow runs the integration suite, and that its
     script needs a `deploy.sh` of one's own (IntraVox#185).

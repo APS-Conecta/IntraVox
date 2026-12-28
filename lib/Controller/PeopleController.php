@@ -6,7 +6,6 @@ namespace OCA\IntraVox\Controller;
 use OCA\IntraVox\Service\Filter\FacetCalculator;
 use OCA\IntraVox\Service\Filter\FilterSpec;
 use OCA\IntraVox\Service\UserService;
-use OCP\Activity\IManager as IActivityManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
@@ -50,7 +49,6 @@ class PeopleController extends Controller {
         IRequest $request,
         private UserService $userService,
         private LoggerInterface $logger,
-        private ?IActivityManager $activityManager = null,
         private ?IURLGenerator $urlGenerator = null,
         private ?IConfig $config = null,
         private ?\OCA\IntraVox\Service\PermissionService $permissionService = null,

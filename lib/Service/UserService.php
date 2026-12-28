@@ -11,7 +11,6 @@ use OCA\IntraVox\Service\People\CohortCache;
 use OCA\IntraVox\Service\People\CohortSnapshot;
 use OCA\IntraVox\Service\People\ProfileFilterMatcher;
 use OCP\Accounts\IAccountManager;
-use OCP\Activity\IManager as IActivityManager;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IConfig;
@@ -88,7 +87,6 @@ class UserService {
         private IL10N $l10n,
         private ?IUserStatusManager $userStatusManager = null,
         private ?IConfig $config = null,
-        private ?IActivityManager $activityManager = null,
         private ?IDBConnection $db = null,
         ?ICacheFactory $cacheFactory = null,
         private ?IUserSession $userSession = null,
