@@ -737,6 +737,7 @@ export default {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: 'UTC', // The zone a date without an hour is read in.
       });
     },
     formatLongDateTime(mtimeSec) {
@@ -828,10 +829,8 @@ export default {
       const pref = this.config.dateField || 'mtime';
       if (pref === 'created' && file.created_at) return file.created_at;
       if (pref === 'taken_at' && file.taken_at) return file.taken_at;
-      // mtime is unix seconds; the formatter accepts both ISO strings and
-      // unix-seconds via timestamp branching, so cast to a Date-friendly form.
       if (file.mtime) {
-        return new Date(file.mtime * 1000).toISOString().slice(0, 10);
+        return new Date(file.mtime * 1000).toLocaleDateString('sv'); // The day on the person's clock, as YYYY-MM-DD
       }
       return null;
     },

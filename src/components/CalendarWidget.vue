@@ -173,18 +173,18 @@ export default {
     },
     getDateRange() {
       const now = new Date();
-      let rangeStart = now.toISOString();
+      let rangeStart = this.withOffset(now);
       let rangeEnd;
 
       switch (this.widget.dateRange) {
         case 'this_week': {
           const startOfWeek = new Date(now);
-          startOfWeek.setDate(now.getDate() - now.getDay() + 1);
+          startOfWeek.setDate(now.getDate() - (now.getDay() + 6) % 7);
           startOfWeek.setHours(0, 0, 0, 0);
-          rangeStart = startOfWeek.toISOString();
+          rangeStart = this.withOffset(startOfWeek);
           const endOfWeek = new Date(startOfWeek);
           endOfWeek.setDate(startOfWeek.getDate() + 7);
-          rangeEnd = endOfWeek.toISOString();
+          rangeEnd = this.withOffset(endOfWeek);
           break;
         }
         case 'next_two_weeks': {
@@ -249,6 +249,13 @@ export default {
       }
 
       return { rangeStart, rangeEnd };
+    },
+    /** $date in ISO 8601 with the hour of the person's clock and its offset: the server keeps an all-day event until that clock's midnight. */
+    withOffset(date) {
+      const offset = -date.getTimezoneOffset();
+      const twoDigits = (number) => String(Math.floor(Math.abs(number))).padStart(2, '0');
+      const local = new Date(date.getTime() + offset * 60000).toISOString().slice(0, 19);
+      return `${local}${offset < 0 ? '-' : '+'}${twoDigits(offset / 60)}:${twoDigits(offset % 60)}`;
     },
     isPastRange() {
       return ['past_week', 'past_month', 'past_three_months'].includes(this.widget.dateRange);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\PhotoStory;
 
+use OCP\IDateTimeZone;
 use OCP\IL10N;
 
 /**
@@ -30,6 +31,7 @@ class PhotoTimelineBuilder {
 
 	public function __construct(
 		private IL10N $l10n,
+		private IDateTimeZone $timeZone,
 	) {
 	}
 	/**
@@ -66,8 +68,7 @@ class PhotoTimelineBuilder {
 
 		$buckets = [];
 		foreach ($photos as $photo) {
-			$ts = $resolve($photo);
-			$dt = (new \DateTimeImmutable('@' . $ts))->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+			$dt = $this->dateOf($photo, $dateField);
 
 			// Bucket key + display label depend on the chosen granularity.
 			// "day"   → 2026-05-08 / "Donderdag 8 mei 2026"   — natural for photos
@@ -106,6 +107,9 @@ class PhotoTimelineBuilder {
 				$buckets[$dateKey]['_locations'][$locForBucket] = ($buckets[$dateKey]['_locations'][$locForBucket] ?? 0) + 1;
 			}
 		}
+
+		// A camera's day and a file's day are read on two clocks, so the order of the moments is not the order of the days.
+		$sortOrder === 'desc' ? krsort($buckets) : ksort($buckets);
 
 		$out = [];
 		foreach ($buckets as $bucket) {
@@ -287,7 +291,7 @@ class PhotoTimelineBuilder {
 			}
 			$ts = $this->resolveTimestamp($p);
 			$timestamps[] = $ts;
-			$dt = (new \DateTimeImmutable('@' . $ts))->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+			$dt = $this->dateOf($p);
 			$months[$dt->format('Y-m')] = true;
 			$years[$dt->format('Y')] = true;
 		}
@@ -506,10 +510,20 @@ class PhotoTimelineBuilder {
 	 * @param array<string, mixed> $photo
 	 */
 	private function dayKey(array $photo): string {
-		$ts = $this->resolveTimestamp($photo);
-		return (new \DateTimeImmutable('@' . $ts))
-			->setTimezone(new \DateTimeZone(date_default_timezone_get()))
-			->format('Y-m-d');
+		return $this->dateOf($photo)->format('Y-m-d');
+	}
+	/**
+	 * A file's own time is read on the person's clock, a camera's date on the server's: one written
+	 * with no zone is kept as the server's, so its day stays as it is. Nextcloud's Photos gives a
+	 * photo with no camera date its file's time as taken_at.
+	 *
+	 * @param array<string, mixed> $photo
+	 */
+	private function dateOf(array $photo, string $dateField = 'taken_at'): \DateTimeImmutable {
+		$mtime = (int)($photo['mtime'] ?? 0);
+		$ts = ($dateField === 'mtime') ? $mtime : $this->resolveTimestamp($photo);
+		$zone = ($ts === $mtime) ? $this->timeZone->getTimeZone() : new \DateTimeZone(date_default_timezone_get());
+		return (new \DateTimeImmutable('@' . $ts))->setTimezone($zone);
 	}
 	/**
 	 * @param array<string, mixed> $photo
@@ -527,8 +541,8 @@ class PhotoTimelineBuilder {
 	private function formatDateLong(\DateTimeImmutable $dt): string {
 		// Nextcloud's own locale-aware date formatter: "8 May 2026" in one
 		// locale is "May 8, 2026" or "2026年5月8日" in another, which a fixed
-		// sprintf('%d %s %s') cannot express. IL10N::l() takes a timestamp and
-		// formats it in the default timezone, as the old code did.
-		return (string)$this->l10n->l('date', $dt->getTimestamp(), ['width' => 'long']);
+		// sprintf('%d %s %s') cannot express. IL10N::l() formats a timestamp in
+		// the default timezone, so it gets the date itself.
+		return (string)$this->l10n->l('date', $dt->format('Y-m-d'), ['width' => 'long']);
 	}
 }

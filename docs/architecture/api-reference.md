@@ -1516,8 +1516,8 @@ Returns events from one or more calendars within a time range. Recurring events 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `calendarIds` | string | Yes | Comma-separated calendar IDs (e.g., `1,106`) |
-| `rangeStart` | string | No | ISO 8601 start date. Defaults to now |
-| `rangeEnd` | string | No | ISO 8601 end date. Defaults to 30 days from now |
+| `rangeStart` | string | No | ISO 8601 start date. Defaults to now. All-day events are measured against the hour as written, so `2027-10-27T22:00:00-03:00` keeps those of 27 October and `2027-10-28T01:00:00Z` does not |
+| `rangeEnd` | string | No | ISO 8601 end date, read the same way. Defaults to 30 days from now |
 | `limit` | integer | No | Maximum events (1-20, default: 5) |
 
 **Responses:** `200` OK, `400` Invalid date format, `401` Authentication required, `500` Server error

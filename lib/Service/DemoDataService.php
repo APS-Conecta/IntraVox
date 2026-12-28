@@ -183,9 +183,10 @@ class DemoDataService {
      *
      * @param string $language Language code (nl, en)
      * @param string $mode Import mode: 'overwrite' (default) or 'skip_existing'
+     * @param bool $scan as in SetupService::setupSharedFolder()
      * @return array Result with success status and message
      */
-    public function importBundledDemoData(string $language = 'nl', string $mode = 'overwrite'): array {
+    public function importBundledDemoData(string $language = 'nl', string $mode = 'overwrite', bool $scan = true): array {
         if (!$this->languageService->isLanguageEnabled($language)) {
             return [
                 'success' => false,
@@ -212,7 +213,7 @@ class DemoDataService {
             // Ensure setup is complete before importing
             if (!$this->setupService->isSetupComplete()) {
                 $this->logger->info("[DemoData] Setup not complete, running setup first...");
-                $setupResult = $this->setupService->setupSharedFolder();
+                $setupResult = $this->setupService->setupSharedFolder(scan: $scan);
                 if (!$setupResult['success']) {
                     $errorMessage = $this->getSetupErrorMessage($setupResult['error'] ?? 'unknown');
                     return [
@@ -243,7 +244,9 @@ class DemoDataService {
             $this->markDemoDataImported();
 
             // Trigger groupfolder scan
-            $this->setupService->rescanGroupfolderAsync();
+            if ($scan) {
+                $this->setupService->rescanGroupfolderAsync();
+            }
 
             $skipped = $result['skipped'] ?? 0;
             $this->logger->info("[DemoData] Bundled import complete. Imported: {$result['imported']}, Skipped: {$skipped}, Errors: {$result['errors']}");
