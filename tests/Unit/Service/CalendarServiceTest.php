@@ -205,7 +205,7 @@ class CalendarServiceTest extends TestCase {
 		];
 	}
 
-	/** An all-day event is measured against the hour the range was written with, and an event with an hour against its moment. */
+	/** An all-day event is measured, and placed, by the hour the range was written with, and an event with an hour by its moment. */
 	#[DataProvider('ranges')]
 	public function testAnAllDayEventFollowsTheHourTheRangeWasWrittenWith(string $start, string $end, array $expected): void {
 		$range = [new \DateTimeImmutable($start), new \DateTimeImmutable($end)];
@@ -235,11 +235,11 @@ class CalendarServiceTest extends TestCase {
 		$today = ['Día 17', 'Cumpleaños del 17'];
 		$later = ['Día 21', 'Día 22'];
 		return [
-			'from the evening in Chile' => ['2027-11-17T22:00:00-03:00', '2027-12-18T01:00:00Z', [...$today, 'Día 18', 'Charla en curso', ...$later]],
+			'from the evening in Chile' => ['2027-11-17T22:00:00-03:00', '2027-12-18T01:00:00Z', [...$today, 'Charla en curso', 'Día 18', ...$later]],
 			'from the last minute of the day' => ['2027-11-17T23:59:00-03:00', '2027-12-18T02:59:00Z', [...$today, 'Día 18', ...$later]],
 			'from midnight' => ['2027-11-18T00:00:00-03:00', '2027-12-18T03:00:00Z', ['Día 18', ...$later]],
-			'from the morning east of UTC' => ['2027-11-17T08:00:00+13:00', '2027-12-16T19:00:00Z', [...$today, 'Charla terminada', 'Día 18', 'Charla en curso', ...$later]],
-			'a week in Chile' => ['2027-11-15T00:00:00-03:00', '2027-11-22T00:00:00-03:00', ['Día 16', ...$today, 'Charla terminada', 'Día 18', 'Charla en curso', 'Día 21']],
+			'from the morning east of UTC' => ['2027-11-17T08:00:00+13:00', '2027-12-16T19:00:00Z', [...$today, 'Día 18', 'Charla terminada', 'Charla en curso', ...$later]],
+			'a week in Chile' => ['2027-11-15T00:00:00-03:00', '2027-11-22T00:00:00-03:00', ['Día 16', ...$today, 'Charla terminada', 'Charla en curso', 'Día 18', 'Día 21']],
 			'written in UTC, as a past range is' => ['2027-11-18T01:00:00Z', '2027-11-22T01:00:00Z', ['Día 18', 'Charla en curso', ...$later]],
 		];
 	}
