@@ -56,7 +56,7 @@ test.beforeAll(async ({ request }) => {
 		calendar: CALENDAR,
 		displayName: 'Efemérides de salud de muestra',
 		ownOrigin: OWN_ORIGIN,
-		event: { uid: 'efemerides-muestra-1@seam', start: EVENT_START, summary: EVENT_SUMMARY },
+		events: [{ uid: 'efemerides-muestra-1@seam', start: EVENT_START, summary: EVENT_SUMMARY }],
 	})
 	writeSeed(link)
 	importSeed('calendar-link')

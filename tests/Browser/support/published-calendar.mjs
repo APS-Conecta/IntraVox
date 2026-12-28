@@ -7,11 +7,11 @@ import { expect } from '@playwright/test'
 import { basicAuth, mkcalendarBody, vevent } from './dav.mjs'
 
 /**
- * Creates the calendar (idempotent: a re-run of the check reuses it), puts one event in the
- * next days, publishes it read-only and answers the public link the DAV server returns.
+ * Creates the calendar (idempotent: a re-run of the check reuses it), puts $events in it,
+ * publishes it read-only and answers the public link the DAV server returns.
  * $ownOrigin is the address the instance reaches itself at, so the link is one it can fetch.
  */
-export async function publishCalendar(request, { owner, calendar, displayName, ownOrigin, event }) {
+export async function publishCalendar(request, { owner, calendar, displayName, ownOrigin, events }) {
 	const auth = basicAuth(owner)
 	// MKCALENDAR answers 405 when the calendar already exists; either way the calendar is there.
 	await request.fetch(calendar, {
@@ -20,12 +20,14 @@ export async function publishCalendar(request, { owner, calendar, displayName, o
 		data: mkcalendarBody(displayName),
 	})
 
-	const put = await request.fetch(`${calendar}efemerides.ics`, {
-		method: 'PUT',
-		headers: { Authorization: auth, 'Content-Type': 'text/calendar' },
-		data: vevent(event),
-	})
-	expect(put.status(), 'the event was written to the published calendar').toBeLessThan(300)
+	for (const event of events) {
+		const put = await request.fetch(`${calendar}${event.uid}.ics`, {
+			method: 'PUT',
+			headers: { Authorization: auth, 'Content-Type': 'text/calendar' },
+			data: vevent(event),
+		})
+		expect(put.status(), 'the event was written to the published calendar').toBeLessThan(300)
+	}
 
 	// The publish link the DAV server answers: requested with the instance's own origin as
 	// the Host, so the link is the address the server itself can fetch.

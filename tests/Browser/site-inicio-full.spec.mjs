@@ -31,6 +31,8 @@ const MY_DAY = `${SEAM}/support/seeds/site-inicio-full/facts-my-day.json`
 
 const INICIO = '/index.php/apps/intravox/#page-inicio'
 const EVENT = 'Día mundial de muestra'
+/** Under way since before today, the first to begin first: as many as the block has places. */
+const MONTHS = ['Mes de muestra 1', 'Mes de muestra 2', 'Mes de muestra 3', 'Mes de muestra 4']
 const CALENDAR = '/remote.php/dav/calendars/sample-jefatura/efemerides-inicio/'
 const STORE_APPS = ['calendar', 'spreed']
 
@@ -98,7 +100,10 @@ test.beforeAll(async ({ request }) => {
 		calendar: CALENDAR,
 		displayName: 'Efemérides Salud de muestra',
 		ownOrigin: OWN_ORIGIN,
-		event: { uid: 'efemerides-inicio-1@seam', start: daysOutAt(3, 10), summary: EVENT },
+		events: [
+			{ uid: 'efemerides-inicio-1@seam', start: daysOutAt(3, 10), summary: EVENT },
+			...MONTHS.map((summary, i) => ({ uid: `efemerides-inicio-mes-${i}@seam`, start: daysOutAt(i - 20, 10), end: daysOutAt(20, 10), summary })),
+		],
 	})
 	const facts = JSON.parse(readFileSync(new URL('facts.json', SEED), 'utf8'))
 	writeFileSync(new URL('facts-efemerides.json', SEED), JSON.stringify({ ...facts, efemerides }))
@@ -126,7 +131,8 @@ test('«Inicio» shows its accesos and each section, one heading per block', asy
 	await expect(headings(page)).toHaveText(HEADINGS, { timeout: 30_000 })
 	await expect(content(page).getByText('Solo tú ves esta fila.')).toBeVisible()
 	await expect(content(page).getByText('Lo mismo para todo el personal.')).toBeVisible()
-	await expect(content(page).locator('.calendar-event .event-title')).toHaveText(EVENT)
+	// The day to come first, and the months under way in the three places left.
+	await expect(content(page).locator('.calendar-event .event-title')).toHaveText([EVENT, ...MONTHS.slice(0, 3)])
 	await expect(content(page).getByRole('link', { name: 'Ver todos los avisos' })).toBeVisible()
 	await expect(page.getByRole('main')).toHaveCount(1)
 	const title = await commentsTitle(page).boundingBox()
