@@ -18,7 +18,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { importSeed, writeSeedPage } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { basicAuth, daysOutAt, mkcalendarBody, vevent } from './support/dav.mjs'
+import { basicAuth, calendarsOf, daysOutAt, mkcalendarBody, vevent } from './support/dav.mjs'
 
 /** The staff account's calendars, as CalDAV addresses them. */
 const CALENDAR_HOME = `/remote.php/dav/calendars/${accounts.staff.uid}/`
@@ -80,9 +80,6 @@ const PRIMARY = {
 /** The page holding the calendar block, opened the way the app's own navigation opens a page. */
 const PAGE = '/index.php/apps/intravox#calendar-badge-page'
 
-/** The app's own calendars endpoint, the surface the widget editor reads. */
-const CALENDARS_API = '/index.php/apps/intravox/api/calendar/calendars'
-
 test.beforeAll(async ({ request }) => {
 	ensureSampleAccounts()
 	// A language serves nothing until it has a homepage (FolderContext::hasRealContent):
@@ -93,7 +90,7 @@ test.beforeAll(async ({ request }) => {
 	}
 	// The calendar ids the page seed needs are the ones the app's own endpoint answers;
 	// the colour each answers is the DAV property the fixture wrote.
-	const calendars = await fetchCalendars(request)
+	const calendars = await calendarsOf(request, accounts.staff)
 	const ids = CALENDARS.map((calendar) => {
 		const found = calendars.find((c) => c.uri === calendar.uri)
 		expect(found, `the calendar ${calendar.uri} is listed for the account`).toBeDefined()
@@ -201,11 +198,4 @@ async function createCalendar(request, calendar) {
 		data: vevent(calendar.event),
 	})
 	expect(put.status(), `the event was written to the calendar ${calendar.uri}`).toBeLessThan(300)
-}
-
-/** The account's calendars, as the app's own endpoint answers them. */
-async function fetchCalendars(request) {
-	const response = await request.get(CALENDARS_API, { headers: { Authorization: basicAuth(accounts.staff) } })
-	expect(response.ok(), 'the calendars endpoint answered').toBeTruthy()
-	return (await response.json()).calendars
 }

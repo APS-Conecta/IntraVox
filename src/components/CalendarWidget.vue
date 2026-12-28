@@ -158,7 +158,8 @@ export default {
           : generateUrl(`/apps/intravox/api/calendar/events?${params}`);
 
         const response = await axios.get(url);
-        this.events = response.data.events || [];
+        // An all-day event starts at 00:00 UTC; without its offset, its date is the same on every clock.
+        this.events = (response.data.events || []).map((event) => (event.isAllDay ? { ...event, start: event.start.slice(0, 19) } : event));
       } catch (err) {
         console.error('[CalendarWidget] Failed to fetch events:', err);
         this.error = this.t('intravox', 'Failed to load events');
@@ -286,8 +287,7 @@ export default {
       // In public share mode, calendar app is not available
       if (this.shareToken) return undefined;
       if (!event.start) return undefined;
-      const date = new Date(event.start);
-      const dateStr = date.toISOString().split('T')[0];
+      const dateStr = new Date(event.start).toLocaleDateString('sv'); // The day the badge shows, as YYYY-MM-DD
       return generateUrl(`/apps/calendar/timeGridDay/${dateStr}`);
     },
     getContainerStyle() {

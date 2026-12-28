@@ -19,10 +19,7 @@ import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { enableStoreApp, importSeed, occ, writeSeedPage } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { basicAuth, daysOutAt } from './support/dav.mjs'
-import { publishCalendar } from './support/published-calendar.mjs'
-
-/** The instance's own origin: the address the container reaches itself at, `overwrite.cli.url`'s value. */
-const OWN_ORIGIN = 'http://localhost'
+import { OWN_ORIGIN, publishCalendar } from './support/published-calendar.mjs'
 
 /** The jefatura account's published calendar, as CalDAV addresses it. */
 const CALENDAR = '/remote.php/dav/calendars/sample-jefatura/efemerides-muestra/'

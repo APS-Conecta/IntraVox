@@ -10,6 +10,8 @@ use OCA\IntraVox\Service\ExternalIcsService;
 use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsOwnOriginConfig;
 use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
+use OCP\Calendar\ICalendar;
+use OCP\Calendar\IManager;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -173,6 +175,30 @@ class CalendarServiceTest extends TestCase {
 		return [
 			'another link' => [['http://localhost/remote.php/dav/public-calendars/own?export'], []],
 			'the health days beside a calendar' => [[self::HEALTH_DAYS], ['personal']],
+		];
+	}
+
+	/** A calendar of Nextcloud hands over each date with its parameters as sabre's objects, not as strings (CalDavBackend::transformSearchProperty()). */
+	#[DataProvider('calendarStarts')]
+	public function testACalendarOfNextcloudSaysWhichEventsAreAllDay(string $start, array $parameters, string $sent, bool $allDay): void {
+		$date = (new VCalendar())->add('VEVENT')->add('DTSTART', $start, $parameters);
+		$calendar = $this->createConfiguredMock(ICalendar::class, [
+			'getKey' => 'personal',
+			'search' => [['objects' => [['SUMMARY' => ['Muestra', []], 'DTSTART' => [$date->getDateTime(), $date->parameters()]]]]],
+		]);
+		$service = $this->buildOver(CalendarService::class, $this->createConfiguredMock(IManager::class, ['getCalendarsForPrincipal' => [$calendar]]));
+
+		$events = $service->getEvents('ana', ['personal'], new \DateTimeImmutable('2027-10-01'), new \DateTimeImmutable('2027-10-31'));
+
+		$this->assertSame([[$sent, $allDay]], array_map(static fn (array $event): array => [$event['start'], $event['isAllDay']], $events));
+	}
+
+	public static function calendarStarts(): array {
+		return [
+			'all day' => ['20271027', ['VALUE' => 'DATE'], '2027-10-27T00:00:00+00:00', true],
+			'at an hour of UTC' => ['20271027T130000Z', [], '2027-10-27T13:00:00+00:00', false],
+			'at an hour of Chile' => ['20271027T100000', ['TZID' => 'America/Santiago'], '2027-10-27T10:00:00-03:00', false],
+			'at an hour, saying so' => ['20271027T130000Z', ['VALUE' => 'DATE-TIME'], '2027-10-27T13:00:00+00:00', false],
 		];
 	}
 }

@@ -6,6 +6,9 @@
 import { expect } from '@playwright/test'
 import { basicAuth, mkcalendarBody, vevent } from './dav.mjs'
 
+/** The instance's own origin: the address the container reaches itself at, `overwrite.cli.url`'s value. */
+export const OWN_ORIGIN = 'http://localhost'
+
 /**
  * Creates the calendar (idempotent: a re-run of the check reuses it), puts $events in it,
  * publishes it read-only and answers the public link the DAV server returns.

@@ -55,11 +55,21 @@ export const mkcalendarBody = (displayName) =>
 	+ `<d:displayname>${displayName}</d:displayname>`
 	+ '</d:prop></d:set></c:mkcalendar>'
 
-/** The ICS text of one VEVENT: $uid identifies it, $start and $summary are its own, it lasts an hour unless it has its own $end, and $location names its place when it has one. */
+/** The calendars of $account, as the app's own endpoint answers them, the surface the widget editor reads. */
+export async function calendarsOf(request, account) {
+	const response = await request.get('/index.php/apps/intravox/api/calendar/calendars', { headers: { Authorization: basicAuth(account) } })
+	expect(response.ok(), 'the calendars endpoint answered').toBeTruthy()
+	return (await response.json()).calendars
+}
+
+/** A date's value in ICS: a moment, or a whole day when $at is its YYYYMMDD. */
+const icsDate = (at) => (typeof at === 'string' ? `;VALUE=DATE:${at}` : `:${stamp(at)}`)
+
+/** The ICS text of one VEVENT: $uid identifies it, $start and $summary are its own, it lasts an hour unless it has its own $end, an all-day one gives both as YYYYMMDD, and $location names its place when it has one. */
 export const vevent = ({ uid, start, end = new Date(start.getTime() + 3600 * 1000), summary, location }) =>
 	'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//IntraVox seam//EN\r\nBEGIN:VEVENT\r\n'
 	+ `UID:${uid}\r\nDTSTAMP:${stamp(new Date())}\r\n`
-	+ `DTSTART:${stamp(start)}\r\nDTEND:${stamp(end)}\r\n`
+	+ `DTSTART${icsDate(start)}\r\nDTEND${icsDate(end)}\r\n`
 	+ `SUMMARY:${summary}\r\n`
 	+ (location ? `LOCATION:${location}\r\n` : '')
 	+ 'END:VEVENT\r\nEND:VCALENDAR\r\n'

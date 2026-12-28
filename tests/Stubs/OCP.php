@@ -802,6 +802,14 @@ interface IManager {
     public function getCalendarsForPrincipal(string $principalUri, array $calendarUris = []): array;
 }
 
+interface ICalendar {
+    public function getKey(): string;
+    public function getDisplayName(): ?string;
+    public function getDisplayColor(): ?string;
+    public function search(string $pattern, array $searchProperties = [], array $options = [], ?int $limit = null, ?int $offset = null): array;
+    public function isDeleted(): bool;
+}
+
 namespace OCP\AppFramework\Bootstrap;
 
 interface IRegistrationContext {
