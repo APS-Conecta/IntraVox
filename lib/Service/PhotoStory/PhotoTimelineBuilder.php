@@ -513,17 +513,19 @@ class PhotoTimelineBuilder {
 		return $this->dateOf($photo)->format('Y-m-d');
 	}
 	/**
-	 * A file's own time is read on the person's clock, a camera's date on the server's: one written
-	 * with no zone is kept as the server's, so its day stays as it is. Nextcloud's Photos gives a
-	 * photo with no camera date its file's time as taken_at.
+	 * A file's own time is read on the person's clock, a camera's date on its own: one written with
+	 * no zone is kept as the server's, so its day stays as it is. Nextcloud's Photos gives a photo
+	 * with no camera date its file's time as taken_at, in UTC.
 	 *
 	 * @param array<string, mixed> $photo
 	 */
-	private function dateOf(array $photo, string $dateField = 'taken_at'): \DateTimeImmutable {
+	public function dateOf(array $photo, string $dateField = 'taken_at'): \DateTimeImmutable {
 		$mtime = (int)($photo['mtime'] ?? 0);
-		$ts = ($dateField === 'mtime') ? $mtime : $this->resolveTimestamp($photo);
-		$zone = ($ts === $mtime) ? $this->timeZone->getTimeZone() : new \DateTimeZone(date_default_timezone_get());
-		return (new \DateTimeImmutable('@' . $ts))->setTimezone($zone);
+		$taken = ($dateField === 'mtime' || empty($photo['taken_at'])) ? false : date_create_immutable((string)$photo['taken_at']);
+		if ($taken !== false && ($taken->getTimestamp() !== $mtime || $taken->getOffset() !== 0)) {
+			return $taken;
+		}
+		return (new \DateTimeImmutable('@' . $mtime))->setTimezone($this->timeZone->getTimeZone());
 	}
 	/**
 	 * @param array<string, mixed> $photo

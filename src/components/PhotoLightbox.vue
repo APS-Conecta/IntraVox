@@ -132,7 +132,7 @@
       @click.stop="onPillClick"
     >
       <div class="ps-lb-pill-date" v-if="currentPhoto.taken_at">
-        {{ formatLongDate(currentPhoto.taken_at) }}
+        {{ formatLongDate(currentPhoto.day) }}
         <span class="ps-lb-pill-time">· {{ formatTime(currentPhoto.taken_at) }}</span>
       </div>
       <div v-else class="ps-lb-pill-date ps-lb-pill-date--fallback">
@@ -402,6 +402,7 @@ export default {
           day: 'numeric',
           month: 'long',
           year: 'numeric',
+          timeZone: 'UTC', // The zone a date without an hour is read in.
         });
       } catch (e) {
         return iso;
@@ -410,8 +411,8 @@ export default {
     formatTime(iso) {
       if (!iso) return '';
       try {
-        const d = new Date(iso);
-        return d.toLocaleTimeString(getCanonicalLocale(), { hour: '2-digit', minute: '2-digit' });
+        const d = new Date(`${iso.slice(0, 19)}Z`); // The hour as the server wrote it, on the photo's own clock.
+        return d.toLocaleTimeString(getCanonicalLocale(), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
       } catch (e) {
         return '';
       }

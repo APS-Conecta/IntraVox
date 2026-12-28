@@ -74,6 +74,12 @@ class NCFilesMetadataReader {
 				$ts = $meta->getInt('photos-original_date_time');
 				if ($ts > 0) {
 					$row['taken_at'] = (new \DateTimeImmutable())->setTimestamp($ts);
+					// The same moment on the camera's clock, when the camera wrote its offset.
+					$exif = $meta->getArray('photos-exif');
+					$camera = \DateTimeImmutable::createFromFormat('Y:m:d G:i:sP', ($exif['DateTimeOriginal'] ?? '') . ($exif['OffsetTimeOriginal'] ?? ''));
+					if ($camera !== false && $camera->getTimestamp() === $ts) {
+						$row['taken_at'] = $camera;
+					}
 				}
 			} catch (\Throwable $e) {
 				// Key not present → field stays unset
