@@ -350,9 +350,20 @@ test('only the health days\' block has the button, and only for an account', asy
 		await expect(addButton(page)).toHaveCount(0)
 
 		const share = await anonymous.newPage()
-		await share.goto(`/index.php/apps/intravox/s/${await createLanguageShare(request)}#page-inicio`)
+		const token = await createLanguageShare(request)
+		await share.goto(`/index.php/apps/intravox/s/${token}#page-inicio`)
 		await expect(share.locator('.calendar-event .event-title')).toHaveText(SHOWN_DAYS)
 		await expect(addButton(share)).toHaveCount(0)
+
+		// The same share with a session, at each address that opens one.
+		for (const address of [`s/${token}`, `?share=${token}`]) {
+			const signedIn = await page.context().newPage()
+			await signedIn.goto(`/index.php/apps/intravox/${address}#page-inicio`)
+			await expect(signedIn.locator('.public-content')).toBeVisible()
+			await expect(signedIn.locator('.calendar-event .event-title')).toHaveText(SHOWN_DAYS)
+			await expect.soft(addButton(signedIn), `no button for an account at ${address.replace(token, '<token>')}`).toHaveCount(0)
+			await signedIn.close()
+		}
 
 		// The server refuses whoever has no session, and a session's request that another site sends.
 		const refused = await anonymous.request.post(`/index.php${ADD}`, { headers: { requesttoken: await requestToken(share) } })
