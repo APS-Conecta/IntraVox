@@ -86,6 +86,9 @@ their owner, never restated.
     on the archive that the release packs (IntraVox#197).
   - `docs/architecture/testing.md` says that no workflow runs the integration suite, and that its
     script needs a `deploy.sh` of one's own (IntraVox#185).
+- The usage report to VoxCloud is off until an administrator turns it on: `TelemetryService::isEnabled()`
+  reads `telemetry_enabled` with the default `'false'`, where upstream's is `'true'`. A pull keeps ours
+  (IntraVox#215).
 - A pull leaves out two parts of upstream that do nothing here:
   - `FeedRefreshJob` and its entry in `appinfo/info.xml`: it filled cache entries under keys that no
     widget reads (IntraVox#190).

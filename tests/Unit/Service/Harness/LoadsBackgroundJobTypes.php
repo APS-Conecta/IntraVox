@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Tests\Unit\Service\Harness;
 
+use OCP\BackgroundJob\TimedJob;
+
 /** Background jobs in the unit suite. */
 trait LoadsBackgroundJobTypes {
     /**
@@ -25,5 +27,12 @@ trait LoadsBackgroundJobTypes {
         ] as $file) {
             require_once $ocp . $file;
         }
+    }
+
+    /** TimedJob::run is protected — invoked via reflection (never named `run`: PHPUnit's TestCase::run is final public). */
+    protected function runJob(TimedJob $job): void {
+        $m = new \ReflectionMethod($job, 'run');
+        $m->setAccessible(true);
+        $m->invoke($job, null);
     }
 }

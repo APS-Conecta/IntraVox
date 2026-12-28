@@ -86,13 +86,6 @@ class CacheWarmupJobTest extends TestCase {
         );
     }
 
-    /** TimedJob::run is protected — invoked via reflection (never named `run`: PHPUnit's TestCase::run is final public). */
-    private function runJob(CacheWarmupJob $job): void {
-        $m = new \ReflectionMethod($job, 'run');
-        $m->setAccessible(true);
-        $m->invoke($job, null);
-    }
-
     public function testWarmsOnlyTheLanguagesThatExist(): void {
         $root = $this->createMock(Folder::class);
         $root->method('getDirectoryListing')->willReturn([
