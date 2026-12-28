@@ -66,7 +66,7 @@ class CalendarService {
      * Get events from multiple calendars within a time range, merged and sorted.
      * Works with both regular calendars and ICS subscriptions.
      * A block that reads the suite's health days alone shows those of $rangeStart's day and later
-     * first, and what began before that day in the places left (IntraVox#227).
+     * first, and what is already under way in the places left (IntraVox#227).
      *
      * @param string $userId
      * @param string[] $calendarKeys Calendar keys (from getKey())
@@ -144,6 +144,8 @@ class CalendarService {
         // Sort by start date ascending
         usort($allEvents, fn($a, $b) => strcmp($a['start'] ?? '', $b['start'] ?? ''));
         if ($healthDays) {
+            // The feed is read from 00:00 UTC, the evening before in Chile: leave out what ended by the person's midnight.
+            $allEvents = array_filter($allEvents, fn(array $event): bool => $event['isAllDay'] || new \DateTimeImmutable($event['end'] ?? $event['start']) > $today);
             $began = fn(array $event): bool => new \DateTimeImmutable($event['start']) < ($event['isAllDay'] ? $rangeStart : $today);
             usort($allEvents, fn($a, $b) => $began($a) <=> $began($b));
         }
