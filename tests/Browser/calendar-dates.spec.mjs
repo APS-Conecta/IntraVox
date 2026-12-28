@@ -6,7 +6,8 @@
 // spec IntraVox#34). The same calendar is read both ways a block can: as a calendar of the
 // account, and by its public link. The browser's clock is the only one that counts: the
 // server reads the range the block asks for. A day of the person ends at their own midnight,
-// and their week on its Sunday (ticket IntraVox#240).
+// and their week on its Sunday (ticket IntraVox#240). A block of five shows the nearest five
+// events of a full calendar, whatever the order they were saved in (ticket IntraVox#251).
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -14,8 +15,9 @@ import { importSeed, occ, writeSeedPage } from './support/instance.mjs'
 import { calendarsOf } from './support/dav.mjs'
 import { OWN_ORIGIN, publishCalendar } from './support/published-calendar.mjs'
 
-/** The calendar's CalDAV uri, in the staff account. */
+/** The calendars' CalDAV uris, in the staff account. */
 const CALENDAR = 'fechas-muestra'
+const FULL_CALENDAR = 'agenda-llena-muestra'
 
 /** The page holding both blocks, opened the way the app's own navigation opens a page. */
 const PAGE = '/index.php/apps/intravox#calendar-dates-page'
@@ -23,6 +25,8 @@ const PAGE = '/index.php/apps/intravox#calendar-dates-page'
 /** Each block's title: the account's calendar, and the same one by its public link; then the block's range. */
 const OWN_BLOCK = 'Agenda de muestra'
 const LINK_BLOCK = 'Agenda publicada de muestra'
+const FULL_OWN_BLOCK = 'Agenda llena de muestra'
+const FULL_LINK_BLOCK = 'Agenda llena publicada de muestra'
 const titleOf = (title, dateRange) => `${title}: ${dateRange}`
 
 /** Fictional events of October 2027; the last one is at 21:30 of the 27th in Chile and at 13:30 of the 28th in Auckland. */
@@ -63,6 +67,13 @@ const DAYS = [
 	},
 ]
 
+/** 60 fictional meetings, one every ten hours from 1 December 2027, saved from the last to the first. */
+const FULL = Array.from({ length: 60 }, (_, i) => ({
+	uid: `llena-${i + 1}@seam`,
+	summary: `Reunión ${i + 1}`,
+	start: new Date(Date.UTC(2027, 11, 1, 12 + 10 * i)),
+})).reverse()
+
 /** What the block shows of the all-day events on 27 October, wherever the person is: title, day, month, label and time. */
 const ALL_DAY = [
 	['Primer día del mes de muestra', '1', 'OCT.', '', 'Todo el día'],
@@ -83,19 +94,16 @@ test.beforeAll(async ({ request }) => {
 	// the baseline seed's «home» folder is the Spanish homepage.
 	importSeed('sample-page')
 	occ(['config:system:set', 'overwrite.cli.url', '--value', OWN_ORIGIN])
-	const link = await publishCalendar(request, {
-		owner: accounts.staff,
-		calendar: `/remote.php/dav/calendars/${accounts.staff.uid}/${CALENDAR}/`,
-		displayName: 'Fechas de muestra',
-		ownOrigin: OWN_ORIGIN,
-		events: [...EVENTS, ...NOVEMBER],
-	})
-	const own = (await calendarsOf(request, accounts.staff)).find((calendar) => calendar.uri === CALENDAR)
-	expect(own, 'the calendar is listed for the account').toBeDefined()
-	const blocks = ['this_month', 'upcoming', 'this_week'].flatMap((dateRange) => [
-		{ title: titleOf(OWN_BLOCK, dateRange), dateRange, calendarIds: [own.id] },
-		{ title: titleOf(LINK_BLOCK, dateRange), dateRange, externalIcsUrls: [link] },
-	])
+	const [own, link] = await seedCalendar(request, CALENDAR, 'Fechas de muestra', [...EVENTS, ...NOVEMBER])
+	const [fullOwn, fullLink] = await seedCalendar(request, FULL_CALENDAR, 'Agenda llena', FULL)
+	const blocks = [
+		...['this_month', 'upcoming', 'this_week'].flatMap((dateRange) => [
+			{ title: titleOf(OWN_BLOCK, dateRange), dateRange, calendarIds: [own] },
+			{ title: titleOf(LINK_BLOCK, dateRange), dateRange, externalIcsUrls: [link] },
+		]),
+		{ title: FULL_OWN_BLOCK, dateRange: 'upcoming', calendarIds: [fullOwn], limit: 5 },
+		{ title: FULL_LINK_BLOCK, dateRange: 'upcoming', externalIcsUrls: [fullLink], limit: 5 },
+	]
 	writeSeedPage('calendar-dates', {
 		uniqueId: 'calendar-dates-page',
 		title: 'Fechas de muestra',
@@ -148,6 +156,34 @@ for (const { name, timezoneId, now, ...shown } of DAYS) {
 			}
 		})
 	})
+}
+
+test.describe('a full calendar', () => {
+	test.use({ timezoneId: 'America/Santiago' })
+
+	test('a block of five shows its nearest five events', async ({ page }) => {
+		await page.clock.install({ time: new Date('2027-12-01T11:00:00Z') })
+		await login(page, accounts.staff, PAGE)
+
+		for (const title of [FULL_OWN_BLOCK, FULL_LINK_BLOCK]) {
+			await expect.soft(eventsOf(page, title).locator('.event-title'), title)
+				.toHaveText(['Reunión 1', 'Reunión 2', 'Reunión 3', 'Reunión 4', 'Reunión 5'])
+		}
+	})
+})
+
+/** Saves $events in this order in the staff account's calendar $uri; answers the calendar's id for a block, and its public link. */
+async function seedCalendar(request, uri, displayName, events) {
+	const link = await publishCalendar(request, {
+		owner: accounts.staff,
+		calendar: `/remote.php/dav/calendars/${accounts.staff.uid}/${uri}/`,
+		displayName,
+		ownOrigin: OWN_ORIGIN,
+		events,
+	})
+	const own = (await calendarsOf(request, accounts.staff)).find((calendar) => calendar.uri === uri)
+	expect(own, 'the calendar is listed for the account').toBeDefined()
+	return [own.id, link]
 }
 
 /** The events of the block titled $title. */
