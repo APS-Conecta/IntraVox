@@ -2,6 +2,19 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Novedades de Inicio
 
+## 3.5.0 - 2026-12-28
+
+- El bloque «Efemérides de salud» de la portada tiene el botón «Agregar a mi calendario». Agrega las efemérides a tu Calendario, solo para consulta. Si las quitas de ahí, puedes agregarlas de nuevo.
+- «Efemérides de salud» muestra primero las de hoy y las que vienen. Los meses y las semanas que ya empezaron van después.
+- «Mis próximas reuniones» muestra tus reuniones sin las efemérides de salud, también si las tienes en tu Calendario.
+- En un bloque de calendario, un evento de todo el día aparece en su fecha y dice «Todo el día». Antes podía aparecer un día antes.
+- Un evento de todo el día sigue en el bloque hasta la medianoche.
+- Un bloque de calendario de «Esta semana» va de lunes a domingo, también si lo miras un domingo. Uno de «Este mes» termina el último día del mes.
+- Un bloque de calendario ya no se salta eventos cuando el calendario tiene muchos.
+- «Relato fotográfico» y «Relato de archivos» muestran cada foto y cada archivo en el día en que se guardó. Antes podían mostrar el día anterior o el siguiente.
+- Una foto que trae la fecha de su cámara muestra esa fecha, también al abrirla.
+- «Compartir estadísticas de uso anónimas», en la administración, viene desactivado. Si la administración lo había activado, sigue activo.
+
 ## 3.4.4 - 2026-12-26
 
 - «Inicio», sus páginas compartidas y su sección de administración empiezan con el indicador de carga de Nextcloud. Si no han empezado en 20 segundos, una línea dice qué hacer.
