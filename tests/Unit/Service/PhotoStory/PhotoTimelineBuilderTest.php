@@ -126,7 +126,7 @@ class PhotoTimelineBuilderTest extends TestCase {
         $this->assertSame([['2026', '2026']], $headings('year'));
     }
 
-    /** The camera writes its own clock's hour with no zone: the day is the one it wrote, at any hour. */
+    /** A camera's date written with no zone is kept as the server's: the day is the one the camera wrote, at any hour. */
     public function testAPhotoKeepsTheCamerasDay(): void {
         foreach (['00:30', '12:00', '23:30'] as $hour) {
             $photo = $this->photo(1, "2026-12-28T$hour:00+00:00", ['mtime' => gmmktime(15, 0, 0, 12, 30, 2026)]);

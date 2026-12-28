@@ -513,9 +513,9 @@ class PhotoTimelineBuilder {
 		return $this->dateOf($photo)->format('Y-m-d');
 	}
 	/**
-	 * A file's own time is read on the person's clock. A camera writes its hour with no zone, kept
-	 * as if it were the server's, so its day stays as it is. Nextcloud's Photos gives a photo with
-	 * no camera date its file's time as taken_at.
+	 * A file's own time is read on the person's clock, a camera's date on the server's: one written
+	 * with no zone is kept as the server's, so its day stays as it is. Nextcloud's Photos gives a
+	 * photo with no camera date its file's time as taken_at.
 	 *
 	 * @param array<string, mixed> $photo
 	 */
