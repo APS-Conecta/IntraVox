@@ -14,7 +14,7 @@ import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support
 import { createAviso, deleteAsAdmin, modifiedAt, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
 import { basicAuth, daysOutAt } from './support/dav.mjs'
-import { leaveEditMode } from './support/edit-mode.mjs'
+import { leaveEditMode, savePage } from './support/edit-mode.mjs'
 import { requestToken } from './support/favorites.mjs'
 import { FACTS, INICIO_API, readInicio, restoreInicio } from './support/inicio.mjs'
 import { enableStoreApp, importSeed, installFixtureApp, occ, removeFixtureApp, SEAM } from './support/instance.mjs'
@@ -364,9 +364,7 @@ test('the jefatura\'s save in the editor keeps the accesos\' groups', async ({ p
 		// Each load holds a lock on every page file until it ends: loads in a row keep a save out.
 		expect(trees, 'the ten links\' page pickers share one load of the page tree').toHaveLength(1)
 		await dialog.getByRole('button', { name: 'Guardar' }).click()
-		const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/pages/page-inicio'))
-		await page.getByRole('button', { name: 'Guardar cambios' }).click()
-		expect((await saved).ok(), 'saving the page').toBe(true)
+		await savePage(page)
 
 		await expect(accesos(page).getByRole('list', { name: 'Cada día' }).getByRole('link')).toHaveText(['Archivos'])
 		await page.reload()

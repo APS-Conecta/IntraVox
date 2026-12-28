@@ -12,6 +12,7 @@
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { dismissNotification, notificationsOf } from './support/dav.mjs'
+import { savePage } from './support/edit-mode.mjs'
 import { importSeed } from './support/instance.mjs'
 import { createAviso, deleteAsAdmin, PAGES_API } from './support/avisos.mjs'
 
@@ -95,9 +96,7 @@ test('a draft establishment aviso notifies when it is published, once, and the l
 	await page.goto(`/index.php/apps/intravox/#${aviso.uniqueId}`)
 	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
 	await page.getByRole('button', { name: 'Borrador', exact: true }).click()
-	const saved = page.waitForResponse((response) => response.url().includes('/api/pages/') && response.request().method() === 'PUT')
-	await page.getByRole('button', { name: 'Guardar cambios' }).click()
-	expect((await saved).status()).toBe(200)
+	await savePage(page)
 	const [notification, ...rest] = titled(await notificationsOf(request, accounts.staff), title)
 	expect(rest).toEqual([])
 	expect(notification.subject).toBe(`Nuevo aviso del establecimiento: ${title}`)

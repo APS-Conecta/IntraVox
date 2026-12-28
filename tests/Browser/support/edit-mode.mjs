@@ -10,3 +10,10 @@ export async function leaveEditMode(page) {
 	await page.getByRole('button', { name: 'Cancelar edición' }).press('Enter')
 	await expect(page.getByRole('button', { name: 'Editar página', exact: true })).toBeEnabled()
 }
+
+/** Saves the open page, which leaves edit mode; answers once the server has stored it. */
+export async function savePage(page) {
+	const saved = page.waitForResponse((response) => response.url().includes('/api/pages/') && response.request().method() === 'PUT')
+	await page.getByRole('button', { name: 'Guardar cambios' }).click()
+	expect((await saved).ok(), 'saving the page').toBe(true)
+}
