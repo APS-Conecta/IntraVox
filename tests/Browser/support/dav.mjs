@@ -62,7 +62,7 @@ export async function calendarsOf(request, account) {
 	return (await response.json()).calendars
 }
 
-/** The titles of the items Calendario's dashboard widget gives $account: what is in its calendars and its subscriptions. */
+/** The titles of the items Calendario's dashboard widget gives $account: what is in its calendars. */
 export async function calendarWidgetTitles(request, account) {
 	const response = await request.get(`${BASE}/ocs/v2.php/apps/dashboard/api/v2/widget-items?widgets[]=calendar&format=json`, { headers: ocsHeaders(account) })
 	expect(response.ok(), 'the dashboard widget-items endpoint answered').toBeTruthy()

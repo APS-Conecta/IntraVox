@@ -70,7 +70,7 @@ class PageController extends Controller {
             $this->initialState->provideInitialState('siteHeader', json_decode($header, true));
         }
 
-        // The health days' public link, or '': the block that reads it offers it to an account (IntraVox#229).
+        // The health days' public link, or '': the block that reads it offers an account their calendar (IntraVox#229).
         if ($user !== null) {
             $this->initialState->provideInitialState('healthDays', $this->config->getAppValue('intravox', SiteService::EFEMERIDES_KEY, ''));
         }

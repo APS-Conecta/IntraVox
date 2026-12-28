@@ -6,13 +6,13 @@ What each endpoint demands of its caller. Regenerate with `npm run route-table`;
 CI fails when this file is stale, so a change in authorization shows up here as a
 diff rather than staying buried in 14 controllers.
 
-182 routes.
+183 routes.
 
 - **admin**: 12
 - **admin (checked in body)**: 23
 - **anonymous**: 19
 - **team folder admin (checked in body)**: 6
-- **any logged-in user**: 122
+- **any logged-in user**: 123
 
 | Verb | URL | Handler | Requires | CSRF |
 |---|---|---|---|---|
@@ -143,6 +143,7 @@ diff rather than staying buried in 14 controllers.
 | GET | `/api/people/facet-preflight` | `people#facetPreflight` | any logged-in user | exempt |
 | GET | `/api/calendar/calendars` | `calendar#getCalendars` | any logged-in user | exempt |
 | GET | `/api/calendar/events` | `calendar#getEvents` | any logged-in user | exempt |
+| POST | `/api/calendar/health-days` | `healthDays#add` | any logged-in user | required |
 | GET | `/api/feed/external` | `feedReader#getFeed` | any logged-in user | exempt |
 | GET | `/api/feed/preview` | `feedReader#getPreview` | any logged-in user | required |
 | GET | `/api/feed/image` | `feedReader#proxyImage` | any logged-in user | exempt |

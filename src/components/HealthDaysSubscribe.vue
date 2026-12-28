@@ -3,36 +3,32 @@
   SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<!-- Only the block that reads the link the site command keeps, and that link alone, offers it
-	     (IntraVox#229). Calendario takes no address from a link: the person pastes it there. -->
+	<!-- Only the block that reads the link the site command keeps, and that link alone, has the button (IntraVox#229). -->
 	<div v-if="offered" class="health-days-subscribe">
-		<NcButton @click="copyLink">
+		<!-- Not `disabled` while it waits: that would take the focus away. -->
+		<NcButton :aria-disabled="adding" @click="add">
 			<template #icon>
-				<CalendarPlus :size="20" />
+				<Spinner v-if="adding" in-button />
+				<CalendarPlus v-else :size="20" />
 			</template>
 			{{ t('intravox', 'Add to my calendar') }}
 		</NcButton>
-		<!-- TRANSLATORS: The names between quotes are the ones the Calendar app shows -->
-		<NcTextField
-			v-if="opened"
-			ref="link"
-			:model-value="link"
-			readonly
-			:label="t('intravox', 'Calendar link')"
-			:helper-text="t('intravox', 'In Calendar, beside «My calendars», choose + («Add new»), then «New subscription from link (read-only)», and paste the link.')" />
 	</div>
 </template>
 
 <script>
+import axios from '@nextcloud/axios';
 import { showError, showSuccess } from '@nextcloud/dialogs';
 import { loadState } from '@nextcloud/initial-state';
 import { translate as t } from '@nextcloud/l10n';
-import { NcButton, NcTextField } from '@nextcloud/vue';
+import { generateUrl } from '@nextcloud/router';
+import { NcButton } from '@nextcloud/vue';
 import CalendarPlus from 'vue-material-design-icons/CalendarPlus.vue';
+import { Spinner } from '../aps/spinner.js';
 
 export default {
 	name: 'HealthDaysSubscribe',
-	components: { CalendarPlus, NcButton, NcTextField },
+	components: { CalendarPlus, NcButton, Spinner },
 	props: {
 		widget: {
 			type: Object,
@@ -40,7 +36,7 @@ export default {
 		},
 	},
 	data() {
-		return { link: loadState('intravox', 'healthDays', ''), opened: false };
+		return { link: loadState('intravox', 'healthDays', ''), adding: false };
 	},
 	computed: {
 		offered() {
@@ -50,18 +46,17 @@ export default {
 	},
 	methods: {
 		t,
-		async copyLink() {
-			this.opened = true;
+		async add() {
+			if (this.adding) return;
+			this.adding = true;
 			try {
-				await navigator.clipboard.writeText(this.link);
-				showSuccess(t('intravox', 'Link copied to clipboard'));
+				await axios.post(generateUrl('/apps/intravox/api/calendar/health-days'));
+				showSuccess(t('intravox', 'The health days are in your Calendar.'));
 			} catch {
-				showError(t('intravox', 'Could not copy automatically. Please copy the selected URL.'));
+				showError(t('intravox', 'They could not be added. Try again.'));
+			} finally {
+				this.adding = false;
 			}
-			await this.$nextTick();
-			// The field's label and its sentence are read out with the focus.
-			this.$refs.link?.focus();
-			this.$refs.link?.select();
 		},
 	},
 };
@@ -69,9 +64,6 @@ export default {
 
 <style scoped>
 .health-days-subscribe {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
 	margin-top: 8px;
 	padding: 8px;
 	/* Its own background: the block's may be the theme's primary colour. */

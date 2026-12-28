@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IntraVox 3.4.4\n"
 "Report-Msgid-Bugs-To: translations@nextcloud.com\n"
-"POT-Creation-Date: 2026-12-28 17:45+0000\n"
+"POT-Creation-Date: 2026-12-28 19:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -598,9 +598,6 @@ msgstr ""
 
 #. Noun: name of the calendar icon and widget
 msgid "Calendar"
-msgstr ""
-
-msgid "Calendar link"
 msgstr ""
 
 #. Noun: label of a list of calendars
@@ -2154,9 +2151,6 @@ msgstr ""
 
 #. Noun: settings tab, keep short
 msgid "Import/export"
-msgstr ""
-
-msgid "In Calendar, beside «My calendars», choose + («Add new»), then «New subscription from link (read-only)», and paste the link."
 msgstr ""
 
 #. Lowercase, shown in brackets after the name of a disabled connection
@@ -4430,6 +4424,9 @@ msgstr ""
 msgid "The full URL of your SharePoint site. Found in your browser address bar."
 msgstr ""
 
+msgid "The health days are in your Calendar."
+msgstr ""
+
 msgid "The home page cannot be moved"
 msgstr ""
 
@@ -4493,6 +4490,9 @@ msgid "The video format is not supported by your browser."
 msgstr ""
 
 msgid "These pages are both in the same language, so one cannot be a translation of the other."
+msgstr ""
+
+msgid "They could not be added. Try again."
 msgstr ""
 
 msgid "This action cannot be undone."

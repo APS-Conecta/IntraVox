@@ -207,7 +207,7 @@
     "src/components/FileStoryWidget.vue": 1162,
     "src/components/FileStoryWidgetEditor.vue": 902,
     "src/components/Footer.vue": 288,
-    "src/components/HealthDaysSubscribe.vue": 81,
+    "src/components/HealthDaysSubscribe.vue": 73,
     "src/components/InicioAdoption.vue": 44,
     "src/components/InlineTextEditor.vue": 1667,
     "src/components/LanguageFallbackNotice.vue": 188,
