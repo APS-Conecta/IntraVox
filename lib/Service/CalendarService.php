@@ -114,12 +114,13 @@ class CalendarService {
             }
 
             try {
+                // No limit: Nextcloud applies it in the order the events were saved, not by date (IntraVox#251).
                 $results = $calendar->search('', [], [
                     'timerange' => [
                         'start' => $searchStart,
                         'end' => $searchEnd,
                     ],
-                ], $limit * 3);
+                ]);
 
                 $calendarColor = self::sanitizeColor($calendar->getDisplayColor() ?? '#0082c9');
                 $calendarName = $calendar->getDisplayName() ?? '';
@@ -127,7 +128,7 @@ class CalendarService {
                 foreach ($results as $result) {
                     foreach ($result['objects'] as $object) {
                         $events = $this->parseSearchResult($object, $calendarColor, $calendarName);
-                        $allEvents = array_merge($allEvents, $events);
+                        array_push($allEvents, ...$events);
                     }
                 }
             } catch (\Exception $e) {
