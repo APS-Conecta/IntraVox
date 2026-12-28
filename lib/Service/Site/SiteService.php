@@ -26,6 +26,9 @@ final class SiteService {
     /** The app config key of the site header: the establishment's name and line, as JSON. */
     public const HEADER_KEY = 'site_header';
 
+    /** The app config key of the Efemérides calendar's public link, '' without one: the health-days block reads it alone. */
+    public const EFEMERIDES_KEY = 'site_efemerides';
+
     public function __construct(
         private FolderContext $folders,
         private InicioPage $page,
@@ -54,13 +57,17 @@ final class SiteService {
         // The page list reads the index once the language has a row: every page needs one.
         $this->maintenance->indexStale($root);
         $this->writeHeader($facts['establishment']);
+        $this->store(self::EFEMERIDES_KEY, $facts['efemerides'] ?? '');
     }
 
     /** The site header every page shows (spec IntraVox#34, «Site header»), written only when it changes. */
     private function writeHeader(array $establishment): void {
-        $header = json_encode(['name' => $establishment['name'], 'line' => $this->line($establishment)], JSON_UNESCAPED_UNICODE);
-        if ($this->config->getAppValue(Application::APP_ID, self::HEADER_KEY, '') !== $header) {
-            $this->config->setAppValue(Application::APP_ID, self::HEADER_KEY, $header);
+        $this->store(self::HEADER_KEY, json_encode(['name' => $establishment['name'], 'line' => $this->line($establishment)], JSON_UNESCAPED_UNICODE));
+    }
+
+    private function store(string $key, string $value): void {
+        if ($this->config->getAppValue(Application::APP_ID, $key, '') !== $value) {
+            $this->config->setAppValue(Application::APP_ID, $key, $value);
         }
     }
 

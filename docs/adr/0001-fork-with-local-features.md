@@ -121,6 +121,10 @@ their owner, never restated.
     row is missing or stale, and the index walk, the reindex command's included, dates a row by the
     page's own modification time; a pull that rewrites PageMaintenanceService or PageIndexService
     keeps both (IntraVox#108).
+  - **Health days' order:** the site command keeps the Efemérides link in the app config
+    (`SiteService::EFEMERIDES_KEY`), and `CalendarService::getEvents()` answers a calendar block that
+    reads that link alone with the days of today and later first, then what began before today, by the
+    person's day (IntraVox#227).
   - **One-row links:** the Links widget's «row» layout, a navigation landmark with a list per
     link group that scrolls sideways; a link opens in its stored target, and a url under `/apps/`
     is resolved below Nextcloud's own address. «Inicio»'s accesos use it (IntraVox#53).
