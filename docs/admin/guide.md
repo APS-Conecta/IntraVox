@@ -271,7 +271,7 @@ Or in Nextcloud Admin → Logging.
 
 ### Anonymous Usage Statistics
 
-IntraVox can periodically send anonymous usage statistics to help improve the app. This is opt-in and can be toggled from **Settings → IntraVox**.
+IntraVox can periodically send anonymous usage statistics to help improve the app. It is off by default: the report is sent only after an administrator turns it on under **Settings → IntraVox**.
 
 ![Anonymous usage statistics panel](../../screenshots/Statistics.png)
 

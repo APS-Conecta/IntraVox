@@ -41,10 +41,10 @@ class TelemetryService {
 
     /**
      * Check if telemetry is enabled
-     * Default is true (opt-out instead of opt-in)
+     * Default is false: a report leaves only once an administrator turned it on
      */
     public function isEnabled(): bool {
-        return $this->config->getAppValue(Application::APP_ID, 'telemetry_enabled', 'true') === 'true';
+        return $this->config->getAppValue(Application::APP_ID, 'telemetry_enabled', 'false') === 'true';
     }
 
     /**
