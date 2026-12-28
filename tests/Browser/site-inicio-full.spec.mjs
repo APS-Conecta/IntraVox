@@ -13,11 +13,11 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { createAviso, deleteAsAdmin, modifiedAt, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { basicAuth, daysOutAt } from './support/dav.mjs'
+import { basicAuth, calendarWidgetTitles, createLanguageShare, daysOutAt } from './support/dav.mjs'
 import { leaveEditMode, savePage } from './support/edit-mode.mjs'
 import { requestToken } from './support/favorites.mjs'
 import { FACTS, INICIO_API, readInicio, restoreInicio } from './support/inicio.mjs'
-import { enableStoreApp, importSeed, installFixtureApp, occ, removeFixtureApp, SEAM } from './support/instance.mjs'
+import { enableStoreApp, importSeed, installFixtureApp, occ, removeFixtureApp, SEAM, writeSeedPage } from './support/instance.mjs'
 import { expectAvisoTeam } from './support/news.mjs'
 import { hold, watchApi } from './support/requests.mjs'
 import { publishCalendar } from './support/published-calendar.mjs'
@@ -58,6 +58,10 @@ const content = (page) => page.locator('.page-viewer')
 const headings = (page) => content(page).locator('h2, h3')
 const accesos = (page) => page.getByRole('navigation', { name: 'Accesos a las aplicaciones' })
 const healthDays = (page) => content(page).locator('.calendar-event .event-title')
+const subscribe = (page) => page.getByRole('button', { name: 'Agregar a mi calendario' })
+const calendarLink = (page) => page.getByRole('textbox', { name: 'Enlace del calendario' })
+const meetings = (page) => content(page).locator('.app-block-widget')
+	.filter({ has: page.getByRole('heading', { name: 'Mis próximas reuniones' }) })
 const comments = (page) => page.locator('.comment-section')
 const commentsTitle = (page) => comments(page).getByRole('heading', { name: 'Comentarios' })
 const commentsSort = (page) => comments(page).locator('.comment-section__sort')
@@ -81,6 +85,9 @@ const show = async (page, id, heading) => {
 
 /** The store apps this spec added, to take away again. */
 const installed = []
+
+/** The health days' public link, as the facts give it. */
+let efemerides = ''
 
 /** `overwrite.cli.url` as this spec found it; empty when unset. */
 let cliUrl = ''
@@ -108,7 +115,7 @@ test.beforeAll(async ({ request }) => {
 		cliUrl = ''
 	}
 	occ(['config:system:set', 'overwrite.cli.url', '--value', OWN_ORIGIN])
-	const efemerides = await publishCalendar(request, {
+	efemerides = await publishCalendar(request, {
 		owner: accounts.jefatura,
 		calendar: CALENDAR,
 		displayName: CALENDAR_NAME,
@@ -177,8 +184,6 @@ test('«Mis próximas reuniones» leaves the health days out for an account that
 			+ `<d:href>principal:principals/users/${viewer.uid}</d:href><o:read-write/></o:set></o:share>`,
 	})
 	expect(shared.ok(), await shared.text()).toBe(true)
-	const meetings = content(page).locator('.app-block-widget')
-		.filter({ has: page.getByRole('heading', { name: 'Mis próximas reuniones' }) })
 
 	// A calendar of the account's own, with the name of the health days' and a meeting after them all.
 	await publishCalendar(request, {
@@ -191,11 +196,108 @@ test('«Mis próximas reuniones» leaves the health days out for an account that
 	try {
 		await login(page, viewer, INICIO)
 		// Nextcloud's own sample event and birthday may be there too: they leave the meeting its place.
-		await expect(meetings.getByRole('link', { name: 'Reunión de muestra' })).toBeVisible({ timeout: 30_000 })
-		await expect(meetings.getByText('Día mundial de muestra')).toHaveCount(0)
+		await expect(meetings(page).getByRole('link', { name: 'Reunión de muestra' })).toBeVisible({ timeout: 30_000 })
+		await expect(meetings(page).getByText('Día mundial de muestra')).toHaveCount(0)
 		await expect(healthDays(page)).toHaveText(SHOWN_DAYS)
 	} finally {
 		await deleteCalendar(request, viewer, own)
+	}
+})
+
+test('a staff member subscribes to the health days from their block, and the meetings stay without them', async ({ page, context, request }) => {
+	const viewer = accounts.staff
+	const home = `/remote.php/dav/calendars/${viewer.uid}/`
+	/** The addresses of what the account has in Calendario. */
+	const calendars = async () => {
+		const answer = await request.fetch(home, { method: 'PROPFIND', headers: { Authorization: basicAuth(viewer), Depth: '1' } })
+		expect(answer.status(), await answer.text()).toBe(207)
+		return [...(await answer.text()).matchAll(/<d:href>([^<]+)<\/d:href>/g)].map(([, href]) => href)
+	}
+	await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+	const before = await calendars()
+	page.setDefaultTimeout(30_000)
+	try {
+		// The link is the instance's own, at a local address: without this Nextcloud reads no subscription there.
+		occ(['config:app:set', 'dav', 'webcalAllowLocalAccess', '--value', 'yes'])
+		await publishCalendar(request, {
+			owner: viewer,
+			calendar: `${home}reuniones-suscripcion/`,
+			displayName: 'Reuniones de muestra',
+			ownOrigin: OWN_ORIGIN,
+			events: [{ uid: 'reunion-suscripcion-1@seam', start: daysOutAt(6, 10), summary: 'Reunión de muestra' }],
+		})
+		await login(page, viewer, INICIO)
+		await expect(healthDays(page)).toHaveText(SHOWN_DAYS, { timeout: 30_000 })
+		await subscribe(page).focus()
+		await page.keyboard.press('Enter')
+		await expect(page.locator('[aria-live]').getByText('Enlace copiado al portapapeles')).toBeVisible()
+		await expect(calendarLink(page)).toBeFocused()
+		await expect(calendarLink(page)).toHaveAccessibleDescription('En Calendario, junto a «Mis calendarios», elige + («Añadir nuevo»), luego «Nueva suscripción desde enlace (sólo lectura)», y pega el enlace.')
+		await expectWcag21Aa(page)
+
+		// What the sentence says, in Calendario.
+		await page.goto('/index.php/apps/calendar/')
+		await page.getByRole('button').filter({ has: page.getByRole('img', { name: 'Añadir nuevo' }) }).click()
+		await page.getByRole('menuitem', { name: 'Nueva suscripción desde enlace (sólo lectura)' }).click()
+		await page.getByRole('dialog', { name: 'Acciones' }).getByRole('textbox').focus()
+		await page.keyboard.press('Control+V')
+		await page.keyboard.press('Enter')
+		// Calendario names the subscription after the link's host.
+		const { hostname } = new URL(efemerides)
+		await expect(page.getByRole('link', { name: hostname, exact: true })).toBeVisible()
+		await expect.poll(() => calendarWidgetTitles(page.request, viewer), { timeout: 60_000 }).toEqual(expect.arrayContaining(DAYS))
+
+		// The health day opens there without a field to change it, nor its calendar.
+		await page.goto(`/index.php/apps/calendar/listMonth/${daysOutAt(3, 10).toISOString().slice(0, 10)}`)
+		await page.getByText(DAYS[0]).press('Enter')
+		const day = page.getByRole('dialog', { name: 'Editor de eventos simple' })
+		await expect(day.getByText(DAYS[0])).toBeVisible()
+		await expect(day.getByRole('button', { name: hostname })).toBeDisabled()
+		await expect(day.getByRole('textbox')).toHaveCount(0)
+
+		await page.goto(INICIO)
+		await expect(meetings(page).getByRole('link', { name: 'Reunión de muestra' })).toBeVisible({ timeout: 30_000 })
+		await expect(meetings(page).getByText('Día mundial de muestra')).toHaveCount(0)
+	} finally {
+		for (const added of (await calendars()).filter((href) => !before.includes(href))) await deleteCalendar(request, viewer, added)
+		occ(['config:app:delete', 'dav', 'webcalAllowLocalAccess'])
+	}
+})
+
+test('a browser that refuses the copy leaves the health days\' link selected', async ({ page }) => {
+	// No clipboard at all, as on a page without HTTPS.
+	await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+	await login(page, accounts.staff, INICIO)
+	await subscribe(page).click()
+	await expect(page.locator('[aria-live]').getByText('No se pudo copiar automáticamente. Copia la URL seleccionada.')).toBeVisible()
+	await expect(calendarLink(page)).toBeFocused()
+	expect(await page.evaluate(() => window.getSelection().toString())).toBe(efemerides)
+})
+
+test('only the health days\' block offers its link, and only to an account', async ({ page, browser, request }) => {
+	const block = (order, externalIcsUrls, calendarIds = []) => ({ id: `calendar-widget-${order}`, type: 'calendar', column: 1, order, title: `Agenda ${order}`, externalIcsUrls, calendarIds, dateRange: 'upcoming', limit: 4 })
+	const other = `${efemerides}&agenda=otra`
+	writeSeedPage('inicio-agendas', {
+		uniqueId: 'inicio-agendas-page',
+		title: 'Agendas de muestra',
+		layout: { rows: [{ id: 'row-1', columns: 1, widgets: [block(1, [other]), block(2, [efemerides, other]), block(3, [efemerides], ['agenda-propia'])] }] },
+	})
+	importSeed('inicio-agendas')
+	const anonymous = await browser.newContext()
+	try {
+		await login(page, accounts.staff, INICIO)
+		await expect(subscribe(page)).toHaveCount(1)
+		await show(page, 'inicio-agendas-page', 'Agendas de muestra')
+		await expect(content(page).locator('.calendar-widget').filter({ has: page.locator('.calendar-event') })).toHaveCount(3)
+		await expect(subscribe(page)).toHaveCount(0)
+
+		const share = await anonymous.newPage()
+		await share.goto(`/index.php/apps/intravox/s/${await createLanguageShare(request)}#page-inicio`)
+		await expect(share.locator('.calendar-event .event-title')).toHaveText(SHOWN_DAYS)
+		await expect(subscribe(share)).toHaveCount(0)
+	} finally {
+		await anonymous.close()
+		await deleteAsAdmin(browser, [`${PAGES_API}/inicio-agendas-page`])
 	}
 })
 
@@ -362,6 +464,7 @@ test('an app not in the facts has no tile and no block', async ({ page }) => {
 		await expect(accesos(page).getByRole('list')).toHaveCount(1)
 		await expect(accesos(page).getByRole('link')).toHaveText(['Archivos', 'Calendario', 'Talk'])
 		await expect(content(page).locator('.calendar-widget')).toHaveCount(0)
+		await expect(subscribe(page)).toHaveCount(0)
 		// The avisos end in a link to every one of them, inside the app.
 		const all = content(page).getByRole('link', { name: 'Ver todos los avisos' })
 		await expect(all).toHaveAttribute('target', '_self')
