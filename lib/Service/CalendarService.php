@@ -128,7 +128,7 @@ class CalendarService {
                 foreach ($results as $result) {
                     foreach ($result['objects'] as $object) {
                         $events = $this->parseSearchResult($object, $calendarColor, $calendarName);
-                        $allEvents = array_merge($allEvents, $events);
+                        array_push($allEvents, ...$events);
                     }
                 }
             } catch (\Exception $e) {
