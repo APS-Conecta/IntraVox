@@ -58,6 +58,12 @@ class CalendarServiceTest extends TestCase {
 		[self::STROKE_CHILE, 'FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=29', '20271029', '20271030'],
 	];
 
+	/** The health days of the 30 days from 25 October: those to come, then those under way. */
+	private const FROM_25 = [
+		self::THERAPY, self::CARE, self::PSORIASIS, self::STROKE, self::STROKE_CHILE,
+		self::BREAST, self::ORAL, self::MENTAL, self::LEAD,
+	];
+
 	/** What a block shows of the feed at $links at the moment $now, for a person in Chile. */
 	private function shown(string $now, int $limit = 4, array $links = [self::HEALTH_DAYS], array $calendars = [], ?VCalendar $feed = null): array {
 		$response = $this->createConfiguredMock(IResponse::class, ['getBody' => ($feed ?? $this->feed())->serialize()]);
@@ -83,6 +89,17 @@ class CalendarServiceTest extends TestCase {
 			$event = $feed->add('VEVENT', ['UID' => "dia-{$i}", 'SUMMARY' => $name, 'RRULE' => $rule]);
 			$event->add('DTSTART', $start, ['VALUE' => 'DATE']);
 			$event->add('DTEND', $end, ['VALUE' => 'DATE']);
+		}
+		return $feed;
+	}
+
+	/** The feed with a talk at an hour of Chile. */
+	private function feedWithTalk(string $start, ?string $end): VCalendar {
+		$feed = $this->feed();
+		$chile = new \DateTimeZone('America/Santiago');
+		$talk = $feed->add('VEVENT', ['UID' => 'charla', 'SUMMARY' => 'Charla de muestra', 'DTSTART' => new \DateTimeImmutable($start, $chile)]);
+		if ($end !== null) {
+			$talk->add('DTEND', new \DateTimeImmutable($end, $chile));
 		}
 		return $feed;
 	}
@@ -115,19 +132,35 @@ class CalendarServiceTest extends TestCase {
 
 	/** An event with an hour, as a jefatura can add one, belongs to its day in Chile: 24 October at 22:00 is the 25th in UTC. */
 	public function testAnEventWithAnHourCountsOnThePersonsDay(): void {
-		$feed = $this->feed();
-		$feed->add('VEVENT', [
-			'UID' => 'charla',
-			'SUMMARY' => 'Charla de muestra',
-			'DTSTART' => new \DateTimeImmutable('2027-10-24 22:00', new \DateTimeZone('America/Santiago')),
-			'DTEND' => new \DateTimeImmutable('2027-10-25 10:00', new \DateTimeZone('America/Santiago')),
-		]);
+		$feed = $this->feedWithTalk('2027-10-24 22:00', '2027-10-25 10:00');
 
 		$this->assertSame([self::POLIO, self::LEAD, 'Charla de muestra', self::THERAPY], $this->shown('2027-10-24 23:00', feed: $feed));
 		$this->assertSame(
 			[self::THERAPY, self::CARE, self::PSORIASIS, self::STROKE, self::STROKE_CHILE],
 			$this->shown('2027-10-25 09:00', 5, feed: $feed),
 		);
+		$this->assertSame([...self::FROM_25, 'Charla de muestra'], $this->shown('2027-10-25 09:00', 10, feed: $feed));
+	}
+
+	/** What ended by the person's midnight is neither coming nor under way. */
+	#[DataProvider('endedTalks')]
+	public function testAnEventWithAnHourThatEndedBeforeTodayIsLeftOut(string $start, ?string $end): void {
+		$this->assertSame(self::FROM_25, $this->shown('2027-10-25 09:00', 10, feed: $this->feedWithTalk($start, $end)));
+	}
+
+	public static function endedTalks(): array {
+		return [
+			'ended in the evening' => ['2027-10-24 20:00', '2027-10-24 21:30'],
+			'ended at midnight' => ['2027-10-24 22:00', '2027-10-25 00:00'],
+			'without an end' => ['2027-10-24 21:30', null],
+		];
+	}
+
+	public function testAnAllDayEventOfTodayWithoutAnEndStays(): void {
+		$feed = $this->feed();
+		$feed->add('VEVENT', ['UID' => 'dia', 'SUMMARY' => 'Día de muestra'])->add('DTSTART', '20271025', ['VALUE' => 'DATE']);
+
+		$this->assertSame(['Día de muestra', self::THERAPY], $this->shown('2027-10-25 09:00', 2, feed: $feed));
 	}
 
 	/** An editor's own block: the same days, from another link or beside another calendar. */
