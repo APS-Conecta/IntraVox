@@ -195,9 +195,9 @@ export default {
         }
         case 'this_month': {
           const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-          rangeStart = startOfMonth.toISOString();
-          const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-          rangeEnd = endOfMonth.toISOString();
+          rangeStart = this.withOffset(startOfMonth);
+          const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+          rangeEnd = this.withOffset(endOfMonth);
           break;
         }
         case 'next_three_months': {

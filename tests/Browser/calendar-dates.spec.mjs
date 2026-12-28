@@ -6,8 +6,10 @@
 // spec IntraVox#34). The same calendar is read both ways a block can: as a calendar of the
 // account, and by its public link. The browser's clock is the only one that counts: the
 // server reads the range the block asks for. A day of the person ends at their own midnight,
-// and their week on its Sunday (ticket IntraVox#240). A block of five shows the nearest five
-// events of a full calendar, whatever the order they were saved in (ticket IntraVox#251).
+// and their week on its Sunday (ticket IntraVox#240). Their month ends the same way, and an
+// all-day event comes after the talks of the evening before it (ticket IntraVox#252). A block
+// of five shows the nearest five events of a full calendar, whatever the order they were
+// saved in (ticket IntraVox#251).
 
 import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
@@ -29,12 +31,19 @@ const FULL_OWN_BLOCK = 'Agenda llena de muestra'
 const FULL_LINK_BLOCK = 'Agenda llena publicada de muestra'
 const titleOf = (title, dateRange) => `${title}: ${dateRange}`
 
-/** Fictional events of October 2027; the last one is at 21:30 of the 27th in Chile and at 13:30 of the 28th in Auckland. */
+/** Fictional events of October 2027; the talk is at 21:30 of the 27th in Chile and at 13:30 of the 28th in Auckland. */
 const EVENTS = [
 	{ uid: 'fechas-1@seam', summary: 'Primer día del mes de muestra', start: '20271001', end: '20271002' },
 	{ uid: 'fechas-2@seam', summary: 'Día 27 de muestra', start: '20271027', end: '20271028' },
 	{ uid: 'fechas-3@seam', summary: 'Día 28 de muestra', start: '20271028', end: '20271029' },
 	{ uid: 'fechas-4@seam', summary: 'Charla de muestra', start: new Date('2027-10-28T00:30:00Z') },
+	{ uid: 'fechas-5@seam', summary: 'Último día del mes de muestra', start: '20271031', end: '20271101' },
+]
+
+/** The last day of September and the first of November, which a block of October never shows. */
+const BESIDE_OCTOBER = [
+	{ uid: 'fechas-6@seam', summary: 'Último día del mes anterior', start: '20270930', end: '20271001' },
+	{ uid: 'fechas-7@seam', summary: 'Primer día del mes siguiente', start: '20271101', end: '20271102' },
 ]
 
 /** Fictional events of November 2027, by the names the blocks show; the 21st is a Sunday, and the talks have hours of Chile. */
@@ -45,15 +54,17 @@ const NOVEMBER = [
 	{ uid: 'fechas-domingo@seam', summary: 'Charla del 21 de 22:30 a 23:30', start: new Date('2027-11-22T01:30:00Z') },
 ]
 
-/** What the blocks show on days of November, by the block's range. */
-const LATER = ['Día 21 de noviembre', 'Día 22 de noviembre', 'Charla del 21 de 22:30 a 23:30']
-const WEEK = ['Día 15 de noviembre', 'Día 16 de noviembre', 'Día 17 de noviembre', 'Charla del 17 de 20:00 a 21:00', 'Día 18 de noviembre', 'Charla del 17 de 21:30 a 22:30', 'Día 21 de noviembre', 'Charla del 21 de 22:30 a 23:30']
+/** What the blocks show on each day, by the block's range. */
+const LATER = ['Día 21 de noviembre', 'Charla del 21 de 22:30 a 23:30', 'Día 22 de noviembre']
+const WEEK = ['Día 15 de noviembre', 'Día 16 de noviembre', 'Día 17 de noviembre', 'Charla del 17 de 20:00 a 21:00', 'Charla del 17 de 21:30 a 22:30', 'Día 18 de noviembre', 'Día 21 de noviembre', 'Charla del 21 de 22:30 a 23:30']
+const MONTH = ['Primer día del mes de muestra', 'Día 27 de muestra', 'Charla de muestra', 'Día 28 de muestra', 'Último día del mes de muestra']
+const EAST = ['Día 18 de noviembre', 'Charla del 17 de 20:00 a 21:00', 'Charla del 17 de 21:30 a 22:30', 'Día 21 de noviembre']
 const DAYS = [
 	{
 		name: 'in Chile on a Wednesday at 22:00',
 		timezoneId: 'America/Santiago',
 		now: '2027-11-18T01:00:00Z',
-		upcoming: ['Día 17 de noviembre', 'Día 18 de noviembre', 'Charla del 17 de 21:30 a 22:30', ...LATER],
+		upcoming: ['Día 17 de noviembre', 'Charla del 17 de 21:30 a 22:30', 'Día 18 de noviembre', ...LATER],
 		this_week: WEEK,
 	},
 	{ name: 'in Chile on a Sunday at 22:00', timezoneId: 'America/Santiago', now: '2027-11-22T01:00:00Z', upcoming: LATER, this_week: WEEK },
@@ -62,9 +73,12 @@ const DAYS = [
 		name: 'east of UTC on a Wednesday at 8:00',
 		timezoneId: 'Pacific/Auckland',
 		now: '2027-11-16T19:00:00Z',
-		upcoming: [...WEEK.slice(2, -1), ...LATER.slice(1)],
-		this_week: WEEK.slice(0, -1),
+		// The talks are on the 18th and the 22nd there.
+		upcoming: ['Día 17 de noviembre', ...EAST, 'Día 22 de noviembre', 'Charla del 21 de 22:30 a 23:30'],
+		this_week: [...WEEK.slice(0, 3), ...EAST],
 	},
+	{ name: 'in Chile on the first day of a month, just after midnight', timezoneId: 'America/Santiago', now: '2027-10-01T03:05:00Z', this_month: MONTH },
+	{ name: 'in Chile on the last day of a month at 22:00', timezoneId: 'America/Santiago', now: '2027-11-01T01:00:00Z', this_month: MONTH },
 ]
 
 /** 60 fictional meetings, one every ten hours from 1 December 2027, saved from the last to the first. */
@@ -79,13 +93,14 @@ const ALL_DAY = [
 	['Primer día del mes de muestra', '1', 'OCT.', '', 'Todo el día'],
 	['Día 27 de muestra', '27', 'OCT.', 'Hoy', 'Todo el día'],
 	['Día 28 de muestra', '28', 'OCT.', 'Mañana', 'Todo el día'],
+	['Último día del mes de muestra', '31', 'OCT.', '', 'Todo el día'],
 ]
 
-/** Moments of 27 October on the person's clock, and the day, the label and the time the talk has there. */
+/** Moments of 27 October on the person's clock, the day, the label and the time the talk has there, and its place among the all-day events. */
 const CLOCKS = [
-	{ name: 'in Chile at noon', timezoneId: 'America/Santiago', now: '2027-10-27T15:00:00Z', talk: ['27', 'Hoy', /^(21|09):30/] },
-	{ name: 'in Chile in the evening, the 28th in UTC', timezoneId: 'America/Santiago', now: '2027-10-28T01:30:00Z', talk: ['27', 'Hoy', /^(21|09):30/] },
-	{ name: 'east of UTC in the morning, the 26th in UTC', timezoneId: 'Pacific/Auckland', now: '2027-10-26T19:00:00Z', talk: ['28', 'Mañana', /^(13|01):30/] },
+	{ name: 'in Chile at noon', timezoneId: 'America/Santiago', now: '2027-10-27T15:00:00Z', talk: ['27', 'Hoy', /^(21|09):30/], place: 2 },
+	{ name: 'in Chile in the evening, the 28th in UTC', timezoneId: 'America/Santiago', now: '2027-10-28T01:30:00Z', talk: ['27', 'Hoy', /^(21|09):30/], place: 2 },
+	{ name: 'east of UTC in the morning, the 26th in UTC', timezoneId: 'Pacific/Auckland', now: '2027-10-26T19:00:00Z', talk: ['28', 'Mañana', /^(13|01):30/], place: 3 },
 ]
 
 test.beforeAll(async ({ request }) => {
@@ -94,7 +109,7 @@ test.beforeAll(async ({ request }) => {
 	// the baseline seed's «home» folder is the Spanish homepage.
 	importSeed('sample-page')
 	occ(['config:system:set', 'overwrite.cli.url', '--value', OWN_ORIGIN])
-	const [own, link] = await seedCalendar(request, CALENDAR, 'Fechas de muestra', [...EVENTS, ...NOVEMBER])
+	const [own, link] = await seedCalendar(request, CALENDAR, 'Fechas de muestra', [...EVENTS, ...BESIDE_OCTOBER, ...NOVEMBER])
 	const [fullOwn, fullLink] = await seedCalendar(request, FULL_CALENDAR, 'Agenda llena', FULL)
 	const blocks = [
 		...['this_month', 'upcoming', 'this_week'].flatMap((dateRange) => [
@@ -118,7 +133,7 @@ test.beforeAll(async ({ request }) => {
 	importSeed('calendar-dates')
 })
 
-for (const { name, timezoneId, now, talk: [day, label, time] } of CLOCKS) {
+for (const { name, timezoneId, now, talk: [day, label, time], place } of CLOCKS) {
 	test.describe(name, () => {
 		test.use({ timezoneId })
 
@@ -129,7 +144,7 @@ for (const { name, timezoneId, now, talk: [day, label, time] } of CLOCKS) {
 			for (const title of [OWN_BLOCK, LINK_BLOCK]) {
 				const events = eventsOf(page, titleOf(title, 'this_month'))
 				await expect.soft(events, title).toHaveCount(EVENTS.length)
-				expect.soft(await events.evaluateAll(texts), title).toEqual([...ALL_DAY, ['Charla de muestra', day, 'OCT.', label, expect.stringMatching(time)]])
+				expect.soft(await events.evaluateAll(texts), title).toEqual(ALL_DAY.toSpliced(place, 0, ['Charla de muestra', day, 'OCT.', label, expect.stringMatching(time)]))
 			}
 
 			// An event of the account's calendar opens Calendario on the day its badge shows.
@@ -145,7 +160,7 @@ for (const { name, timezoneId, now, ...shown } of DAYS) {
 	test.describe(name, () => {
 		test.use({ timezoneId })
 
-		test('today\u2019s events stay until the person\u2019s midnight, and the week ends on its Sunday', async ({ page }) => {
+		test('today\u2019s events stay until the person\u2019s midnight, and the week and the month end at it', async ({ page }) => {
 			await page.clock.install({ time: new Date(now) })
 			await login(page, accounts.staff, PAGE)
 
