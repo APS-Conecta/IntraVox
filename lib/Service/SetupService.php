@@ -116,9 +116,10 @@ class SetupService {
      *   no template copies. The seam's managed installs pass --skip-demo
      *   (bare); the admin API endpoint keeps full mode (an explicit admin
      *   action). Language trees arrive with real content via import.
+     * @param bool $scan start the background scan; false when the caller ends with rescanGroupfolderSync() (#242)
      * @return array{success: bool, error?: string} Returns success status and optional error key for translation
      */
-    public function setupSharedFolder(bool $bare = false): array {
+    public function setupSharedFolder(bool $bare = false, bool $scan = true): array {
         try {
             $this->logger->info('=== STEP 1: Starting IntraVox groupfolder setup ===');
 
@@ -180,9 +181,11 @@ class SetupService {
             }
 
             // Scan folder to update file cache asynchronously
-            $this->logger->info('=== STEP 7: Starting async folder scan ===');
-            $this->groupFolders->scanAsync($folderId);
-            $this->logger->info('=== STEP 7: Async scan initiated ===');
+            if ($scan) {
+                $this->logger->info('=== STEP 7: Starting async folder scan ===');
+                $this->groupFolders->scanAsync($folderId);
+                $this->logger->info('=== STEP 7: Async scan initiated ===');
+            }
 
             // Provisioning is done. From here on the administrator owns who is
             // in IntraVox Admins and what the admin group may do in the Team

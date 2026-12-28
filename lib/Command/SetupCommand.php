@@ -54,7 +54,7 @@ class SetupCommand extends Command {
         // home.json, no _resources/_templates, no template copies). The
         // gestion seam's managed installs always pass it; language trees
         // arrive with real content via `occ intravox:import`.
-        $setupResult = $this->setupService->setupSharedFolder($skipDemo);
+        $setupResult = $this->setupService->setupSharedFolder($skipDemo, scan: false);
         if (!$setupResult['success']) {
             $output->writeln('<error>✗ Failed to setup IntraVox groupfolder</error>');
             $output->writeln('<error>  Please check logs for details</error>');
@@ -83,7 +83,7 @@ class SetupCommand extends Command {
                 $output->writeln("<info>Importing demo data for language: {$language}...</info>");
 
                 if ($this->demoDataService->hasBundledDemoData($language)) {
-                    $result = $this->demoDataService->importBundledDemoData($language);
+                    $result = $this->demoDataService->importBundledDemoData($language, scan: false);
                     if ($result['success']) {
                         $output->writeln("<info>  ✓ {$language}: {$result['imported']} items imported</info>");
                     } else {
@@ -127,6 +127,9 @@ class SetupCommand extends Command {
                 $output->writeln('<comment>⚠ Warning: Default templates installation had issues (check logs)</comment>');
             }
         }
+
+        // The command's one scan: the next command reads the folder's rights from the file cache (#242).
+        $this->setupService->rescanGroupfolderSync();
 
         $output->writeln('');
         $output->writeln('<comment>The IntraVox groupfolder is now available in the Files app</comment>');
