@@ -13,7 +13,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login, sessionHeaders } from './support/accounts.mjs'
 import { createAviso, deleteAsAdmin, modifiedAt, PAGES_API } from './support/avisos.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { basicAuth, calendarWidgetTitles, createLanguageShare, daysOutAt } from './support/dav.mjs'
+import { basicAuth, calendarsOf, calendarWidgetTitles, createLanguageShare, daysOutAt, ocsHeaders, vevent } from './support/dav.mjs'
 import { leaveEditMode, savePage } from './support/edit-mode.mjs'
 import { requestToken } from './support/favorites.mjs'
 import { FACTS, INICIO_API, readInicio, restoreInicio } from './support/inicio.mjs'
@@ -59,7 +59,7 @@ const headings = (page) => content(page).locator('h2, h3')
 const accesos = (page) => page.getByRole('navigation', { name: 'Accesos a las aplicaciones' })
 const healthDays = (page) => content(page).locator('.calendar-event .event-title')
 const subscribe = (page) => page.getByRole('button', { name: 'Agregar a mi calendario' })
-const calendarLink = (page) => page.getByRole('textbox', { name: 'Enlace del calendario' })
+const added = (page) => page.locator('[aria-live]').getByText('Las efemérides de salud ya están en tu Calendario.')
 const meetings = (page) => content(page).locator('.app-block-widget')
 	.filter({ has: page.getByRole('heading', { name: 'Mis próximas reuniones' }) })
 const comments = (page) => page.locator('.comment-section')
@@ -88,6 +88,19 @@ const installed = []
 
 /** The health days' public link, as the facts give it. */
 let efemerides = ''
+
+/** The request of «Agregar a mi calendario». */
+const ADD = '/index.php/apps/intravox/api/calendar/health-days'
+
+/** The health days' calendar as the account has it in Calendario: one at most. */
+const healthDaysOf = async (request, account) => (await calendarsOf(request, account)).filter(({ displayName }) => displayName.startsWith(CALENDAR_NAME))
+const calendarOf = (account, uri) => `/remote.php/dav/calendars/${account.uid}/${uri}/`
+
+/** What Calendario answers $account when it writes an event in the calendar. */
+const writeIn = async (request, account, calendar) => (await request.put(`${calendar}escrito.ics`, {
+	headers: { Authorization: basicAuth(account), 'Content-Type': 'text/calendar' },
+	data: vevent({ uid: 'escrito@seam', start: daysOutAt(9, 10), summary: 'Efeméride escrita' }),
+})).status()
 
 /** `overwrite.cli.url` as this spec found it; empty when unset. */
 let cliUrl = ''
@@ -199,88 +212,112 @@ test('«Mis próximas reuniones» leaves the health days out for an account that
 		await expect(meetings(page).getByRole('link', { name: 'Reunión de muestra' })).toBeVisible({ timeout: 30_000 })
 		await expect(meetings(page).getByText('Día mundial de muestra')).toHaveCount(0)
 		await expect(healthDays(page)).toHaveText(SHOWN_DAYS)
+
+		// This account edits the health days, and still does once it presses the button.
+		await subscribe(page).click()
+		await expect(added(page)).toBeVisible()
+		const [edited] = await healthDaysOf(request, viewer)
+		expect(await writeIn(request, viewer, calendarOf(viewer, edited.uri))).toBe(201)
+		await deleteCalendar(request, viewer, `${calendarOf(viewer, edited.uri)}escrito.ics`)
 	} finally {
 		await deleteCalendar(request, viewer, own)
 	}
 })
 
-test('a staff member subscribes to the health days from their block, and the meetings stay without them', async ({ page, context, request }) => {
+test('a staff member adds the health days to their Calendario from their block, and the meetings stay without them', async ({ page, request }) => {
 	const viewer = accounts.staff
-	const home = `/remote.php/dav/calendars/${viewer.uid}/`
-	/** The addresses of what the account has in Calendario. */
-	const calendars = async () => {
-		const answer = await request.fetch(home, { method: 'PROPFIND', headers: { Authorization: basicAuth(viewer), Depth: '1' } })
-		expect(answer.status(), await answer.text()).toBe(207)
-		return [...(await answer.text()).matchAll(/<d:href>([^<]+)<\/d:href>/g)].map(([, href]) => href)
-	}
-	await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-	const before = await calendars()
+	const own = calendarOf(viewer, 'reuniones-agregar')
 	page.setDefaultTimeout(30_000)
+	await publishCalendar(request, {
+		owner: viewer,
+		calendar: own,
+		displayName: 'Reuniones de muestra',
+		ownOrigin: OWN_ORIGIN,
+		events: [{ uid: 'reunion-agregar-1@seam', start: daysOutAt(6, 10), summary: 'Reunión de muestra' }],
+	})
 	try {
-		// The link is the instance's own, at a local address: without this Nextcloud reads no subscription there.
-		occ(['config:app:set', 'dav', 'webcalAllowLocalAccess', '--value', 'yes'])
-		await publishCalendar(request, {
-			owner: viewer,
-			calendar: `${home}reuniones-suscripcion/`,
-			displayName: 'Reuniones de muestra',
-			ownOrigin: OWN_ORIGIN,
-			events: [{ uid: 'reunion-suscripcion-1@seam', start: daysOutAt(6, 10), summary: 'Reunión de muestra' }],
-		})
+		expect(await healthDaysOf(request, viewer)).toEqual([])
 		await login(page, viewer, INICIO)
 		await expect(healthDays(page)).toHaveText(SHOWN_DAYS, { timeout: 30_000 })
+
+		// With the keyboard; a second press while the first one waits sends nothing.
+		const sent = []
+		page.on('request', (request) => { if (request.url().includes(ADD)) sent.push(request) })
+		const answer = await hold(page, `**${ADD}`)
 		await subscribe(page).focus()
 		await page.keyboard.press('Enter')
-		await expect(page.locator('[aria-live]').getByText('Enlace copiado al portapapeles')).toBeVisible()
-		await expect(calendarLink(page)).toBeFocused()
-		await expect(calendarLink(page)).toHaveAccessibleDescription('En Calendario, junto a «Mis calendarios», elige + («Añadir nuevo»), luego «Nueva suscripción desde enlace (sólo lectura)», y pega el enlace.')
+		await answer.requested()
+		await expect(subscribe(page)).toHaveAttribute('aria-disabled', 'true')
+		await page.keyboard.press('Enter')
+		await answer.release()
+		await expect(added(page)).toBeVisible()
+		await expect(subscribe(page)).toHaveAttribute('aria-disabled', 'false')
+		await expect(subscribe(page)).toBeFocused()
+		expect(sent).toHaveLength(1)
+		expect(sent[0].postData()).toBeNull()
 		await expectWcag21Aa(page)
 
-		// What the sentence says, in Calendario.
-		await page.goto('/index.php/apps/calendar/')
-		await page.getByRole('button').filter({ has: page.getByRole('img', { name: 'Añadir nuevo' }) }).click()
-		await page.getByRole('menuitem', { name: 'Nueva suscripción desde enlace (sólo lectura)' }).click()
-		const menu = page.getByRole('dialog', { name: 'Acciones' })
-		// The menu takes the focus once more as it settles, and the paste with it.
-		await expect(async () => {
-			await menu.getByRole('textbox').fill('')
-			await menu.getByRole('textbox').press('Control+V')
-			await expect(menu.getByRole('textbox')).toHaveValue(efemerides, { timeout: 1000 })
-		}).toPass({ timeout: 30_000 })
-		await menu.getByRole('button', { name: 'Enviar' }).click()
-		// Calendario names the subscription after the link's host.
-		const { hostname } = new URL(efemerides)
-		await expect(page.getByRole('link', { name: hostname, exact: true })).toBeVisible({ timeout: 30_000 })
-		await expect.poll(() => calendarWidgetTitles(page.request, viewer), { timeout: 60_000 }).toEqual(expect.arrayContaining(DAYS))
+		// Read only, for CalDAV too.
+		const [calendar, ...more] = await healthDaysOf(request, viewer)
+		expect(more).toEqual([])
+		expect(calendar.isReadOnly).toBe(true)
+		const address = calendarOf(viewer, calendar.uri)
+		expect(await writeIn(request, viewer, address)).toBe(403)
 
-		// The health day opens there without a field to change it, nor its calendar.
+		// In Calendario a health day opens without a field to change it, nor its calendar.
 		await page.goto(`/index.php/apps/calendar/listMonth/${daysOutAt(3, 10).toISOString().slice(0, 10)}`)
+		await expect(page.getByRole('link', { name: CALENDAR_NAME })).toBeVisible()
 		await page.getByText(DAYS[0]).press('Enter')
 		const day = page.getByRole('dialog', { name: 'Editor de eventos simple' })
 		await expect(day.getByText(DAYS[0])).toBeVisible()
-		await expect(day.getByRole('button', { name: hostname })).toBeDisabled()
+		await expect(day.getByRole('button', { name: CALENDAR_NAME })).toBeDisabled()
 		await expect(day.getByRole('textbox')).toHaveCount(0)
 
+		// Calendario's widget has the health days, and the block of the meetings leaves them out.
+		expect(await calendarWidgetTitles(request, viewer)).toEqual(expect.arrayContaining(DAYS))
 		await page.goto(INICIO)
 		await expect(meetings(page).getByRole('link', { name: 'Reunión de muestra' })).toBeVisible({ timeout: 30_000 })
 		await expect(meetings(page).getByText('Día mundial de muestra')).toHaveCount(0)
+
+		// Pressed again, nothing changes; taken out of Calendario, it comes back.
+		await subscribe(page).click()
+		await expect(added(page)).toBeVisible()
+		expect(await healthDaysOf(request, viewer)).toEqual([calendar])
+		await deleteCalendar(request, viewer, address)
+		expect(await healthDaysOf(request, viewer)).toEqual([])
+		await page.reload()
+		await subscribe(page).click()
+		await expect(added(page)).toBeVisible()
+		expect(await healthDaysOf(request, viewer)).toEqual([calendar])
 	} finally {
-		occ(['config:app:delete', 'dav', 'webcalAllowLocalAccess'])
-		for (const added of (await calendars()).filter((href) => !before.includes(href))) await deleteCalendar(request, viewer, added)
+		for (const { uri } of await healthDaysOf(request, viewer)) await deleteCalendar(request, viewer, calendarOf(viewer, uri))
+		await deleteCalendar(request, viewer, own)
 	}
 })
 
-test('a browser that refuses the copy leaves the health days\' link selected', async ({ page }) => {
-	// No clipboard at all, as on a page without HTTPS.
-	await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+test('where Nextcloud does not let the account share, the button says so', async ({ page, request }) => {
+	/** The web server reads the setting a moment after occ writes it. */
+	const sharing = async (enabled) => {
+		occ(enabled ? ['config:app:delete', 'core', 'shareapi_enabled'] : ['config:app:set', 'core', 'shareapi_enabled', '--value', 'no'])
+		await expect.poll(async () => {
+			const answer = await request.get('/ocs/v2.php/cloud/capabilities?format=json', { headers: ocsHeaders(accounts.staff) })
+			return (await answer.json()).ocs.data.capabilities.files_sharing.api_enabled
+		}, { timeout: 30_000 }).toBe(enabled)
+	}
 	await login(page, accounts.staff, INICIO)
 	await expect(subscribe(page)).toBeVisible({ timeout: 30_000 })
-	await subscribe(page).click()
-	await expect(page.locator('[aria-live]').getByText('No se pudo copiar automáticamente. Copia la URL seleccionada.')).toBeVisible()
-	await expect(calendarLink(page)).toBeFocused()
-	expect(await page.evaluate(() => window.getSelection().toString())).toBe(efemerides)
+	try {
+		await sharing(false)
+		await subscribe(page).click()
+		await expect(page.locator('[aria-live]').getByText('No se pudieron agregar. Inténtalo de nuevo.')).toBeVisible()
+		await expect(subscribe(page)).toBeFocused()
+		expect(await healthDaysOf(request, accounts.staff)).toEqual([])
+	} finally {
+		await sharing(true)
+	}
 })
 
-test('only the health days\' block offers its link, and only to an account', async ({ page, browser, request }) => {
+test('only the health days\' block has the button, and only for an account', async ({ page, browser, request }) => {
 	const block = (order, externalIcsUrls, calendarIds = []) => ({ id: `calendar-widget-${order}`, type: 'calendar', column: 1, order, title: `Agenda ${order}`, externalIcsUrls, calendarIds, dateRange: 'upcoming', limit: 4 })
 	const other = `${efemerides}&agenda=otra`
 	writeSeedPage('inicio-agendas', {
@@ -301,6 +338,22 @@ test('only the health days\' block offers its link, and only to an account', asy
 		await share.goto(`/index.php/apps/intravox/s/${await createLanguageShare(request)}#page-inicio`)
 		await expect(share.locator('.calendar-event .event-title')).toHaveText(SHOWN_DAYS)
 		await expect(subscribe(share)).toHaveCount(0)
+
+		// The server refuses whoever has no session, and a session's request that another site sends.
+		const refused = await anonymous.request.post(ADD, { headers: { requesttoken: await requestToken(share) } })
+		expect(refused.status()).toBe(401)
+		expect((await page.request.post(ADD)).status()).toBe(412)
+		expect(await healthDaysOf(request, accounts.staff)).toEqual([])
+
+		// What a request names is not read: the calendar goes to the session's own account.
+		const named = await page.request.post(ADD, {
+			headers: { requesttoken: await requestToken(page) },
+			data: { userId: accounts.service.uid, link: other, calendar: 'agenda-propia' },
+		})
+		expect(named.status()).toBe(200)
+		expect(await healthDaysOf(request, accounts.service)).toEqual([])
+		const [{ uri }] = await healthDaysOf(request, accounts.staff)
+		await deleteCalendar(request, accounts.staff, calendarOf(accounts.staff, uri))
 	} finally {
 		await anonymous.close()
 		await deleteAsAdmin(browser, [`${PAGES_API}/inicio-agendas-page`])

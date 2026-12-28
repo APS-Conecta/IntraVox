@@ -313,6 +313,20 @@ interface IVersionManager {
     public function getBackendForStorage($storage);
 }
 
+namespace OCA\DAV\CalDAV;
+
+/** The three calls HealthDaysService makes, as Nextcloud 34.0.7 answers them. */
+class CalDavBackend {
+    public function getPublicCalendar($uri) { return []; }
+    public function getCalendarsForUser($principalUri) { return []; }
+    public function updateShares(Calendar $shareable, array $add, array $remove): void {}
+}
+
+class Calendar {
+    public function __construct(CalDavBackend $caldavBackend, private array $calendarInfo, \OCP\IL10N $l10n, \OCP\IConfig $config, \Psr\Log\LoggerInterface $logger) {}
+    public function getResourceId(): int { return (int)$this->calendarInfo['id']; }
+}
+
 namespace OCP\AppFramework;
 
 use OCP\IRequest;
