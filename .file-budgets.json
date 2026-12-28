@@ -50,7 +50,7 @@
     "lib/Service/BulkOperationService.php": 350,
     "lib/Service/Cache/PageCacheInvalidator.php": 96,
     "lib/Service/Cache/PageCacheService.php": 215,
-    "lib/Service/CalendarService.php": 255,
+    "lib/Service/CalendarService.php": 256,
     "lib/Service/CommentService.php": 739,
     "lib/Service/Compose/PageCompositionService.php": 490,
     "lib/Service/DemoDataService.php": 679,
