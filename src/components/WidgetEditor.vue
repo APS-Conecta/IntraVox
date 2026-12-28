@@ -551,6 +551,7 @@ export default {
       if (originalUrl) {
         // Widget has originalSrc - use it for the input field and convert to embed
         this.localWidget.src = originalUrl;
+        this.embedUrl = embedUrlFromSrc; // Stays when no rule converts originalSrc: a TikTok or Twitch player's address
         this.convertVideoUrl();
       } else if (embedUrlFromSrc) {
         // Widget only has src (embed URL) - set embedUrl directly for preview
@@ -850,12 +851,9 @@ export default {
         return;
       }
 
-      // Store original URL before converting (if not already an embed URL)
-      // This preserves the user's input so it can be displayed when editing
-      const isEmbedUrl = url.includes('/embed/') || url.includes('/videos/embed/') || isOnHost(url, 'player.vimeo.com');
-      if (!isEmbedUrl) {
-        // Always update originalSrc when user enters a non-embed URL
-        // This ensures copied widgets get the new URL, not the old one
+      // Keep what the person typed so it can be displayed when editing: any address
+      // but embedUrl, which an earlier conversion wrote into the field
+      if (url !== this.embedUrl) {
         this.localWidget.originalSrc = url;
       }
 
