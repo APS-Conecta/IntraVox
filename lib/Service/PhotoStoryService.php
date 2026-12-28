@@ -1384,6 +1384,13 @@ class PhotoStoryService {
 			}
 		}
 
+		// The day the photo shows, and its moment on the clock that day is read on.
+		$date = $this->timeline->dateOf($row);
+		$row['day'] = $date->format('Y-m-d');
+		if ($row['taken_at'] !== null) {
+			$row['taken_at'] = $date->format(\DateTimeInterface::ATOM);
+		}
+
 		return $row;
 	}
 
@@ -1510,7 +1517,7 @@ class PhotoStoryService {
 
 	/**
 	 * Fingerprint of a photo set for cache-key construction.
-	 * Stable as long as the same files are present with the same mtimes, for people in one time zone.
+	 * Stable as long as the same files are present with the same mtimes and dates, for people in one time zone.
 	 */
 	private function photosFingerprint(array $photos): string {
 		$n = count($photos);
@@ -1524,7 +1531,7 @@ class PhotoStoryService {
 				$idSum = ($idSum + (int)$p['file_id']) & 0x7fffffff;
 			}
 		}
-		return $n . ':' . $maxMtime . ':' . $idSum . ':' . $this->zoneName();
+		return $n . ':' . $maxMtime . ':' . $idSum . ':' . md5(implode(',', array_column($photos, 'taken_at'))) . ':' . $this->zoneName();
 	}
 
 	/** The person's time zone, which the days of the answer depend on: part of every key the answer is kept under. */

@@ -181,7 +181,7 @@
         />
         <div v-if="config.showCaptions !== false" class="ps-hero-caption">
           <strong>{{ highlights[0].location || highlights[0].name }}</strong>
-          <span v-if="highlights[0].taken_at">{{ formatDate(highlights[0].taken_at) }}</span>
+          <span v-if="highlights[0].taken_at">{{ formatDate(highlights[0].day) }}</span>
         </div>
       </div>
       <div class="ps-grid ps-grid--two">
@@ -342,7 +342,7 @@ const PhotoTile = {
         : generateUrl(`/core/preview?fileId=${props.photo.file_id}&x=512&y=512&a=true`);
       const caption = props.photo.location_display || props.photo.location || '';
       const dateStr = props.photo.taken_at
-        ? new Date(props.photo.taken_at).toLocaleDateString(getCanonicalLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
+        ? new Date(props.photo.day).toLocaleDateString(getCanonicalLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
         : '';
 
       const mime = String(props.photo.mime || '');
@@ -588,7 +588,7 @@ export default {
       const out = {};
       for (const p of this.photos) {
         if (!p.taken_at) continue;
-        const year = String(new Date(p.taken_at).getFullYear());
+        const year = p.day.slice(0, 4);
         if (!out[year]) out[year] = [];
         out[year].push(p);
       }
@@ -604,12 +604,10 @@ export default {
       if (this.timeline && this.timeline.length) {
         days = this.timeline;
       } else if (this.photos.length) {
-        const fmt = new Intl.DateTimeFormat(getCanonicalLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
-        const sample = this.photos[0];
-        const ts = sample.taken_at ? new Date(sample.taken_at) : new Date(sample.mtime * 1000);
+        const { day } = this.photos[0];
         days = [{
-          date: ts.toISOString().slice(0, 10),
-          label: fmt.format(ts),
+          date: day,
+          label: this.formatDate(day),
           location_summary: null,
           photos: this.photos,
         }];
@@ -1021,7 +1019,7 @@ export default {
       if (!iso) return '';
       try {
         const d = new Date(iso);
-        return d.toLocaleDateString(getCanonicalLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
+        return d.toLocaleDateString(getCanonicalLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
       } catch (e) {
         return iso;
       }

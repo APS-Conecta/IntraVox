@@ -262,7 +262,7 @@ class PhotoStoryController extends Controller {
 				$etag = $this->buildEtag([
 					'f' => $folder, 'm' => $mode, 'l' => $limit,
 					'o' => $offset, 'ps' => $pageSize, 's' => $sortOrder, 'sb' => $sortBy,
-					'flt' => $filters, 'n' => count($photos), 't' => $maxMtime,
+					'flt' => $filters, 'n' => count($photos), 't' => $maxMtime, 'd' => array_column($photos, 'taken_at'),
 					'dr' => $dedupRaw ? 1 : 0,
 				]);
 
@@ -310,7 +310,7 @@ class PhotoStoryController extends Controller {
 			}
 			$etag = $this->buildEtag([
 				'f' => $folder, 'm' => $mode, 'l' => $limit,
-				'flt' => $filters, 'n' => count($photos), 't' => $maxMtime,
+				'flt' => $filters, 'n' => count($photos), 't' => $maxMtime, 'd' => array_column($photos, 'taken_at'),
 			]);
 
 			$ifNoneMatch = $this->request->getHeader('If-None-Match');

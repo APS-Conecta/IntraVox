@@ -1013,3 +1013,16 @@ interface INotifier {
     public function getName(): string;
     public function prepare(INotification $notification, string $languageCode): INotification;
 }
+
+namespace OCP\FilesMetadata;
+
+interface IFilesMetadataManager {
+    public function getMetadataForFiles(array $fileIds): array;
+}
+
+namespace OCP\FilesMetadata\Model;
+
+interface IFilesMetadata {
+    public function getInt(string $key): int;
+    public function getArray(string $key): array;
+}
