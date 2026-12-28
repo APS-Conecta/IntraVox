@@ -43,12 +43,13 @@ class ExternalIcsService {
      * @param string $url URL to an ICS feed: https, or the instance's own origin
      * @param \DateTimeImmutable $rangeStart
      * @param \DateTimeImmutable $rangeEnd
+     * @param int $timeout the most seconds the fetch may take
      * @return array List of events in CalendarService format
      */
-    public function getEvents(string $url, \DateTimeImmutable $rangeStart, \DateTimeImmutable $rangeEnd): array {
+    public function getEvents(string $url, \DateTimeImmutable $rangeStart, \DateTimeImmutable $rangeEnd, int $timeout = self::HTTP_TIMEOUT): array {
         $this->validateUrl($url);
 
-        $icsData = $this->fetchIcs($url);
+        $icsData = $this->fetchIcs($url, $timeout);
         if ($icsData === null) {
             return [];
         }
@@ -59,7 +60,7 @@ class ExternalIcsService {
     /**
      * Fetch ICS data with caching.
      */
-    private function fetchIcs(string $url): ?string {
+    private function fetchIcs(string $url, int $timeout): ?string {
         $cacheKey = 'ics_' . md5($url);
 
         if ($this->cache !== null) {
@@ -71,7 +72,7 @@ class ExternalIcsService {
 
         try {
             $response = OutboundRequest::get($this->httpClient->newClient(), $url, [
-                'timeout' => self::HTTP_TIMEOUT,
+                'timeout' => $timeout,
                 'nextcloud' => ['allow_local_address' => $this->ownOrigin->matches($url)],
                 'headers' => [
                     'Accept' => 'text/calendar, application/calendar+json',

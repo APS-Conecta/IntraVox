@@ -8,13 +8,17 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service\AppBlock;
 
+use OCA\IntraVox\AppInfo\Application;
+use OCA\IntraVox\Service\ExternalIcsService;
 use OCA\IntraVox\Service\Sanitize\UrlSanitizer;
+use OCA\IntraVox\Service\Site\SiteService;
 use OCP\Dashboard\IAPIWidget;
 use OCP\Dashboard\IAPIWidgetV2;
 use OCP\Dashboard\IButtonWidget;
 use OCP\Dashboard\IManager;
 use OCP\Dashboard\IWidget;
 use OCP\Dashboard\Model\WidgetItem;
+use OCP\IConfig;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -24,11 +28,18 @@ use Psr\Log\LoggerInterface;
  * when the widget has it, the V1 one otherwise.
  */
 class AppBlockService {
+	/** Calendario's dashboard widget: the next 14 days of every calendar the viewer has. */
+	private const CALENDAR_WIDGET = 'calendar';
+
+	/** The most seconds Calendario's block waits for the health days. */
+	private const HEALTH_DAYS_TIMEOUT = 3;
 
 	public function __construct(
 		private IManager $dashboardManager,
 		private UrlSanitizer $urlSanitizer,
 		private LoggerInterface $logger,
+		private IConfig $config,
+		private ExternalIcsService $externalIcsService,
 	) {
 	}
 
@@ -58,19 +69,29 @@ class AppBlockService {
 			if ($widget->getId() !== $widgetId) {
 				continue;
 			}
+			$healthDays = $widgetId === self::CALENDAR_WIDGET ? $this->healthDays() : [];
+			// The widget cuts to its limit itself: a health day left out later would have taken a meeting's place.
+			$limit = $healthDays === [] ? $count : PHP_INT_MAX;
 			// The manager has already dropped every widget its owning app
 			// disabled for this user and every conditional one that is off
 			// (OC\Dashboard\Manager::loadLazyPanels), so whatever it returns
 			// is available to the viewer.
 			if ($widget instanceof IAPIWidgetV2) {
-				$answer = $widget->getItemsV2($userId, null, $count);
+				$answer = $widget->getItemsV2($userId, null, $limit);
 				$items = $answer->getItems();
 				$emptyText = $answer->getEmptyContentMessage();
 			} elseif ($widget instanceof IAPIWidget) {
-				$items = $widget->getItems($userId, null, $count);
+				$items = $widget->getItems($userId, null, $limit);
 				$emptyText = '';
 			} else {
 				return null;
+			}
+			if ($healthDays !== []) {
+				$items = array_filter($items, static fn (WidgetItem $item): bool => !in_array(self::eventUid($item), $healthDays, true));
+				if ($items === [] && $emptyText === '' && $widget instanceof IAPIWidgetV2) {
+					// The widget had health days to show, so it gave no empty text: asked for no items, it does.
+					$emptyText = $widget->getItemsV2($userId, null, 0)->getEmptyContentMessage();
+				}
 			}
 			return [
 				// Cut here too: a widget may answer more than it was asked for. An item whose address is unsafe keeps its text, without the link.
@@ -85,6 +106,34 @@ class AppBlockService {
 			];
 		}
 		return null;
+	}
+
+	/**
+	 * The suite's health days, at the public link the site command keeps: whoever has their calendar
+	 * in Calendario reads them in their own block, never among the meetings (IntraVox#228).
+	 *
+	 * @return list<string> the UIDs of those the widget may show; none without the link or when it cannot be read
+	 */
+	private function healthDays(): array {
+		$link = $this->config->getAppValue(Application::APP_ID, SiteService::EFEMERIDES_KEY, '');
+		if ($link === '') {
+			return [];
+		}
+		try {
+			// A day more than the widget's 14, which it counts from a moment later.
+			$events = $this->externalIcsService->getEvents($link, new \DateTimeImmutable(), new \DateTimeImmutable('+15 days'), self::HEALTH_DAYS_TIMEOUT);
+		} catch (\Throwable $e) {
+			$this->logger->warning('IntraVox: Failed to read the health days', ['error' => $e->getMessage()]);
+			return [];
+		}
+		// getEvents() ends each UID with «-» and the event's start.
+		return array_map(static fn (array $event): string => substr($event['uid'], 0, -strlen('-' . ($event['start'] ?? ''))), $events);
+	}
+
+	/** The UID in the link of an item of Calendario's widget; null when it has none. */
+	private static function eventUid(WidgetItem $item): mixed {
+		parse_str((string)parse_url($item->getLink(), PHP_URL_QUERY), $query);
+		return $query['objectId'] ?? null;
 	}
 
 	/**
