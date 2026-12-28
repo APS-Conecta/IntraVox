@@ -131,6 +131,10 @@ their owner, never restated.
   - **Meetings without health days:** `AppBlockService::getBlock()` leaves the events of that same
     link out of the app block that shows Calendario's widget, told by the UID in each item's link,
     before it cuts to the block's count (IntraVox#228).
+  - **Subscribing to the health days:** `PageController::provideAppInitialState()` gives an account
+    that same link, and `HealthDaysSubscribe`, in the calendar block that reads that link alone,
+    copies it and says where Calendario takes it: Calendario has no address that receives a link.
+    A pull that rewrites `CalendarWidget.vue` keeps it (IntraVox#229).
   - **One-row links:** the Links widget's «row» layout, a navigation landmark with a list per
     link group that scrolls sideways; a link opens in its stored target, and a url under `/apps/`
     is resolved below Nextcloud's own address. «Inicio»'s accesos use it (IntraVox#53).

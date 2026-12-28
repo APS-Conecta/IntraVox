@@ -239,12 +239,17 @@ test('a staff member subscribes to the health days from their block, and the mee
 		await page.goto('/index.php/apps/calendar/')
 		await page.getByRole('button').filter({ has: page.getByRole('img', { name: 'Añadir nuevo' }) }).click()
 		await page.getByRole('menuitem', { name: 'Nueva suscripción desde enlace (sólo lectura)' }).click()
-		await page.getByRole('dialog', { name: 'Acciones' }).getByRole('textbox').focus()
-		await page.keyboard.press('Control+V')
-		await page.keyboard.press('Enter')
+		const menu = page.getByRole('dialog', { name: 'Acciones' })
+		// The menu takes the focus once more as it settles, and the paste with it.
+		await expect(async () => {
+			await menu.getByRole('textbox').fill('')
+			await menu.getByRole('textbox').press('Control+V')
+			await expect(menu.getByRole('textbox')).toHaveValue(efemerides, { timeout: 1000 })
+		}).toPass({ timeout: 30_000 })
+		await menu.getByRole('button', { name: 'Enviar' }).click()
 		// Calendario names the subscription after the link's host.
 		const { hostname } = new URL(efemerides)
-		await expect(page.getByRole('link', { name: hostname, exact: true })).toBeVisible()
+		await expect(page.getByRole('link', { name: hostname, exact: true })).toBeVisible({ timeout: 30_000 })
 		await expect.poll(() => calendarWidgetTitles(page.request, viewer), { timeout: 60_000 }).toEqual(expect.arrayContaining(DAYS))
 
 		// The health day opens there without a field to change it, nor its calendar.
@@ -268,6 +273,7 @@ test('a browser that refuses the copy leaves the health days\' link selected', a
 	// No clipboard at all, as on a page without HTTPS.
 	await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
 	await login(page, accounts.staff, INICIO)
+	await expect(subscribe(page)).toBeVisible({ timeout: 30_000 })
 	await subscribe(page).click()
 	await expect(page.locator('[aria-live]').getByText('No se pudo copiar automáticamente. Copia la URL seleccionada.')).toBeVisible()
 	await expect(calendarLink(page)).toBeFocused()

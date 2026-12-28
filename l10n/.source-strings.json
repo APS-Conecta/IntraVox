@@ -1,6 +1,6 @@
 {
-    "count": 1541,
-    "sha256": "e5f4b1bfc481d398e799524f9e2283a7fe99f893934370ad18655c01574ffc37",
+    "count": 1544,
+    "sha256": "d782d420d066217f410bfcec8723f8f0b85465e4fd30807061d6026478ef80e2",
     "strings": [
         "— Not configured —",
         "… and {n} more",
@@ -84,6 +84,7 @@
         "Add row below",
         "Add sub-item",
         "Add text to your page",
+        "Add to my calendar",
         "Add widget",
         "Added to navigation",
         "Address",
@@ -185,6 +186,7 @@
         "Bullet list",
         "Business",
         "Calendar",
+        "Calendar link",
         "Calendars",
         "Camera",
         "Cancel",
@@ -640,6 +642,7 @@
         "Import/export",
         "Imported %n connection. Enter API tokens and save.",
         "Imported %n page",
+        "In Calendar, beside «My calendars», choose + («Add new»), then «New subscription from link (read-only)», and paste the link.",
         "inactive",
         "Inactive",
         "Include comments and reactions",

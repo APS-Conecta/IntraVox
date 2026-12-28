@@ -54,11 +54,14 @@
         </div>
       </component>
     </div>
+
+    <HealthDaysSubscribe :widget="widget" />
   </div>
 </template>
 
 <script>
 import { Spinner } from '../aps/spinner.js';
+import HealthDaysSubscribe from './HealthDaysSubscribe.vue';
 import { generateUrl } from '@nextcloud/router';
 import { translate } from '@nextcloud/l10n';
 import axios from '@nextcloud/axios';
@@ -69,6 +72,7 @@ import CalendarIcon from 'vue-material-design-icons/Calendar.vue';
 export default {
   name: 'CalendarWidget',
   components: {
+    HealthDaysSubscribe,
     Spinner,
     AlertCircle,
     CalendarIcon,
