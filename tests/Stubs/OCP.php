@@ -195,6 +195,7 @@ interface IAppManager {
     public function isInstalled(string $appId): bool;
     public function isEnabledForUser(string $appId, $user = null): bool;
     public function getAppVersion(string $appId, bool $useCache = true): string;
+    public function getAppPath(string $appId, bool $ignoreCache = false): string;
 }
 
 namespace OCP;
