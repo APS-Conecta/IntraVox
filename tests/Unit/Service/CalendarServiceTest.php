@@ -19,6 +19,9 @@ use OCP\IDateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
+use Sabre\VObject\Property;
+use Sabre\VObject\Property\ICalendar\DateTime;
 
 /**
  * The order of a calendar block's events, over the suite's own health days: rows of
@@ -200,5 +203,61 @@ class CalendarServiceTest extends TestCase {
 			'at an hour of Chile' => ['20271027T100000', ['TZID' => 'America/Santiago'], '2027-10-27T10:00:00-03:00', false],
 			'at an hour, saying so' => ['20271027T130000Z', ['VALUE' => 'DATE-TIME'], '2027-10-27T13:00:00+00:00', false],
 		];
+	}
+
+	/** An all-day event is measured against the hour the range was written with, and an event with an hour against its moment. */
+	#[DataProvider('ranges')]
+	public function testAnAllDayEventFollowsTheHourTheRangeWasWrittenWith(string $start, string $end, array $expected): void {
+		$range = [new \DateTimeImmutable($start), new \DateTimeImmutable($end)];
+		// As CalendarImpl::search() answers: what each date of the expanded calendar reads as, with its parameters.
+		$search = fn (string $pattern, array $properties, array $options): array => [['objects' => array_map(
+			static fn (VEvent $event): array => array_map(
+				static fn (Property $property): array => [$property instanceof DateTime ? $property->getDateTime() : $property->getValue(), $property->parameters()],
+				array_filter(array_map(static fn (string $name) => $event->$name, array_combine(self::READ, self::READ))),
+			),
+			$this->agenda()->expand($options['timerange']['start'], $options['timerange']['end'])->select('VEVENT'),
+		)]];
+		$calendar = $this->createConfiguredMock(ICalendar::class, ['getKey' => 'personal']);
+		$calendar->method('search')->willReturnCallback($search);
+		$response = $this->createConfiguredMock(IResponse::class, ['getBody' => $this->agenda()->serialize()]);
+		$client = $this->createConfiguredMock(IClient::class, ['get' => $response]);
+		$service = $this->buildOver(
+			CalendarService::class,
+			$this->createConfiguredMock(IManager::class, ['getCalendarsForPrincipal' => [$calendar]]),
+			$this->buildOver(ExternalIcsService::class, $this->createConfiguredMock(IClientService::class, ['newClient' => $client]), new OwnOrigin($this->ownOriginConfig('http://localhost'))),
+		);
+
+		$this->assertSame($expected, array_column($service->getEvents('ana', ['personal'], ...$range, limit: 20), 'summary'), 'a calendar of Nextcloud');
+		$this->assertSame($expected, array_column($service->getEvents('ana', [], ...$range, limit: 20, externalIcsUrls: ['http://localhost/agenda.ics']), 'summary'), 'a public link');
+	}
+
+	public static function ranges(): array {
+		$today = ['Día 17', 'Cumpleaños del 17'];
+		$later = ['Día 21', 'Día 22'];
+		return [
+			'from the evening in Chile' => ['2027-11-17T22:00:00-03:00', '2027-12-18T01:00:00Z', [...$today, 'Día 18', 'Charla en curso', ...$later]],
+			'from the last minute of the day' => ['2027-11-17T23:59:00-03:00', '2027-12-18T02:59:00Z', [...$today, 'Día 18', ...$later]],
+			'from midnight' => ['2027-11-18T00:00:00-03:00', '2027-12-18T03:00:00Z', ['Día 18', ...$later]],
+			'from the morning east of UTC' => ['2027-11-17T08:00:00+13:00', '2027-12-16T19:00:00Z', [...$today, 'Charla terminada', 'Día 18', 'Charla en curso', ...$later]],
+			'a week in Chile' => ['2027-11-15T00:00:00-03:00', '2027-11-22T00:00:00-03:00', ['Día 16', ...$today, 'Charla terminada', 'Día 18', 'Charla en curso', 'Día 21']],
+			'written in UTC, as a past range is' => ['2027-11-18T01:00:00Z', '2027-11-22T01:00:00Z', ['Día 18', 'Charla en curso', ...$later]],
+		];
+	}
+
+	/** The properties CalendarService reads of an event. */
+	private const READ = ['UID', 'SUMMARY', 'DTSTART', 'DTEND', 'DURATION'];
+
+	/** Days of November 2027, a yearly one with no end, and two talks in the evening of the 17th in Chile, the second with a duration for an end. */
+	private function agenda(): VCalendar {
+		$agenda = new VCalendar();
+		foreach ([16, 17, 18, 21, 22] as $day) {
+			$event = $agenda->add('VEVENT', ['UID' => "dia-{$day}", 'SUMMARY' => "Día {$day}"]);
+			$event->add('DTSTART', "202711{$day}", ['VALUE' => 'DATE']);
+			$event->add('DTEND', '202711' . ($day + 1), ['VALUE' => 'DATE']);
+		}
+		$agenda->add('VEVENT', ['UID' => 'cumple', 'SUMMARY' => 'Cumpleaños del 17', 'RRULE' => 'FREQ=YEARLY'])->add('DTSTART', '20201117', ['VALUE' => 'DATE']);
+		$agenda->add('VEVENT', ['UID' => 'antes', 'SUMMARY' => 'Charla terminada', 'DTSTART' => '20271117T230000Z', 'DTEND' => '20271118T003000Z']);
+		$agenda->add('VEVENT', ['UID' => 'ahora', 'SUMMARY' => 'Charla en curso', 'DTSTART' => '20271118T003000Z', 'DURATION' => 'PT1H']);
+		return $agenda;
 	}
 }
