@@ -11,6 +11,7 @@ use OCP\Calendar\ICalendar;
 use OCP\IConfig;
 use OCP\IDateTimeZone;
 use Psr\Log\LoggerInterface;
+use Sabre\VObject\DateTimeParser;
 
 class CalendarService {
     public function __construct(
@@ -67,6 +68,8 @@ class CalendarService {
      * Works with both regular calendars and ICS subscriptions.
      * A block that reads the suite's health days alone shows those of $rangeStart's day and later
      * first, and what is already under way in the places left (IntraVox#227).
+     * An all-day event is measured against the hour each end of the range was written with: from 22:00-03:00, today's
+     * stays although UTC is on the next date, and from 01:00Z it does not (IntraVox#240).
      *
      * @param string $userId
      * @param string[] $calendarKeys Calendar keys (from getKey())
@@ -92,6 +95,12 @@ class CalendarService {
             $rangeStart = new \DateTimeImmutable($today->format('Y-m-d'), new \DateTimeZone('UTC'));
         }
 
+        // All-day events begin and end at 00:00 UTC here, so their range is the same hours in UTC; the search covers both ranges.
+        $utc = new \DateTimeZone('UTC');
+        [$allDayStart, $allDayEnd] = array_map(fn($at) => new \DateTimeImmutable($at->format('Y-m-d H:i:s.u'), $utc), [$rangeStart, $rangeEnd]);
+        $searchStart = min($rangeStart, $allDayStart)->setTimezone($utc);
+        $searchEnd = max($rangeEnd, $allDayEnd)->setTimezone($utc);
+
         $allEvents = [];
 
         foreach ($calendarKeys as $key) {
@@ -107,8 +116,8 @@ class CalendarService {
             try {
                 $results = $calendar->search('', [], [
                     'timerange' => [
-                        'start' => $rangeStart,
-                        'end' => $rangeEnd,
+                        'start' => $searchStart,
+                        'end' => $searchEnd,
                     ],
                 ], $limit * 3);
 
@@ -117,7 +126,7 @@ class CalendarService {
 
                 foreach ($results as $result) {
                     foreach ($result['objects'] as $object) {
-                        $events = $this->parseSearchResult($object, $calendarColor, $calendarName, $rangeStart, $rangeEnd);
+                        $events = $this->parseSearchResult($object, $calendarColor, $calendarName);
                         $allEvents = array_merge($allEvents, $events);
                     }
                 }
@@ -132,7 +141,7 @@ class CalendarService {
         // Fetch events from external ICS feeds
         foreach ($externalIcsUrls as $icsUrl) {
             try {
-                $icsEvents = $this->externalIcsService->getEvents($icsUrl, $rangeStart, $rangeEnd);
+                $icsEvents = $this->externalIcsService->getEvents($icsUrl, $searchStart, $searchEnd);
                 $allEvents = array_merge($allEvents, $icsEvents);
             } catch (\Exception $e) {
                 $this->logger->warning('IntraVox: Failed to fetch external ICS', [
@@ -140,6 +149,12 @@ class CalendarService {
                 ]);
             }
         }
+
+        $allEvents = array_filter($allEvents, function (array $event) use ($rangeStart, $rangeEnd, $allDayStart, $allDayEnd): bool {
+            [$from, $to] = $event['isAllDay'] ? [$allDayStart, $allDayEnd] : [$rangeStart, $rangeEnd];
+            $end = $event['end'] ?? $event['start'] . ($event['isAllDay'] ? ' +1 day' : '');
+            return new \DateTimeImmutable($event['start']) < $to && new \DateTimeImmutable($end) > $from;
+        });
 
         // Sort by start date ascending
         usort($allEvents, fn($a, $b) => strcmp($a['start'] ?? '', $b['start'] ?? ''));
@@ -156,7 +171,7 @@ class CalendarService {
     /**
      * Parse a search result object into event arrays.
      */
-    private function parseSearchResult(array $object, string $calendarColor, string $calendarName, \DateTimeImmutable $rangeStart, \DateTimeImmutable $rangeEnd): array {
+    private function parseSearchResult(array $object, string $calendarColor, string $calendarName): array {
         $events = [];
 
         $uid = (string) ($object['UID'][0] ?? '');
@@ -215,11 +230,8 @@ class CalendarService {
             } catch (\Exception $e) {
                 // no end time
             }
-        }
-
-        // Filter to time range
-        if ($start > $rangeEnd || ($end !== null && $end < $rangeStart)) {
-            return [];
+        } elseif (isset($object['DURATION'][0])) {
+            $end = \DateTimeImmutable::createFromInterface($start)->add(DateTimeParser::parseDuration($object['DURATION'][0]));
         }
 
         $event = [
