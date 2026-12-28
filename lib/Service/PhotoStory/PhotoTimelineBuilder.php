@@ -309,7 +309,7 @@ class PhotoTimelineBuilder {
 			arsort($locations);
 			$topLoc = (string)array_key_first($locations);
 			$monthKey = (string)array_key_first($months);
-			$dt = \DateTimeImmutable::createFromFormat('Y-m', $monthKey);
+			$dt = \DateTimeImmutable::createFromFormat('!Y-m', $monthKey);
 			if ($dt !== false) {
 				$month = $this->localizedMonth((int)$dt->format('n'));
 				return sprintf('%s — %s %s', $topLoc, $month, $dt->format('Y'));

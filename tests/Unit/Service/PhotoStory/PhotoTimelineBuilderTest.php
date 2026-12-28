@@ -173,6 +173,13 @@ class PhotoTimelineBuilderTest extends TestCase {
         $this->assertSame('Valdivia — December 2026', $this->builder->suggestTitle([$photo]));
     }
 
+    /** February lacks the 29th, the 30th and the 31st in 2026, so a title that reads today's day names March on those days. */
+    public function testTheSuggestedTitleNamesThePhotosMonthOnAnyDay(): void {
+        $photo = $this->photo(1, '2026-02-10 12:00:00', ['country' => 'Chile', 'location' => 'Valdivia']);
+
+        $this->assertSame('Valdivia — February 2026', $this->builder->suggestTitle([$photo]));
+    }
+
     /** A photo without EXIF falls back to mtime rather than to epoch zero. */
     public function testAMissingCaptureTimeFallsBackToMtime(): void {
         $mtime = mktime(12, 0, 0, 3, 4, 2026);
