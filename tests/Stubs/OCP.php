@@ -103,6 +103,10 @@ interface IURLGenerator {
     public function getAbsoluteURL(string $url): string;
 }
 
+interface IDateTimeZone {
+    public function getTimeZone($timestamp = false, ?string $userId = null): \DateTimeZone;
+}
+
 interface IUserManager {
     public function get(string $uid): ?IUser;
     public function search(string $pattern, ?int $limit = null, ?int $offset = null): array;
@@ -790,6 +794,12 @@ interface IClient {
 
 interface IClientService {
     public function newClient(): IClient;
+}
+
+namespace OCP\Calendar;
+
+interface IManager {
+    public function getCalendarsForPrincipal(string $principalUri, array $calendarUris = []): array;
 }
 
 namespace OCP\AppFramework\Bootstrap;

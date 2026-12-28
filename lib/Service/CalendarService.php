@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace OCA\IntraVox\Service;
 
+use OCA\IntraVox\AppInfo\Application;
+use OCA\IntraVox\Service\Site\SiteService;
 use OCP\Calendar\IManager;
 use OCP\Calendar\ICalendar;
+use OCP\IConfig;
+use OCP\IDateTimeZone;
 use Psr\Log\LoggerInterface;
 
 class CalendarService {
@@ -13,6 +17,8 @@ class CalendarService {
         private IManager $calendarManager,
         private ExternalIcsService $externalIcsService,
         private LoggerInterface $logger,
+        private IConfig $config,
+        private IDateTimeZone $timeZone,
     ) {
     }
 
@@ -59,6 +65,8 @@ class CalendarService {
     /**
      * Get events from multiple calendars within a time range, merged and sorted.
      * Works with both regular calendars and ICS subscriptions.
+     * A block that reads the suite's health days alone shows those of $rangeStart's day and later
+     * first, and what is already under way in the places left (IntraVox#227).
      *
      * @param string $userId
      * @param string[] $calendarKeys Calendar keys (from getKey())
@@ -75,6 +83,13 @@ class CalendarService {
         $calendarMap = [];
         foreach ($calendars as $calendar) {
             $calendarMap[$calendar->getKey()] = $calendar;
+        }
+
+        $healthDays = $calendarKeys === [] && $externalIcsUrls === [$this->config->getAppValue(Application::APP_ID, SiteService::EFEMERIDES_KEY, '')];
+        if ($healthDays) {
+            $today = $rangeStart->setTimezone($this->timeZone->getTimeZone())->setTime(0, 0);
+            // All-day events begin and end at 00:00 UTC here: from there, today's stay until the person's midnight.
+            $rangeStart = new \DateTimeImmutable($today->format('Y-m-d'), new \DateTimeZone('UTC'));
         }
 
         $allEvents = [];
@@ -128,6 +143,12 @@ class CalendarService {
 
         // Sort by start date ascending
         usort($allEvents, fn($a, $b) => strcmp($a['start'] ?? '', $b['start'] ?? ''));
+        if ($healthDays) {
+            // The feed is read from 00:00 UTC, the evening before in Chile: leave out what ended by the person's midnight.
+            $allEvents = array_filter($allEvents, fn(array $event): bool => $event['isAllDay'] || new \DateTimeImmutable($event['end'] ?? $event['start']) > $today);
+            $began = fn(array $event): bool => new \DateTimeImmutable($event['start']) < ($event['isAllDay'] ? $rangeStart : $today);
+            usort($allEvents, fn($a, $b) => $began($a) <=> $began($b));
+        }
 
         return array_slice($allEvents, 0, $limit);
     }

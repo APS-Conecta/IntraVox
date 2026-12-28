@@ -985,6 +985,24 @@ class SiteServiceTest extends TestCase {
         ], array_values(array_filter($this->configWrites, fn (array $write): bool => $write[0] === 'site_header')));
     }
 
+    /** The Efemérides link is kept for the order of its block, over an edited «Inicio» too, and written again only when it changes. */
+    public function testTheEfemeridesLinkIsKeptAndFollowsTheFacts(): void {
+        $ics = 'https://nube.example/remote.php/dav/public-calendars/abc?export';
+        $service = $this->service();
+        $service->apply($this->writeFacts(self::FACTS));
+        $this->contents[self::PAGE] = '{"edited":true}';
+
+        $service->apply($this->writeFacts(['efemerides' => $ics] + self::FACTS));
+        $service->apply($this->src . '/facts.json');
+        $this->assertSame('{"edited":true}', $this->contents[self::PAGE], 'the edited «Inicio» was overwritten');
+        $service->apply($this->writeFacts(self::FACTS));
+
+        $this->assertSame(
+            [['site_efemerides', $ics], ['site_efemerides', '']],
+            array_values(array_filter($this->configWrites, fn (array $write): bool => $write[0] === 'site_efemerides')),
+        );
+    }
+
     /** The site header replaces the per-page header banner: no page the command writes carries one. */
     public function testNoPageTheCommandWritesHasAHeaderRow(): void {
         $this->service(self::LOOSE_HOME)->apply($this->writeFacts(self::FACTS));
