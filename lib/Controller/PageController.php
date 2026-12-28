@@ -53,7 +53,7 @@ class PageController extends Controller {
      * other route — which is exactly how the MetaVox tab went missing on a
      * direct page URL. Call this before every TemplateResponse.
      */
-    private function provideAppInitialState(): void {
+    private function provideAppInitialState(bool $isPublicShare = false): void {
         // isEnabledForUser() needs a user; for an anonymous share visitor there
         // is none, and MetaVox editing is not offered on public shares anyway.
         $user = $this->userSession->getUser();
@@ -70,8 +70,8 @@ class PageController extends Controller {
             $this->initialState->provideInitialState('siteHeader', json_decode($header, true));
         }
 
-        // The health days' public link, or '': the block that reads it offers an account their calendar (IntraVox#229).
-        if ($user !== null) {
+        // The health days' public link, or '', outside a public share: the block that reads it offers an account their calendar (IntraVox#229).
+        if ($user !== null && !$isPublicShare) {
             $this->initialState->provideInitialState('healthDays', $this->config->getAppValue('intravox', SiteService::EFEMERIDES_KEY, ''));
         }
     }
@@ -152,7 +152,7 @@ class PageController extends Controller {
         // carry none at all, leaving the tab missing until the cache expired.
         // Initial state is rendered fresh into every page load and costs no
         // extra request.
-        $this->provideAppInitialState();
+        $this->provideAppInitialState($isShareAccess);
 
         // Render as public only for anonymous users
         $renderAs = ($isAnonymous && $isShareAccess)
@@ -235,7 +235,7 @@ class PageController extends Controller {
             ? TemplateResponse::RENDER_AS_PUBLIC
             : TemplateResponse::RENDER_AS_USER;
 
-        $this->provideAppInitialState();
+        $this->provideAppInitialState(true);
 
         $response = new TemplateResponse('intravox', 'main', [
             'isPublicShare' => true,
