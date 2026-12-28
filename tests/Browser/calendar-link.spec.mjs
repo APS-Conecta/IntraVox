@@ -18,7 +18,7 @@ import { test, expect } from '@playwright/test'
 import { accounts, ensureSampleAccounts, login } from './support/accounts.mjs'
 import { enableStoreApp, importSeed, occ, writeSeedPage } from './support/instance.mjs'
 import { expectWcag21Aa } from './support/axe.mjs'
-import { basicAuth, daysOutAt } from './support/dav.mjs'
+import { calendarWidgetTitles, daysOutAt } from './support/dav.mjs'
 import { OWN_ORIGIN, publishCalendar } from './support/published-calendar.mjs'
 
 /** The jefatura account's published calendar, as CalDAV addresses it. */
@@ -32,9 +32,6 @@ const EVENT_START = daysOutAt(3, 10)
 
 /** The page holding the calendar block, opened the way the app's own navigation opens a page. */
 const PAGE = '/index.php/apps/intravox#calendar-link-page'
-
-/** The dashboard widget-items endpoint of the Calendar widget, the surface a viewer's own calendars feed. */
-const WIDGET_ITEMS = '/ocs/v2.php/apps/dashboard/api/v2/widget-items?widgets[]=calendar'
 
 test.beforeAll(async ({ request }) => {
 	ensureSampleAccounts()
@@ -70,24 +67,13 @@ test('the calendar block shows the instance\u2019s own published calendar to an 
 
 	// The viewer's Calendar dashboard widget does not list the event: the account has no
 	// calendar holding it. The owner's does, so the check is not vacuous.
-	const viewerTitles = await widgetItemTitles(page.request)
+	const viewerTitles = await calendarWidgetTitles(page.request, accounts.staff)
 	expect(viewerTitles, 'the viewer\u2019s Calendar dashboard widget lists no event of a calendar it does not have').not.toContain(EVENT_SUMMARY)
-	const ownerTitles = await widgetItemTitles(request, { Authorization: basicAuth(accounts.jefatura) })
+	const ownerTitles = await calendarWidgetTitles(request, accounts.jefatura)
 	expect(ownerTitles, 'the owner\u2019s Calendar dashboard widget lists the published event').toContain(EVENT_SUMMARY)
 
 	await expectWcag21Aa(page)
 })
-
-/** The Calendar dashboard widget's item titles, as $context's account sees them. */
-async function widgetItemTitles(context, headers = {}) {
-	const response = await context.get(WIDGET_ITEMS, {
-		headers: { 'OCS-APIRequest': 'true', Accept: 'application/json', ...headers },
-	})
-	expect(response.ok(), 'the dashboard widget-items endpoint answered').toBeTruthy()
-	const items = (await response.json())?.ocs?.data?.calendar?.items
-	expect(items, 'the Calendar dashboard widget is registered').toBeDefined()
-	return items.map((item) => item.title)
-}
 
 /** Writes the page seed holding the calendar block that reads $link, under the seam's seed tree. */
 function writeSeed(link) {

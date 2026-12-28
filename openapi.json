@@ -1049,6 +1049,39 @@
         }
       }
     },
+    "/api/calendar/health-days": {
+      "post": {
+        "operationId": "add-health-days",
+        "summary": "Add the health days to the current user's calendars",
+        "description": "Shares the calendar of the health days' link that the site command keeps with the session's account, read only. Takes no parameter. An account that already has the calendar keeps the access it has.",
+        "tags": [
+          "Calendar"
+        ],
+        "responses": {
+          "200": {
+            "description": "The account has the calendar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "The calendar could not be shared"
+          }
+        }
+      }
+    },
     "/api/calendar/events": {
       "get": {
         "operationId": "get-calendar-events",

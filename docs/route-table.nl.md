@@ -7,13 +7,13 @@ Wat elk endpoint van zijn aanroeper verlangt. Opnieuw genereren met
 in de autorisatie hier als diff zichtbaar wordt in plaats van verstopt te raken
 in 14 controllers.
 
-182 routes.
+183 routes.
 
 - **admin**: 12
 - **admin (gecontroleerd in de body)**: 23
 - **anoniem**: 19
 - **teamfolder-beheerder (gecontroleerd in de body)**: 6
-- **elke ingelogde gebruiker**: 122
+- **elke ingelogde gebruiker**: 123
 
 | Verb | URL | Handler | Vereist | CSRF |
 |---|---|---|---|---|
@@ -144,6 +144,7 @@ in 14 controllers.
 | GET | `/api/people/facet-preflight` | `people#facetPreflight` | elke ingelogde gebruiker | vrijgesteld |
 | GET | `/api/calendar/calendars` | `calendar#getCalendars` | elke ingelogde gebruiker | vrijgesteld |
 | GET | `/api/calendar/events` | `calendar#getEvents` | elke ingelogde gebruiker | vrijgesteld |
+| POST | `/api/calendar/health-days` | `healthDays#add` | elke ingelogde gebruiker | vereist |
 | GET | `/api/feed/external` | `feedReader#getFeed` | elke ingelogde gebruiker | vrijgesteld |
 | GET | `/api/feed/preview` | `feedReader#getPreview` | elke ingelogde gebruiker | vereist |
 | GET | `/api/feed/image` | `feedReader#proxyImage` | elke ingelogde gebruiker | vrijgesteld |

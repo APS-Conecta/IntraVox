@@ -179,6 +179,7 @@ return [
         // Calendar widget API routes
         ['name' => 'calendar#getCalendars', 'url' => '/api/calendar/calendars', 'verb' => 'GET'],
         ['name' => 'calendar#getEvents', 'url' => '/api/calendar/events', 'verb' => 'GET'],
+        ['name' => 'healthDays#add', 'url' => '/api/calendar/health-days', 'verb' => 'POST'],
 
         // Feed widget API routes
         ['name' => 'feedReader#getFeed', 'url' => '/api/feed/external', 'verb' => 'GET'],
