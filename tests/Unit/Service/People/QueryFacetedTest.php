@@ -121,7 +121,6 @@ class QueryFacetedTest extends TestCase {
 			null,
 			null,
 			null,
-			null,
 			$session,
 			null
 		);

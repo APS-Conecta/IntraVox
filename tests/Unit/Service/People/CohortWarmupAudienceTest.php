@@ -141,7 +141,6 @@ class CohortWarmupAudienceTest extends TestCase {
 			null,
 			null,
 			null,
-			null,
 			$this->arrayCacheFactory($store),
 			$session,
 			null

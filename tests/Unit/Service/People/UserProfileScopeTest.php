@@ -89,7 +89,6 @@ class UserProfileScopeTest extends TestCase {
 			null,
 			null,
 			null,
-			null,
 			$session,
 			null
 		);
