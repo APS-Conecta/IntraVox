@@ -145,4 +145,20 @@ class SetupServiceScanTest extends TestCase {
         self::assertSame([20], $this->background);
         self::assertSame('', $this->scans());
     }
+
+    /** The import that finds no reachable folder runs the setup itself, with its caller's choice of scan. */
+    public function testADemoImportThatRunsTheSetupPassesItsScanChoiceOn(): void {
+        $scans = [];
+        $setup = $this->createMock(SetupService::class);
+        $setup->method('isSetupComplete')->willReturn(false);
+        $setup->method('setupSharedFolder')->willReturnCallback(function (bool $bare = false, bool $scan = true) use (&$scans): array {
+            $scans[] = $scan;
+            return ['success' => false];
+        });
+
+        $this->demoData($setup)->importBundledDemoData('es');
+        $this->demoData($setup)->importBundledDemoData('es', scan: false);
+
+        self::assertSame([true, false], $scans);
+    }
 }
