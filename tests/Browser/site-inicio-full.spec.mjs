@@ -264,8 +264,8 @@ test('a staff member subscribes to the health days from their block, and the mee
 		await expect(meetings(page).getByRole('link', { name: 'Reunión de muestra' })).toBeVisible({ timeout: 30_000 })
 		await expect(meetings(page).getByText('Día mundial de muestra')).toHaveCount(0)
 	} finally {
-		for (const added of (await calendars()).filter((href) => !before.includes(href))) await deleteCalendar(request, viewer, added)
 		occ(['config:app:delete', 'dav', 'webcalAllowLocalAccess'])
+		for (const added of (await calendars()).filter((href) => !before.includes(href))) await deleteCalendar(request, viewer, added)
 	}
 })
 
