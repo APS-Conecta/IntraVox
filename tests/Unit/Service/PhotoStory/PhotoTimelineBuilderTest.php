@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Service\PhotoStory;
 
 use OCA\IntraVox\Service\PhotoStory\PhotoTimelineBuilder;
+use OCP\IDateTimeZone;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 
@@ -23,9 +24,12 @@ class PhotoTimelineBuilderTest extends TestCase {
         $l10n = $this->createMock(IL10N::class);
         // Identity translator: the month names are asserted in English.
         $l10n->method('t')->willReturnCallback(static fn (string $text, array $p = []) => $text);
-        // Stand-in for Nextcloud's locale-aware date formatter.
-        $l10n->method('l')->willReturnCallback(static fn (string $type, $ts, array $o = []) => "$type:" . gmdate('Y-m-d', (int)$ts));
-        $this->builder = new PhotoTimelineBuilder($l10n);
+        // Stand-in for Nextcloud's locale-aware date formatter, which writes a date text or a timestamp on the server's clock.
+        $l10n->method('l')->willReturnCallback(static fn (string $type, $date, array $o = []) => "$type:" . date('Y-m-d', is_string($date) ? strtotime($date) : $date));
+        $this->builder = new PhotoTimelineBuilder(
+            $l10n,
+            $this->createConfiguredMock(IDateTimeZone::class, ['getTimeZone' => new \DateTimeZone('America/Santiago')]),
+        );
     }
 
     /** @return array<string,mixed> */
@@ -93,6 +97,63 @@ class PhotoTimelineBuilderTest extends TestCase {
 
         $this->assertSame(['2020'], array_column($byTaken, 'date'));
         $this->assertSame(['2026'], array_column($byMtime, 'date'));
+    }
+
+    /**
+     * A file saved on 31 December at 22:00 in Chile, on 1 January in UTC. Nextcloud's Photos gives
+     * a photo without a camera date its file's time as taken_at, so that one is the same moment.
+     *
+     * @return array<string, array{0: array<string, mixed>, 1: string}>
+     */
+    public static function savedOnTheLastEveningOfTheYear(): array {
+        $mtime = (new \DateTimeImmutable('2026-12-31 22:00', new \DateTimeZone('America/Santiago')))->getTimestamp();
+        return [
+            'grouped by the file\'s time' => [['file_id' => 1, 'taken_at' => '2020-06-15T12:00:00+00:00', 'mtime' => $mtime], 'mtime'],
+            'without a camera date' => [['file_id' => 1, 'taken_at' => null, 'mtime' => $mtime], 'taken_at'],
+            'with the file\'s time as taken_at' => [['file_id' => 1, 'taken_at' => gmdate(DATE_ATOM, $mtime), 'mtime' => $mtime], 'taken_at'],
+        ];
+    }
+
+    /** @dataProvider savedOnTheLastEveningOfTheYear */
+    public function testAFileStandsUnderThePersonsDayMonthAndYear(array $photo, string $dateField): void {
+        $headings = fn (string $granularity): array => array_map(
+            static fn (array $bucket): array => [$bucket['date'], $bucket['label']],
+            $this->builder->computeTimeline([$photo], 'asc', $granularity, $dateField),
+        );
+
+        $this->assertSame([['2026-12-31', 'date:2026-12-31']], $headings('day'));
+        $this->assertSame([['2026-12', 'December 2026']], $headings('month'));
+        $this->assertSame([['2026', '2026']], $headings('year'));
+    }
+
+    /** A camera's date written with no zone is kept as the server's: the day is the one the camera wrote, at any hour. */
+    public function testAPhotoKeepsTheCamerasDay(): void {
+        foreach (['00:30', '12:00', '23:30'] as $hour) {
+            $photo = $this->photo(1, "2026-12-28T$hour:00+00:00", ['mtime' => gmmktime(15, 0, 0, 12, 30, 2026)]);
+
+            $timeline = $this->builder->computeTimeline([$photo]);
+
+            $this->assertSame(['2026-12-28'], array_column($timeline, 'date'), $hour);
+            $this->assertSame(['date:2026-12-28'], array_column($timeline, 'label'), $hour);
+        }
+    }
+
+    /** At 02:00 UTC of the 28th a file is still of the 27th in Chile, while a camera that wrote 01:00 of the 28th is not. */
+    public function testDaysStayInOrderWhenOnlySomePhotosHaveACameraDate(): void {
+        $photos = [
+            $this->photo(1, '2026-12-28T01:00:00+00:00'),
+            $this->photo(2, '', ['mtime' => gmmktime(2, 0, 0, 12, 28, 2026)]),
+        ];
+
+        $this->assertSame(['2026-12-27', '2026-12-28'], array_column($this->builder->computeTimeline($photos), 'date'));
+        $this->assertSame(['2026-12-28', '2026-12-27'], array_column($this->builder->computeTimeline($photos, 'desc'), 'date'));
+    }
+
+    /** The suggested title names the month of the person's clock. */
+    public function testTheSuggestedTitleNamesThePersonsMonth(): void {
+        $photo = $this->photo(1, '', ['mtime' => gmmktime(1, 0, 0, 1, 1, 2027), 'country' => 'Chile', 'location' => 'Valdivia']);
+
+        $this->assertSame('Valdivia — December 2026', $this->builder->suggestTitle([$photo]));
     }
 
     /** A photo without EXIF falls back to mtime rather than to epoch zero. */

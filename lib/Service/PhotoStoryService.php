@@ -17,6 +17,7 @@ use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IDateTimeZone;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 
@@ -164,6 +165,7 @@ class PhotoStoryService {
 		private PhotoTimelineBuilder $timeline,
 		private PhotoQueryBuilder $queries,
 		private LoggerInterface $logger,
+		private IDateTimeZone $timeZone,
 		private ?GroupFoldersGateway $groupFoldersGateway = null,
 	) {
 		// createDistributed() returns Redis when configured, APCu otherwise,
@@ -1508,7 +1510,7 @@ class PhotoStoryService {
 
 	/**
 	 * Fingerprint of a photo set for cache-key construction.
-	 * Stable as long as the same files are present with the same mtimes.
+	 * Stable as long as the same files are present with the same mtimes, for people in one time zone.
 	 */
 	private function photosFingerprint(array $photos): string {
 		$n = count($photos);
@@ -1522,9 +1524,13 @@ class PhotoStoryService {
 				$idSum = ($idSum + (int)$p['file_id']) & 0x7fffffff;
 			}
 		}
-		return $n . ':' . $maxMtime . ':' . $idSum;
+		return $n . ':' . $maxMtime . ':' . $idSum . ':' . $this->zoneName();
 	}
 
+	/** The person's time zone, which the days of the answer depend on: part of every key the answer is kept under. */
+	public function zoneName(): string {
+		return $this->timeZone->getTimeZone()->getName();
+	}
 
 	/**
 	 * Multi-stage highlight selector: burst-dedup, score, diversity, temporal spread.
