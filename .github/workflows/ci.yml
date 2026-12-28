@@ -138,7 +138,9 @@ jobs:
             mkdir -p "$root/appinfo" "$root/lib/AppInfo"
             touch "$root/appinfo/info.xml" "$root/lib/AppInfo/Application.php" "$root/THIRD-PARTY-NOTICES.md"
             if [ "$2" != "novendor" ]; then
-              mkdir -p "$root/vendor/enshrined/svg-sanitize/src" "$root/vendor/lsolesen/pel/src"
+              # A dependency's own tests/ may ship; the app's may not.
+              mkdir -p "$root/vendor/enshrined/svg-sanitize/src" "$root/vendor/lsolesen/pel/src" \
+                       "$root/vendor/enshrined/svg-sanitize/tests"
               touch "$root/vendor/autoload.php" \
                     "$root/vendor/enshrined/svg-sanitize/src/Sanitizer.php" \
                     "$root/vendor/lsolesen/pel/src/Pel.php"
@@ -166,7 +168,7 @@ jobs:
             exit 1
           fi
 
-          for folder in vendor/phpunit/phpunit changelog.d vendor/lsolesen/pel/test vendor/lsolesen/pel/examples; do
+          for folder in vendor/phpunit/phpunit changelog.d tests vendor/lsolesen/pel/test vendor/lsolesen/pel/examples; do
             echo "--- a package carrying $folder must be rejected"
             make_pkg "with-${folder//\//-}" vendor "$folder"
             if ./scripts/check-package-contents.sh "$work/with-${folder//\//-}.tar.gz"; then

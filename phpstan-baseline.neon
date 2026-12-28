@@ -139,12 +139,6 @@ parameters:
 			path: lib/Controller/PageLockController.php
 
 		-
-			message: '#^Property OCA\\IntraVox\\Controller\\PeopleController\:\:\$activityManager is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Controller/PeopleController.php
-
-		-
 			message: '#^Property OCA\\IntraVox\\Controller\\PeopleController\:\:\$config is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -905,12 +899,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: lib/Service/UserCountService.php
-
-		-
-			message: '#^Property OCA\\IntraVox\\Service\\UserService\:\:\$activityManager is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: lib/Service/UserService.php
 
 		-
 			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'

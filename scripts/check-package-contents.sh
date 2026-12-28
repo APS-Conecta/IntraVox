@@ -119,6 +119,7 @@ echo "Build tooling (must be absent):"
 # defaults, and this tarball goes to the public App Store.
 forbid_prefix "scripts/" "build scripts"
 forbid_prefix "changelog.d/" "changelog fragments"
+forbid_prefix "tests/" "tests of the app"
 
 echo "Infrastructure details (must be absent):"
 # Belt and braces: even if something else drags a file in, the dev host must

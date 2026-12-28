@@ -40,7 +40,6 @@ class PeopleAccessGateTest extends TestCase {
             $this->createMock(LoggerInterface::class),
             null,
             null,
-            null,
             $permission,
             $session,
         );
