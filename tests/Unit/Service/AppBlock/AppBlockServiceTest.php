@@ -8,7 +8,11 @@ declare(strict_types=1);
 namespace OCA\IntraVox\Tests\Unit\Service\AppBlock;
 
 use OCA\IntraVox\Service\AppBlock\AppBlockService;
+use OCA\IntraVox\Service\ExternalIcsService;
+use OCA\IntraVox\Service\Sanitize\OwnOrigin;
 use OCA\IntraVox\Service\Sanitize\UrlSanitizer;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsOwnOriginConfig;
+use OCA\IntraVox\Tests\Unit\Service\Harness\BuildsServiceDoubles;
 use OCP\Dashboard\IAPIWidget;
 use OCP\Dashboard\IAPIWidgetV2;
 use OCP\Dashboard\IButtonWidget;
@@ -17,8 +21,13 @@ use OCP\Dashboard\IWidget;
 use OCP\Dashboard\Model\WidgetButton;
 use OCP\Dashboard\Model\WidgetItem;
 use OCP\Dashboard\Model\WidgetItems;
+use OCP\Http\Client\IClient;
+use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Sabre\VObject\Component\VCalendar;
 
 /** A widget with both item APIs, which the browser seam cannot tell apart by what it shows. */
 interface BothItemApis extends IAPIWidget, IAPIWidgetV2 {
@@ -36,10 +45,21 @@ interface ItemsAndButtons extends IAPIWidgetV2, IButtonWidget {
  * API serves its items, empty text, title, URL and buttons for the viewer — the V2 API when
  * it has both — and anything else, an id registered nowhere or a widget with
  * neither item API, answers null, which is the block hiding.
+ *
+ * Calendario's block also reads the health days at the link the site command kept, to leave
+ * them out (IntraVox#228): there the HTTP client stands in for that link.
  */
 class AppBlockServiceTest extends TestCase {
+	use BuildsOwnOriginConfig;
+	use BuildsServiceDoubles;
+
+	/** The link the site command was given as `efemerides`. */
+	private const HEALTH_DAYS = 'http://localhost/remote.php/dav/public-calendars/token?export';
+
+	private const NO_EVENTS = 'No hay eventos próximos';
 
 	private IManager $manager;
+	private IClient&\PHPUnit\Framework\MockObject\MockObject $client;
 	private LoggerInterface $logger;
 	private AppBlockService $service;
 
@@ -48,7 +68,19 @@ class AppBlockServiceTest extends TestCase {
 
 		$this->manager = $this->createMock(IManager::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
-		$this->service = new AppBlockService($this->manager, new UrlSanitizer(), $this->logger);
+		$this->client = $this->createMock(IClient::class);
+		$this->service = $this->serviceWithLink(self::HEALTH_DAYS);
+	}
+
+	/** The service of an instance whose site command was given $link as `efemerides`. */
+	private function serviceWithLink(string $link): AppBlockService {
+		$config = $this->ownOriginConfig('http://localhost');
+		$config->method('getAppValue')->willReturnCallback(
+			static fn (string $app, string $key, $default = '') => $key === 'site_efemerides' ? $link : $default
+		);
+		$clients = $this->createConfiguredMock(IClientService::class, ['newClient' => $this->client]);
+		$feeds = $this->buildOver(ExternalIcsService::class, $clients, new OwnOrigin($config));
+		return new AppBlockService($this->manager, new UrlSanitizer(), $this->logger, $config, $feeds);
 	}
 
 	public function testARegisteredV2WidgetServesItsItems(): void {
@@ -201,6 +233,142 @@ class AppBlockServiceTest extends TestCase {
 		$this->manager->method('getWidgets')->willReturn([$widget]);
 
 		$this->service->getBlock('sample-jefatura', 'files-favorites', 20);
+	}
+
+	/** An event as Calendario's widget answers it: its UID is in the link. */
+	private function event(string $uid, string $title): WidgetItem {
+		return new WidgetItem($title, 'en 3 días', 'http://localhost/index.php/apps/calendar/?objectId=' . rawurlencode($uid));
+	}
+
+	/**
+	 * Calendario's widget over $events, soonest first: it cuts them to the limit it is asked for, and has its
+	 * sentence for no events when none is left. $limits collects each limit it was asked for.
+	 *
+	 * @param class-string<IWidget> $api the item API it has
+	 */
+	private function calendario(array $events, array &$limits = [], string $api = IAPIWidgetV2::class): void {
+		$widget = $this->createMock($api);
+		$widget->method('getId')->willReturn('calendar');
+		$cut = static function (string $userId, ?string $since, int $limit) use ($events, &$limits): array {
+			$limits[] = $limit;
+			return array_slice($events, 0, $limit);
+		};
+		if ($api === IAPIWidget::class) {
+			$widget->method('getItems')->willReturnCallback($cut);
+		} else {
+			$widget->method('getItemsV2')->willReturnCallback(static function (...$asked) use ($cut): WidgetItems {
+				$items = $cut(...$asked);
+				return new WidgetItems($items, $items === [] ? self::NO_EVENTS : '');
+			});
+		}
+		$this->manager->method('getWidgets')->willReturn([$widget]);
+	}
+
+	/** The health days' link answers yearly all-day events: UID => days from today. */
+	private function healthDaysIn(array $days): void {
+		$feed = new VCalendar();
+		foreach ($days as $uid => $in) {
+			$feed->add('VEVENT', ['UID' => $uid, 'SUMMARY' => 'Día de muestra', 'RRULE' => 'FREQ=YEARLY'])
+				->add('DTSTART', gmdate('Ymd', strtotime("+{$in} days")), ['VALUE' => 'DATE']);
+		}
+		$this->client->method('get')
+			->with(self::HEALTH_DAYS)
+			->willReturn($this->createConfiguredMock(IResponse::class, ['getBody' => $feed->serialize()]));
+	}
+
+	/** Whoever has the health days' calendar sees meetings alone, as many as the block holds, told by UID and never by title. */
+	#[DataProvider('itemApis')]
+	public function testCalendariosBlockLeavesTheHealthDaysOutAndFillsWithMeetings(string $api): void {
+		$this->healthDaysIn(['dia-1' => 1, 'día 2+a@seam' => 2, 'dia-3' => 3, 'dia-14' => 14]);
+		$this->calendario([
+			$this->event('dia-1', 'Día Mundial de la Polio'),
+			$this->event('día 2+a@seam', 'Día de la Salud Bucal'),
+			$this->event('dia-3', 'Día de la Psoriasis'),
+			$this->event('dia-3', 'Día de la Psoriasis, copiado a un calendario propio'),
+			$this->event('propio-1', 'Día Mundial de la Polio'),
+			$this->event('dia-14', 'Día a dos semanas'),
+			new WidgetItem('Sin enlace'),
+			$this->event('propio-2', 'Reunión de sector'),
+			$this->event('propio-3', 'Consejo técnico'),
+		], api: $api);
+
+		$block = $this->service->getBlock('sample-jefatura', 'calendar', 3);
+
+		$this->assertSame(['Día Mundial de la Polio', 'Sin enlace', 'Reunión de sector'], array_column($block['items'], 'title'));
+		$this->assertStringEndsWith('objectId=propio-1', $block['items'][0]['link']);
+		$this->assertSame('', $block['emptyText']);
+	}
+
+	public static function itemApis(): array {
+		return ['V2' => [IAPIWidgetV2::class], 'V1' => [IAPIWidget::class]];
+	}
+
+	/** Health days alone leave the block empty, with Calendario's own sentence for no events. */
+	public function testACalendarWithHealthDaysAloneReadsAsEmpty(): void {
+		$this->healthDaysIn(['dia-1' => 1]);
+		$this->calendario([$this->event('dia-1', 'Día Mundial de la Polio')]);
+
+		$block = $this->service->getBlock('sample-jefatura', 'calendar', 3);
+
+		$this->assertSame([], $block['items']);
+		$this->assertSame(self::NO_EVENTS, $block['emptyText']);
+	}
+
+	/** The V1 item API has no sentence for no events. */
+	public function testAV1CalendarWithHealthDaysAloneHasNoEmptyText(): void {
+		$this->healthDaysIn(['dia-1' => 1]);
+		$this->calendario([$this->event('dia-1', 'Día Mundial de la Polio')], api: IAPIWidget::class);
+
+		$block = $this->service->getBlock('sample-jefatura', 'calendar', 3);
+
+		$this->assertSame([], $block['items']);
+		$this->assertSame('', $block['emptyText']);
+	}
+
+	/** With no link stored the block is the widget's own answer, and nothing is fetched. */
+	public function testWithoutTheHealthDaysLinkCalendariosBlockShowsWhatTheWidgetGives(): void {
+		$this->client->expects($this->never())->method('get');
+		$limits = [];
+		$this->calendario([$this->event('dia-1', 'Día Mundial de la Polio'), $this->event('propio-1', 'Reunión de sector')], $limits);
+
+		$block = $this->serviceWithLink('')->getBlock('sample-jefatura', 'calendar', 1);
+
+		$this->assertSame(['Día Mundial de la Polio'], array_column($block['items'], 'title'));
+		$this->assertSame([1], $limits);
+	}
+
+	/** Another app's block never waits for the health days. */
+	public function testAnotherAppsBlockReadsNoHealthDays(): void {
+		$this->client->expects($this->never())->method('get');
+		$this->widgetWithButtons();
+
+		$this->assertCount(1, $this->service->getBlock('sample-jefatura', 'recursos_humanos-mis-dias', 3)['items']);
+	}
+
+	/** Health days that cannot be read cost three seconds at most, and the block shows what the widget gives. */
+	#[DataProvider('unreadableFeeds')]
+	public function testUnreadableHealthDaysLeaveWhatTheWidgetGives(string $link, ?string $body, array $timeLimits): void {
+		$asked = [];
+		$this->client->method('get')->willReturnCallback(function (string $url, array $options) use ($body, &$asked): IResponse {
+			$asked[] = $options['timeout'];
+			return $body === null ? throw new \RuntimeException('timed out') : $this->createConfiguredMock(IResponse::class, ['getBody' => $body]);
+		});
+		$limits = [];
+		$this->calendario([$this->event('dia-1', 'Día Mundial de la Polio'), $this->event('propio-1', 'Reunión de sector')], $limits);
+
+		$block = $this->serviceWithLink($link)->getBlock('sample-jefatura', 'calendar', 1);
+
+		$this->assertSame(['Día Mundial de la Polio'], array_column($block['items'], 'title'));
+		$this->assertSame([1], $limits);
+		$this->assertSame($timeLimits, $asked);
+	}
+
+	public static function unreadableFeeds(): array {
+		return [
+			'the server does not answer' => [self::HEALTH_DAYS, null, [3]],
+			'the answer is no calendar' => [self::HEALTH_DAYS, '<html></html>', [3]],
+			'the address is refused' => ['http://127.0.0.1/cal.ics', null, []],
+		];
 	}
 
 	/** A widget id the manager holds nothing for answers nothing: the block hides. */

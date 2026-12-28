@@ -30,10 +30,14 @@ const FULL = `${SEAM}/support/seeds/site-inicio-full/facts-efemerides.json`
 const MY_DAY = `${SEAM}/support/seeds/site-inicio-full/facts-my-day.json`
 
 const INICIO = '/index.php/apps/intravox/#page-inicio'
-const EVENT = 'Día mundial de muestra'
+/** Health days to come, soonest first: as many as «Mis próximas reuniones» has places. */
+const DAYS = ['Día mundial de muestra 1', 'Día mundial de muestra 2', 'Día mundial de muestra 3']
 /** Under way since before today, the first to begin first: as many as the block has places. */
 const MONTHS = ['Mes de muestra 1', 'Mes de muestra 2', 'Mes de muestra 3', 'Mes de muestra 4']
 const CALENDAR = '/remote.php/dav/calendars/sample-jefatura/efemerides-inicio/'
+const CALENDAR_NAME = 'Efemérides Salud de muestra'
+/** What «Efemérides de salud» shows: the days to come first, and the first month under way in the place left. */
+const SHOWN_DAYS = [...DAYS, MONTHS[0]]
 const STORE_APPS = ['calendar', 'spreed']
 
 /** The accesos the full facts give, by group. */
@@ -53,6 +57,7 @@ const HEADINGS = [
 const content = (page) => page.locator('.page-viewer')
 const headings = (page) => content(page).locator('h2, h3')
 const accesos = (page) => page.getByRole('navigation', { name: 'Accesos a las aplicaciones' })
+const healthDays = (page) => content(page).locator('.calendar-event .event-title')
 const comments = (page) => page.locator('.comment-section')
 const commentsTitle = (page) => comments(page).getByRole('heading', { name: 'Comentarios' })
 const commentsSort = (page) => comments(page).locator('.comment-section__sort')
@@ -80,6 +85,14 @@ const installed = []
 /** `overwrite.cli.url` as this spec found it; empty when unset. */
 let cliUrl = ''
 
+/** Deletes the calendar for good: in the calendar trash bin it would keep its address taken. */
+const deleteCalendar = async (request, owner, calendar) => {
+	const gone = await request.delete(calendar, {
+		headers: { Authorization: basicAuth(owner), 'X-NC-CalDAV-No-Trashbin': '1' },
+	})
+	expect(gone.status(), await gone.text()).toBe(204)
+}
+
 test.beforeAll(async ({ request }) => {
 	ensureSampleAccounts()
 	occ(['user:setting', 'admin', 'core', 'lang', 'es'])
@@ -98,10 +111,10 @@ test.beforeAll(async ({ request }) => {
 	const efemerides = await publishCalendar(request, {
 		owner: accounts.jefatura,
 		calendar: CALENDAR,
-		displayName: 'Efemérides Salud de muestra',
+		displayName: CALENDAR_NAME,
 		ownOrigin: OWN_ORIGIN,
 		events: [
-			{ uid: 'efemerides-inicio-1@seam', start: daysOutAt(3, 10), summary: EVENT },
+			...DAYS.map((summary, i) => ({ uid: `efemerides-inicio-dia-${i}@seam`, start: daysOutAt(i + 3, 10), summary })),
 			...MONTHS.map((summary, i) => ({ uid: `efemerides-inicio-mes-${i}@seam`, start: daysOutAt(i - 20, 10), end: daysOutAt(20, 10), summary })),
 		],
 	})
@@ -117,11 +130,7 @@ test.afterAll(async ({ browser, request }) => {
 	for (const app of installed) occ(['app:remove', app])
 	occ(cliUrl ? ['config:system:set', 'overwrite.cli.url', '--value', cliUrl] : ['config:system:delete', 'overwrite.cli.url'])
 	rmSync(new URL('facts-efemerides.json', SEED))
-	// Deleted for good: in the calendar trash bin it would keep its address taken.
-	const gone = await request.delete(CALENDAR, {
-		headers: { Authorization: basicAuth(accounts.jefatura), 'X-NC-CalDAV-No-Trashbin': '1' },
-	})
-	expect(gone.status(), await gone.text()).toBe(204)
+	await deleteCalendar(request, accounts.jefatura, CALENDAR)
 	await deleteAsAdmin(browser, [`${PAGES_API}/inicio-links-page`])
 })
 
@@ -131,8 +140,7 @@ test('«Inicio» shows its accesos and each section, one heading per block', asy
 	await expect(headings(page)).toHaveText(HEADINGS, { timeout: 30_000 })
 	await expect(content(page).getByText('Solo tú ves esta fila.')).toBeVisible()
 	await expect(content(page).getByText('Lo mismo para todo el personal.')).toBeVisible()
-	// The day to come first, and the months under way in the three places left.
-	await expect(content(page).locator('.calendar-event .event-title')).toHaveText([EVENT, ...MONTHS.slice(0, 3)])
+	await expect(healthDays(page)).toHaveText(SHOWN_DAYS)
 	await expect(content(page).getByRole('link', { name: 'Ver todos los avisos' })).toBeVisible()
 	await expect(page.getByRole('main')).toHaveCount(1)
 	const title = await commentsTitle(page).boundingBox()
@@ -158,6 +166,37 @@ test('«Inicio» shows its accesos and each section, one heading per block', asy
 	await files.click()
 	await expect(page).toHaveURL(/\/apps\/files\//)
 	expect(page.context().pages()).toHaveLength(1)
+})
+
+test('«Mis próximas reuniones» leaves the health days out for an account that has their calendar', async ({ page, request }) => {
+	const viewer = accounts.newcomer
+	const own = `/remote.php/dav/calendars/${viewer.uid}/reuniones-inicio/`
+	const shared = await request.post(CALENDAR, {
+		headers: { Authorization: basicAuth(accounts.jefatura), 'Content-Type': 'application/xml' },
+		data: '<o:share xmlns:o="http://owncloud.org/ns" xmlns:d="DAV:"><o:set>'
+			+ `<d:href>principal:principals/users/${viewer.uid}</d:href><o:read-write/></o:set></o:share>`,
+	})
+	expect(shared.ok(), await shared.text()).toBe(true)
+	const meetings = content(page).locator('.app-block-widget')
+		.filter({ has: page.getByRole('heading', { name: 'Mis próximas reuniones' }) })
+
+	// A calendar of the account's own, with the name of the health days' and a meeting after them all.
+	await publishCalendar(request, {
+		owner: viewer,
+		calendar: own,
+		displayName: CALENDAR_NAME,
+		ownOrigin: OWN_ORIGIN,
+		events: [{ uid: 'reunion-inicio-1@seam', start: daysOutAt(6, 10), summary: 'Reunión de muestra' }],
+	})
+	try {
+		await login(page, viewer, INICIO)
+		// Nextcloud's own sample event and birthday may be there too: they leave the meeting its place.
+		await expect(meetings.getByRole('link', { name: 'Reunión de muestra' })).toBeVisible({ timeout: 30_000 })
+		await expect(meetings.getByText('Día mundial de muestra')).toHaveCount(0)
+		await expect(healthDays(page)).toHaveText(SHOWN_DAYS)
+	} finally {
+		await deleteCalendar(request, viewer, own)
+	}
 })
 
 test('«Inicio» lists the newest four avisos, newest first, each with its team', async ({ page, browser, request }) => {

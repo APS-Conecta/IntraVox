@@ -128,6 +128,9 @@ their owner, never restated.
     (`SiteService::EFEMERIDES_KEY`), and `CalendarService::getEvents()` answers a calendar block that
     reads that link alone with the days of today and later first, then what began before today, by the
     person's day (IntraVox#227).
+  - **Meetings without health days:** `AppBlockService::getBlock()` leaves the events of that same
+    link out of the app block that shows Calendario's widget, told by the UID in each item's link,
+    before it cuts to the block's count (IntraVox#228).
   - **One-row links:** the Links widget's «row» layout, a navigation landmark with a list per
     link group that scrolls sideways; a link opens in its stored target, and a url under `/apps/`
     is resolved below Nextcloud's own address. «Inicio»'s accesos use it (IntraVox#53).
