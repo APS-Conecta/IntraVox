@@ -4,16 +4,20 @@
 // A video's platform follows its whole host name (ticket IntraVox#167): an allowed server whose
 // name only contains a platform's name is not taken for that platform, on the page or in the
 // widget editor. The administration page names the platforms of the servers it saves, in Spanish
-// (ticket IntraVox#200). The addresses are fictional and every request to them is answered here.
+// (ticket IntraVox#200). The editor opens with the video that was saved last (ticket IntraVox#222).
+// The addresses are fictional and every request to them is answered here.
 
 import { test, expect } from '@playwright/test'
 import { isOnHost } from '../../src/utils/urlHost.js'
 import { accounts, ADMIN, ensureSampleAccounts, login } from './support/accounts.mjs'
-import { leaveEditMode } from './support/edit-mode.mjs'
+import { leaveEditMode, savePage } from './support/edit-mode.mjs'
 import { BASE, importSeed, occ, writeSeedPage } from './support/instance.mjs'
 
 const PAGE = '/index.php/apps/intravox/p/page-video-host'
 const PEERTUBE = 'https://youtube.com.example.org/videos/embed/muestra'
+
+/** A page of one saved video, which the tests of a saved address change. */
+const SAVED = { page: '/index.php/apps/intravox/p/page-video-saved', title: 'Video guardado' }
 
 /** The page's videos, each with autoplay and loop on: its address, its platform's name in the editor, and the options its player gets. */
 const VIDEOS = [
@@ -36,6 +40,8 @@ test.beforeAll(() => {
 	importSeed('sample-page')
 	const widgets = VIDEOS.map(([src], i) => ({ id: `video-${i}`, type: 'video', column: 1, order: i + 1, title: src, src, autoplay: true, loop: true }))
 	writeSeedPage('video-host', { uniqueId: 'page-video-host', title: 'Videos de muestra', layout: { rows: [{ id: 'row-1', columns: 1, widgets }] } })
+	const saved = { id: 'video-saved', type: 'video', column: 1, order: 1, title: SAVED.title, src: PEERTUBE }
+	writeSeedPage('video-host', { uniqueId: 'page-video-saved', title: 'Un video de muestra', layout: { rows: [{ id: 'row-1', columns: 1, widgets: [saved] }] } })
 	importSeed('video-host')
 	occ(['user:setting', ADMIN.uid, 'core', 'lang', 'es'])
 	// Nextcloud's welcome wizard would cover the settings page.
@@ -168,13 +174,59 @@ test('an address pasted before the server answers stays in the video editor', as
 	await leaveEditMode(page)
 })
 
-test('the video editor names the platform of a video saved without the address a person typed', async ({ page }) => {
-	await page.route('**/api/pages/page-video-host', async (route) => {
-		if (route.request().method() !== 'GET') return route.fallback()
-		const response = await route.fetch()
-		const body = (await response.text()).replaceAll(/"originalSrc":"[^"]*",?/g, '')
-		await route.fulfill({ response, body })
+/** Edits the saved video: $change gets its address field, then the block and the page are saved and the page loads again. */
+async function editSavedVideo(page, change) {
+	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
+	const dialog = await openVideoEditor(page, SAVED.title)
+	await change(dialog.getByRole('textbox', { name: 'URL del vídeo:' }))
+	await closeEditor(dialog, 'Guardar')
+	await savePage(page)
+	await page.reload()
+}
+
+/** Waits until the saved video's player shows $address, which the playback options may follow. */
+const expectPlayer = (page, address) => expect.poll(() => player(page, SAVED.title).getAttribute('src')).toContain(address)
+
+/** Makes the server answer the page $uniqueId with $change applied to its JSON text. */
+const answerPage = (page, uniqueId, change) => page.route(`**/api/pages/${uniqueId}`, async (route) => {
+	if (route.request().method() !== 'GET') return route.fallback()
+	const response = await route.fetch()
+	await route.fulfill({ response, body: change(await response.text()) })
+})
+
+for (const [typed, shown] of [
+	['https://vimeo.com/123456789', 'https://player.vimeo.com/video/123456789'],
+	['https://www.twitch.tv/videos/123', `https://player.twitch.tv/?video=123&parent=${new URL(BASE).hostname}`],
+]) {
+	test(`a video whose server is not allowed shows ${typed} as the person typed it`, async ({ page }) => {
+		await login(page, accounts.jefatura, SAVED.page)
+		await editSavedVideo(page, async (address) => {
+			await address.fill(typed)
+			await address.blur()
+			await expect(address).toHaveValue(shown)
+		})
+		await expectPlayer(page, shown)
+
+		await answerPage(page, 'page-video-saved', (body) => body.replaceAll('"blocked":false', '"blocked":true'))
+		await page.reload()
+		await expect(page.locator('.video-blocked .url-value')).toHaveText(typed)
 	})
+}
+
+test('the video editor opens with the player\u2019s address pasted over a saved video', async ({ page }) => {
+	await login(page, accounts.jefatura, SAVED.page)
+	await editSavedVideo(page, (address) => address.fill('https://vimeo.com/123456789'))
+
+	for (const pasted of ['https://www.dailymotion.com/embed/video/x8muestra', 'https://www.tiktok.com/embed/v2/123', 'https://player.twitch.tv/?video=123']) {
+		await editSavedVideo(page, (address) => address.fill(pasted))
+		await expectPlayer(page, pasted)
+		await editSavedVideo(page, (address) => expect(address).toHaveValue(pasted))
+		await expectPlayer(page, pasted)
+	}
+})
+
+test('the video editor names the platform of a video saved without the address a person typed', async ({ page }) => {
+	await answerPage(page, 'page-video-host', (body) => body.replaceAll(/"originalSrc":"[^"]*",?/g, ''))
 	await login(page, accounts.jefatura, PAGE)
 	await page.getByRole('button', { name: 'Editar página', exact: true }).click()
 
