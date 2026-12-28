@@ -1037,6 +1037,7 @@ export default {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: 'UTC', // The zone a date without an hour is read in.
       });
     },
     // Deterministic pseudo-random column-span for magazine style (no width/height yet in photo dict).

@@ -183,6 +183,7 @@ class FileStoryController extends Controller {
 			$user = $this->userSession->getUser();
 			$etagSource = json_encode([
 				'u' => $user !== null ? $user->getUID() : '',
+				'z' => $this->service->zoneName(),
 				'w' => 'file-story',
 				'f' => $folder, 'm' => $mode, 'gb' => $groupBy, 'gr' => $granularity,
 				'o' => $offset, 'ps' => $pageSize, 's' => $sortOrder, 'sb' => $sortBy,

@@ -50,6 +50,7 @@ class PhotoStoryController extends Controller {
 	private function buildEtag(array $parts): string {
 		$user = $this->userSession->getUser();
 		$parts['u'] = $user !== null ? $user->getUID() : '';
+		$parts['z'] = $this->service->zoneName();
 		// Sort filter rows so cosmetic re-ordering doesn't invalidate the cache.
 		if (isset($parts['flt']) && is_array($parts['flt'])) {
 			$flt = $parts['flt'];
