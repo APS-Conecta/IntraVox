@@ -6,6 +6,31 @@ IntraVox is a Nextcloud intranet page builder.
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-28 — The health days in each person's Calendario, and dates that follow the person's day
+
+### Added
+
+- «Efemérides de salud» on «Inicio» has the button «Agregar a mi calendario»: it puts the health days in the person's Calendario, read only, and whoever takes them out can add them again. «Mis próximas reuniones» stays without them. (#229)
+
+### Changed
+
+- The package check refuses an archive that carries the app's own `tests/`. `composer.json` names no folder outside the repository. (#209)
+- The usage report to VoxCloud is off by default: a server sends it only after an administrator turns it on. A server where nobody touched the switch stops sending it, and one whose administrator turned it on keeps sending it. (#215)
+- «Efemérides de salud» on «Inicio» shows the health days of today and later first, and the months and weeks already under way in the places left. A day of today stays until midnight where the person is. A site that has «Inicio» gets the new order when the suite runs the site command again, also when somebody edited the page. (#227)
+
+### Fixed
+
+- A video player's address pasted over a saved video stays: the block's editor opens with it, and saving the block again no longer brings the old video back. A Twitch video keeps the address the person typed. (#222)
+- «Mis próximas reuniones» on «Inicio» no longer lists the health days for the people who have the calendar «Efemérides Salud», such as the jefaturas, so a health day never takes a meeting's place. The health days stay in «Efemérides de salud». (#228)
+- A calendar block shows an all-day event on the date it has in the calendar: on a computer in Chile it showed the day before, with the wrong month on the first day of a month and the wrong «Hoy» and «Mañana». An all-day event of one of Nextcloud's calendars says «Todo el día» instead of an hour, and an event with an hour opens Calendario on the day the block shows. (#235)
+- A calendar block keeps an all-day event of today until midnight on the person's clock: in Chile it left the block at 21:00 in summer and at 20:00 in winter. «This week» is Monday to Sunday on a Sunday too, when it showed the week to come, and the all-day events of the next Monday stay out of it. (#240)
+- The photo block and the file block show each photo and each file under the day it was saved where the person is. On a computer in Chile the photos stood under the day before, and a file saved in the evening had the date of the next day. A photo whose camera wrote its date without a time zone keeps that date. (#241)
+- `occ intravox:setup` ends once its folder scan has ended, so the next command reads the folder's rights as they are on the disk: after a repair of the folder on the disk, the first update could still say «No create permission for folder "inicio"». (#242)
+- A photo in the photo block shows the day its camera wrote in the caption of the main highlight, on a photo without a preview, in «on this day», in the open photo with its hour, and under its day when the camera wrote its time zone too. On a computer in Chile a photo taken at 00:30 had the date of the day before, and one taken in the evening could stand under the next day. (#248)
+- The title the photo block suggests names the month of the photos on any day. On the 29th, 30th or 31st, photos of a month without that day got the name of the next month: on 31 December, photos of November said «diciembre». (#249)
+- A calendar block shows the nearest events of a calendar that has many in the block's range, where it could leave them out and show later ones. (#251)
+- A calendar block follows the person's day for all-day events in two more places: «This month» in Chile leaves out those of the first day of the next month, and tomorrow's comes after tonight's events with an hour. (#252)
+
 ### Security
 
 - The library that cleans each uploaded SVG picture is `enshrined/svg-sanitize` 1.1.1, for the notices published on 1.0.0: among others, a picture could still load something from another server, or keep the server busy. (#224)
