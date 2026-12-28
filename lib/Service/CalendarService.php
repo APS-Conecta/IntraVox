@@ -157,9 +157,9 @@ class CalendarService {
             return new \DateTimeImmutable($event['start']) < $to && new \DateTimeImmutable($end) > $from;
         });
 
-        // Sort by start date ascending: an all-day event starts at the midnight of the clock $rangeStart was written with (IntraVox#252).
+        // Sort by start date ascending: an all-day event starts at the midnight of the clock $rangeStart was written with, before an event with that hour (IntraVox#252).
         $starts = array_map(fn(array $event) => new \DateTimeImmutable($event['isAllDay'] ? substr($event['start'], 0, 19) : $event['start'], $rangeStart->getTimezone()), $allEvents);
-        uksort($allEvents, fn($a, $b) => $starts[$a] <=> $starts[$b]);
+        uksort($allEvents, fn($a, $b) => [$starts[$a], !$allEvents[$a]['isAllDay']] <=> [$starts[$b], !$allEvents[$b]['isAllDay']]);
         if ($healthDays) {
             // The feed is read from 00:00 UTC, the evening before in Chile: leave out what ended by the person's midnight.
             $allEvents = array_filter($allEvents, fn(array $event): bool => $event['isAllDay'] || new \DateTimeImmutable($event['end'] ?? $event['start']) > $today);
